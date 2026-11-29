@@ -23,6 +23,20 @@ QString ThoiDiem(std::time_t Luc) {
     return QDateTime::fromSecsSinceEpoch(static_cast<qint64>(Luc), QTimeZone(0))
         .addSecs(7 * 3600).toString("dd/MM/yyyy HH:mm");
 }
+QString CanhBaoPhanLoai(const TriageAssessment& A) {
+    QString Chuoi;
+    if (A.LayMuc() == 1) Chuoi = "Mức 1 · Cần xử trí ngay";
+    if (A.CanDanhGiaLai()) {
+        if (!Chuoi.isEmpty()) Chuoi += " · ";
+        Chuoi += A.CanDanhGiaLaiNgay() ? "Đánh giá lại ngay" : "Cần đánh giá lại";
+    }
+    return Chuoi;
+}
+QString CanhBaoHienTai(const Visit& V) {
+    if (!V.SoDanhGia() || V.LayTrangThai() == VisitStatus::DaHuy || V.LayTrangThai() == VisitStatus::DaKetThuc)
+        return {};
+    return CanhBaoPhanLoai(V.LayDanhGiaGanNhat());
+}
 QString TenTrangThai(const Visit &LanKham) {
     if (LanKham.LayTrangThai() == VisitStatus::ChoKhamLanDau && LanKham.SoDanhGia() == 0)
         return "Chờ đánh giá";

@@ -17,6 +17,9 @@ public:
     int LayHuyetApTamThu() const { return HuyetApTamThu; }
     int LayNhipTho() const { return NhipTho; }
     double LaySpo2() const { return Spo2; }
+    static bool GcsNguyCap(int Diem) { return Diem >= 3 && Diem <= 8; }
+    static bool Spo2NguyCap(double Oxy) { return Oxy >= 0 && Oxy < 90; }
+    bool CoDauHieuNguyCap() const { return GcsNguyCap(DiemGcs) || Spo2NguyCap(Spo2); }
     int LayDiemGcs() const { return DiemGcs; }
 };
 
@@ -30,13 +33,38 @@ class TriageAssessment {
     NhomTuoi NhomDuKien = NhomTuoi::ChuaXacDinh;
     std::time_t ThoiDiemDanhGia;
 
-    std::string MaDieuDuong;
+    NhomTuoi NhomThuHai = NhomTuoi::ChuaXacDinh;
+    int MucNhomChinh = 0, MucNhomThuHai = 0;
+    bool DaXacNhan = false, YeuCauDanhGiaLai = false, BacSiDanhGia = false;
+    std::string MaNguoiDanhGia, LyDo;
 public:
     TriageAssessment();
     TriageAssessment(const VitalSigns& SinhHieu, int Tuoi, bool TuoiUocLuong,
                      std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong);
     TriageAssessment(const VitalSigns& SinhHieu, NhomTuoi Nhom,
                      std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong);
+    // Tuổi -1 và nhóm trống biểu thị chưa có căn cứ tuổi.
+    static TriageAssessment DuKien(const Patient& P, const VitalSigns& S,
+                                   std::time_t Luc, const std::string& Ma);
+    static TriageAssessment TuDuLieuTuoi(const VitalSigns& S, int Tuoi, NhomTuoi Chinh,
+                                         NhomTuoi ThuHai, std::time_t Luc, const std::string& Ma);
+    void XacNhan(int MucChon, const std::string& LyDo, bool YeuCauXemLai, bool LaBacSi);
+    int LayMucNhomChinh() const { return MucNhomChinh; }
+    int LayMucNhomThuHai() const { return MucNhomThuHai; }
+    int LayMucDeXuat() const {
+        if (SinhHieu.CoDauHieuNguyCap()) return 1;
+        return HaiMucKhacNhau() ? 0 : MucNhomChinh;
+    }
+    bool HaiMucKhacNhau() const { return MucNhomThuHai && MucNhomChinh != MucNhomThuHai; }
+    bool DaXacNhanMuc() const { return DaXacNhan; }
+    bool CoYeuCauDanhGiaLai() const { return YeuCauDanhGiaLai; }
+    bool CanDanhGiaLaiNgay() const;
+    bool CanDanhGiaLai() const { return YeuCauDanhGiaLai || HaiMucKhacNhau() || CanDanhGiaLaiNgay(); }
+    bool LaBacSiDanhGia() const { return BacSiDanhGia; }
+    const std::string& LayMaNguoiDanhGia() const { return MaNguoiDanhGia; }
+    const std::string& LayLyDo() const { return LyDo; }
+    bool CoTuoiCuThe() const { return Tuoi >= 0; }
+    NhomTuoi LayNhomTuoiThuHai() const { return NhomThuHai; }
     NhomTuoi LayNhomTuoi() const;
     bool LaNhomTuoiDuKien() const { return NhomDuKien != NhomTuoi::ChuaXacDinh; }
     const VitalSigns& LaySinhHieu() const { return SinhHieu; }
@@ -44,7 +72,7 @@ public:
     int LayTuoi() const;
     bool LaTuoiUocLuong() const { return TuoiUocLuong; }
     std::time_t LayThoiDiemDanhGia() const { return ThoiDiemDanhGia; }
-    const std::string& LayMaDieuDuong() const { return MaDieuDuong; }
+    const std::string& LayMaDieuDuong() const;
 };
 
 
@@ -80,6 +108,8 @@ struct BanChupLanKham {
 };
 
 class Visit {
+    friend class TriageService;
+    void GhiDanhGia(const TriageAssessment& DanhGia);
     const std::string MaLanKham, MaBenhNhan;
     std::string TrieuChungChinh;
     std::time_t ThoiDiemTiepNhan;

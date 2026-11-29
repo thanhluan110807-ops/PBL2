@@ -61,8 +61,7 @@ Các mã bác sĩ/điều dưỡng trong lịch sử đều có trong danh sách
 ## Kịch bản trình diễn gợi ý
 
 1. **Tiếp nhận:** chọn **Điều dưỡng**, ví dụ **DD01**. Có 2 lượt chưa đánh giá, 5 chờ khám lần đầu, 3 chờ quay lại
-   và 2 đang khám. LK009 có đủ tuổi; LK010 là bệnh nhân chưa rõ tên, tuổi ước
-   lượng 40. Có thể mở một lượt và nhập sinh hiệu để đưa vào hàng chờ.
+   và 2 đang khám. LK009 có đủ tuổi; LK010 chưa rõ tên, có hai nhóm dự kiến 13–64 và từ 65 tuổi. Với bộ số đo mô phỏng mạch 80, HA tâm thu 85, nhịp thở 18, SpO₂ 99 và GCS 15, màn hình hiện hai gợi ý 2 và 1. Xác nhận mức 2 với lý do để xem cờ đánh giá lại ngay.
 2. **Hàng chờ:** có đủ mức 1–5, hai hàng lần đầu/quay lại. Khi chưa thay đổi
    dữ liệu, thứ tự gọi là **LK001 → LK006 → LK002 → LK003 → LK007 → LK004 →
    LK008 → LK005**. Chọn **Bác sĩ BS01**, bấm **Gọi lượt tiếp theo** và mở

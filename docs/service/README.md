@@ -12,10 +12,7 @@ lỗi khi phát hiện lệch; chưa có chức năng tự phục hồi sau thao
 
 1. Tạo hoặc tìm Patient qua Registry, sau đó gọi `TiepNhan` với mã Visit, mã
    Patient, thời điểm tiếp nhận và triệu chứng. Registry kiểm tra mã và Visit mở.
-2. Gọi `DanhGia` với sinh hiệu, thời điểm và mã điều dưỡng (được để rỗng khi
-   chưa có đăng nhập; không tự gán mã giả). Lần đánh giá đầu
-   đưa Visit vào hàng lần đầu; đánh giá lại cập nhật mức nhưng giữ thời điểm và
-   thứ tự vào hàng. Model hiện yêu cầu có ngày sinh hoặc nhóm tuổi dự kiến.
+2. Điều dưỡng dùng `XacNhanDanhGia` với số đo, mã nhân viên, mức xác nhận, lý do và yêu cầu đánh giá lại nếu cần. Lượt đầu vào hàng ngay khi xác nhận. Đánh giá lại giữ thời điểm và thứ tự ban đầu. API tự động `DanhGia` dành cho đầu vào có ngày sinh hoặc duy nhất một nhóm.
 3. `LayDanhSachCho` trả danh sách Visit chỉ đọc theo thứ tự dự kiến; xem bao
    nhiêu lần cũng không tiêu thụ lượt ưu tiên. `GoiTiep` nhận mã bác sĩ, chuyển
    Visit được chọn sang đang khám và trả tham chiếu chỉ đọc.
@@ -40,12 +37,8 @@ Với nhóm tuổi dự kiến, model lưu nhóm đã dùng vào mỗi đánh gi
 
 ## Giới hạn hiện tại
 
-- `Visit::DanhGia` tính mức theo luật cũ; chưa hỗ trợ điều dưỡng chọn mức xác
-  nhận và cần có ngày sinh hoặc nhóm tuổi dự kiến. Không xem đó là luật lâm sàng đã
-  được thẩm định.
-- Chưa phục hồi hàng chờ hoặc lượt luân phiên từ file. Visit đã đánh giá trước
-  khi service được tạo không thể đăng ký lại vào hàng qua API hiện tại. Chưa
-  thể nối demo hiện có trực tiếp vào service mà không bổ sung luồng tích hợp.
+- Bác sĩ phụ trách dùng `BacSiDanhGiaLai` trong trạng thái đang khám. Lịch sử lưu cả gợi ý và mức xác nhận, lý do, vai trò, thời điểm và mã nhân viên. Thiếu ngày sinh không bắt buộc chờ bác sĩ.
+- Hàng chờ phục hồi qua `KhoiPhucHangCho` với mức gần nhất và thứ tự đã lưu. Các ngưỡng trong mô hình phục vụ đồ án mô phỏng.
 - Không tính áp lực, xếp lịch hay ghi file. `LayDanhSachCho` tạo bản sao heap để
   dự tính thứ tự; danh sách dài sẽ cần thêm bộ nhớ và thời gian xử lý.
 

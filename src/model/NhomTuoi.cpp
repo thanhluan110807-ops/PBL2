@@ -8,6 +8,15 @@ void BaoLoiNhomTuoi() {
 }
 }
 
+void KiemTraCapNhomTuoi(NhomTuoi Chinh, NhomTuoi ThuHai) {
+    LayMaNhomTuoi(Chinh);
+    LayMaNhomTuoi(ThuHai);
+    if (ThuHai == NhomTuoi::ChuaXacDinh) return;
+    const int Cach = static_cast<int>(Chinh) - static_cast<int>(ThuHai);
+    if (Chinh == NhomTuoi::ChuaXacDinh || (Cach != 1 && Cach != -1))
+        throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Chọn hai nhóm tuổi liền kề");
+}
+
 NhomTuoi NhomTuoiTheoTuoi(int Tuoi) {
     if (Tuoi < 0 || Tuoi > 150) BaoLoiNhomTuoi();
     if (Tuoi < 1) return NhomTuoi::Duoi1;

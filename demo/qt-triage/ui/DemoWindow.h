@@ -48,7 +48,7 @@ class DemoWindow : public QMainWindow {
     QScrollArea *TrangCaNhan;
     QVBoxLayout *NoiDungCaNhan;
     QLineEdit *TimHang;
-    QComboBox *LocMuc;
+    QComboBox *LocMuc, *CacLuotCanChuY;
     QComboBox *LocTrangThai;
     QPushButton *LocLuong[3]{};
     QPushButton *GoiLuot;

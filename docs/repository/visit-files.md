@@ -3,7 +3,7 @@
 ## API và quyền sở hữu
 
 - `PatientFileManager::DocBenhNhan(path)` trả `PatientRegistry*` mới, bên gọi
-  sở hữu. `LuuBenhNhan(registry, path)` ghi Patient CSV với cột `NhomTuoiDuKien`, đọc cả cột tuổi cũ.
+  sở hữu. `LuuBenhNhan(registry, path)` ghi Patient CSV với hai cột nhóm tuổi, đọc cả hai lược đồ chín cột trước đó.
 - `VisitFileManager::LuuLanKham(registry, triage, path)` ghi toàn bộ Visit và
   trạng thái hàng chờ. `DocLanKham(registry, path)` chỉ dùng khi Registry đã
   có Patient nhưng chưa có Visit; trả `TrangThaiHangCho` để khôi phục service.
@@ -24,7 +24,7 @@ Không dùng `<memory>` hoặc lớp trừu tượng mới. CSV/DSA/Registry/mod
 `fstream`, stream số, locale, filesystem, chrono phục vụ I/O, định dạng số,
 đường dẫn và tạo file tạm; dữ liệu nghiệp vụ vẫn dùng Vector/HashTable tự viết.
 
-## Visit CSV v3 và đọc tương thích v1/v2
+## Visit CSV v4 và đọc tương thích v1/v2/v3
 
 CSV UTF-8, dấu phẩy và quy tắc ngoặc kép giống Patient. Một Visit có thể có
 nhiều dòng CSV có loại khác nhau. Không gộp Vector vào một trường phân cách
@@ -32,11 +32,12 @@ bằng dấu chấm phẩy vì nội dung văn bản có thể chứa ký tự �
 
 | Loại | Các trường, theo thứ tự |
 |---|---|
-| `PBL2_VISIT` | phiên bản `3` khi ghi mới, đọc được `1`, `2` và `3` (dòng đầu tiên) |
+| `PBL2_VISIT` | phiên bản `4` khi ghi mới, đọc được từ `1` đến `4` (dòng đầu tiên) |
 | `META` | bộ đếm thứ tự vào hàng, ưu tiên quay lại `0/1` |
 | `VISIT` | mã Visit, mã Patient, tiếp nhận epoch giây, trạng thái, triệu chứng |
 | `DANHGIA` | mã Visit, epoch giây, tuổi, là tuổi ước lượng `0/1`, mã điều dưỡng, mạch, HA tâm thu, nhịp thở, SpO₂, GCS, mức |
 | `DANHGIA_NHOM` (v3) | mã Visit, epoch giây, mã nhóm tuổi, mã điều dưỡng, mạch, HA tâm thu, nhịp thở, SpO₂, GCS, mức |
+| `XACNHAN` (v4) | mã Visit, epoch, người xác nhận, mạch, HA tâm thu, nhịp thở, SpO₂, GCS, tuổi thật (-1 khi chưa biết), nhóm chính, nhóm thứ hai, mức nhóm chính, mức nhóm thứ hai, mức gợi ý, mức xác nhận, lý do, yêu cầu xem lại 0/1, người đánh giá là bác sĩ 0/1 |
 | `PHANCONG` | mã Visit, mã bác sĩ được phân công |
 | `THAMGIA` (v2) | mã Visit, mã bác sĩ thực sự khám (có thể lặp), epoch giây tham gia, vai trò `KhamChinh`/`HoTro`/`ThayThe`, mã bác sĩ được thay (rỗng nếu không thay thế) |
 | `THAMGIA` (v1) | mã Visit, mã bác sĩ thực sự khám (không có metadata) |
@@ -44,15 +45,9 @@ bằng dấu chấm phẩy vì nội dung văn bản có thể chứa ký tự �
 | `HANGCHO` | mã Visit, epoch vào hàng, số thứ tự vào hàng |
 | `KETTHUC` | số bản ghi từ META đến trước KETTHUC, không tính dòng tiêu đề |
 
-Đánh giá mới có ngày sinh ghi `DANHGIA` với tuổi thật. Trường hợp chỉ biết
-nhóm ghi `DANHGIA_NHOM`, không có tuổi số. Các đánh giá dạng tuổi trong file cũ
-được đọc/ghi lại nguyên thông tin và tính theo công thức cũ, để giữ kết quả
-lịch sử. Bản v1/v2 của chương trình không đọc được Visit CSV v3.
+Màn hình xác nhận ghi `XACNHAN`. Giá trị 0 trong các cột mức gợi ý biểu thị chưa có kết quả tương ứng. Khi hai nhóm cho kết quả khác nhau, cả hai mức được lưu. Lõi kiểm tra lại gợi ý và dùng mức xác nhận để khôi phục hàng chờ. Cờ cảnh báo được xác định từ hai kết quả, mức xác nhận và yêu cầu xem lại.
 
-Mã điều dưỡng trong `DANHGIA` được để rỗng trong giai đoạn chưa có đăng nhập.
-Rỗng nghĩa là chưa xác định người đánh giá; không tự điền mã giả hoặc gán lại
-người cho lịch sử. Mã đã có trong file cũ vẫn giữ nguyên. Bản chương trình cũ
-còn bắt buộc mã điều dưỡng sẽ từ chối đọc đánh giá có mã rỗng.
+Dữ liệu cũ hoặc API tự động giữ dạng `DANHGIA` hoặc `DANHGIA_NHOM`, cùng người đánh giá, tuổi và kết quả gốc. Mã điều dưỡng rỗng trong dữ liệu cũ nghĩa là chưa rõ người đánh giá. Chương trình cũ chỉ hỗ trợ v1–v3 sẽ từ chối v4.
 
 Mỗi dòng lịch sử đứng sau VISIT của nó. Giữ nguyên thứ tự đánh giá, phân công,
 tham gia, CLS. META xuất hiện đúng một lần ở đầu. KETTHUC xuất hiện đúng một
@@ -81,7 +76,7 @@ lùi theo thứ tự lượt tham gia; bác sĩ được thay phải có trong l
 
 V1 chỉ có mã bác sĩ nên không thể suy ra giờ hay vai trò thực tế. Khi đọc,
 thời điểm `0` biểu diễn **chưa biết**, vai trò `KhamChinh` là giá trị tương
-thích mặc định, không khẳng định vai trò trong quá khứ. Ghi lại thành v3 giữ
+thích mặc định, không khẳng định vai trò trong quá khứ. Ghi lại thành v4 giữ
 nguyên các giá trị này; không lấy giờ hiện tại hoặc giờ tiếp nhận làm giờ
 khám giả. Các sự kiện mới vẫn ghi thời điểm/vai trò thực tế như bình thường.
 

@@ -12,6 +12,8 @@
 namespace DemoUi {
 QString Qss();
 QString ThoiDiem(std::time_t Luc);
+QString CanhBaoHienTai(const Visit& V);
+QString CanhBaoPhanLoai(const TriageAssessment& A);
 QString TenTrangThai(const Visit &LanKham);
 QIcon BieuTuong(const QString &Ten, const QColor &Mau = QColor("#766a90"));
 QLabel *Nhan(const QString &Chu, const char *VaiTro = "", QWidget *Cha = nullptr);

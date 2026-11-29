@@ -116,10 +116,14 @@ int main(int argc,char** argv) {
         assert(!Tim<QLabel>(H,"loiTong")->text().isEmpty() && !Cu->CoNgaySinh());
         Nhap(H,"NgaySinh",""); Nhap(H,"CanCuoc","999"); Nhap(H,"TienSu","Hen"); Bam(H,"luu");
         assert(R.TimLanKham("LK001")==nullptr && Cu->LayTienSuBenh().empty());
+        auto* ThuHai = Tim<QComboBox>(H,"NhomTuoiThuHai");
+        assert(ThuHai->isEnabled() && !Tim<QComboBox>(H,"NhomTuoiDuKien")->isEnabled());
+        ThuHai->setCurrentIndex(ThuHai->findData(static_cast<int>(NhomTuoi::Tu65TroLen)));
         Nhap(H,"CanCuoc","001"); Bam(H,"luu");
     });
     W.MoTiepNhan();
     assert(R.SoBenhNhan()==3 && R.TimBenhNhan("A")==Cu);
+    assert(Cu->LayNhomTuoiThuHai() == NhomTuoi::Tu65TroLen);
     assert(Cu->LaySoCanCuoc()=="001" && Cu->LayTienSuBenh()=="Hen");
     assert(Cu->LayHoTen()=="Nguyễn An" && Cu->LayThongTinDiUng()=="Penicillin" && Cu->LayNhomTuoiDuKien()==NhomTuoi::Tu13Den64);
     assert(R.TimLanKham("LK001")->LayMaBenhNhan()=="A" && R.TimLanKham("V-OLD")->LayTrangThai()==VisitStatus::DaHuy);

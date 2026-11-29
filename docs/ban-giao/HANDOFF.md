@@ -12,6 +12,10 @@ file chưa commit sẽ không xuất hiện trong một checkout khác chỉ t�
 Người dùng yêu cầu làm việc, commit và push trực tiếp trên `dev`. Quyết định
 này ưu tiên hơn các chỉ dẫn dùng nhánh `work` trong tài liệu lịch sử.
 
+## Xác nhận phân loại — 29/11/2026
+
+Điều dưỡng tiếp nhận và xác nhận mức ngay cả khi chưa biết tuổi. Hai nhóm tuổi dự kiến liền kề có kết quả riêng. Hàng chờ dùng mức xác nhận và hiển thị danh sách cần xử trí hoặc đánh giá lại. Nhân viên ghi số đo mới và lý do vào lịch sử khi đánh giá lại. Bác sĩ phụ trách thực hiện được trong lúc đang khám. Patient CSV ghi mười cột, Visit CSV ghi v4 và đọc được v1–v4. Xem [luồng dùng thử](../../demo/qt-triage/README.md#nhóm-tuổi-dự-kiến).
+
 ## Cập nhật nhóm tuổi dự kiến — 29/11/2026
 
 Theo yêu cầu đã duyệt, thay tuổi ước lượng trong Patient bằng nhóm tuổi dự kiến.

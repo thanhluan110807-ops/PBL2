@@ -11,6 +11,7 @@
 #include "service/TriageService.h"
 #include "service/VisitSearchService.h"
 #include "model/Patient.h"
+#include "model/NhomTuoi.h"
 #include "model/Gender.h"
 #include "model/Visit.h"
 #include <QApplication>
@@ -91,6 +92,8 @@ int main(int So,char** Args) {
 
     QTimer::singleShot(0,[] {
         Nhap("HoTen","Nguyễn An"); Hop()->findChild<QComboBox*>("NhomTuoiDuKien")->setCurrentIndex(4);
+        auto* ThuHai = Hop()->findChild<QComboBox*>("NhomTuoiThuHai"); assert(ThuHai);
+        ThuHai->setCurrentIndex(ThuHai->findData(static_cast<int>(NhomTuoi::Tu65TroLen)));
         Nhap("TrieuChung","Khám");
         Hop()->findChild<QPushButton*>("luu")->click();
     });
@@ -100,9 +103,23 @@ int main(int So,char** Args) {
     assert(Moi && Moi->SoBenhNhan()==1 && Moi->SoLanKham()==1);
     assert(Moi->TaoMaBenhNhan()=="BN002" && Moi->TaoMaLanKham()=="LK002"); delete Moi;
     QTimer::singleShot(0,[] {
-        Nhap("Mach","80"); Nhap("HuyetAp","120"); Nhap("NhipTho","18");
+        Nhap("Mach","80"); Nhap("HuyetAp","85"); Nhap("NhipTho","18");
         Nhap("SpO2","98"); Nhap("GCS","15");
         auto* H=Hop();
+        auto* LuaChon = H->findChild<QComboBox*>("MucXacNhan"); assert(LuaChon && LuaChon->currentIndex() == 0);
+        auto* GoiY = H->findChild<QLabel*>("goiYPhanLoai");
+        assert(GoiY && GoiY->text().contains("mức 1") && GoiY->text().contains("mức 2"));
+        LuaChon->setCurrentIndex(2);
+        H->findChild<QPushButton*>("luu")->click();
+        assert(H->isVisible() && !H->findChild<QLabel*>("loiTong")->text().isEmpty());
+        Nhap("LyDoXacNhan","Đã đối chiếu hai nhóm");
+        Nhap("Mach","81");
+        assert(LuaChon->currentIndex() == 2);
+        Nhap("GCS","8");
+        assert(!LuaChon->isEnabled() && LuaChon->currentIndex() == 1);
+        Nhap("GCS","15");
+        assert(LuaChon->isEnabled() && LuaChon->currentIndex() == 0);
+        LuaChon->setCurrentIndex(2);
         H->findChild<QPushButton*>("luu")->click();
         assert(!H->isVisible());
     });
@@ -115,7 +132,23 @@ int main(int So,char** Args) {
     delete Moi;
     HenChonVaiTro("vaiTroBacSi","BS1"); Bam("doiVaiTro");
     KiemTraLich("CA-BS");
-    Bam("nav2"); Bam("goiTiep");
+    Bam("nav2");
+    auto* CanXem = W.findChild<QComboBox*>("cacLuotCanChuY");
+    assert(CanXem && CanXem->isVisible() && CanXem->itemText(1).contains("Đánh giá lại ngay"));
+    auto* LocMuc = W.findChild<QComboBox*>("locMuc"); assert(LocMuc);
+    LocMuc->setCurrentIndex(5);
+    assert(CanXem->isVisible() && CanXem->itemText(1).contains("LK001"));
+    LocMuc->setCurrentIndex(0);
+    Bam("goiTiep");
+    QTimer::singleShot(0,[] {
+        Nhap("Mach","80"); Nhap("HuyetAp","120"); Nhap("NhipTho","18"); Nhap("SpO2","98"); Nhap("GCS","15");
+        Hop()->findChild<QComboBox*>("MucXacNhan")->setCurrentIndex(5);
+        Nhap("LyDoXacNhan","Đo lại tại phòng khám");
+        Hop()->findChild<QPushButton*>("luu")->click();
+    });
+    W.MoDanhGia("LK001");
+    assert(R.TimLanKham("LK001")->LayDanhGiaGanNhat().LaBacSiDanhGia());
+    assert(!R.TimLanKham("LK001")->LayDanhGiaGanNhat().CanDanhGiaLai());
     Moi=SessionFileManager().DocBoFile(TepPatient,TepVisit,Hang);
     assert(Moi->TimLanKham("LK001")->LayTrangThai()==VisitStatus::DangKham); delete Moi;
     HenChonVaiTro("vaiTroDieuDuong","DD01"); Bam("doiVaiTro");
@@ -132,5 +165,24 @@ int main(int So,char** Args) {
     assert(QMetaObject::invokeMethod(ThuLai,"timeout",Qt::DirectConnection));
     assert(!W.isWindowModified());
     Moi=SessionFileManager().DocBoFile(TepPatient,TepVisit,Hang); assert(Moi->TimBenhNhan("P2")); delete Moi;
+    Bam("nav1");
+    QTimer::singleShot(0,[] {
+        Nhap("TrieuChung","Chưa rõ danh tính và tuổi");
+        Hop()->findChild<QPushButton*>("luu")->click();
+    });
+    W.MoTiepNhan();
+    assert(R.TimLanKham("LK002") && R.TimLanKham("LK002")->SoDanhGia() == 0);
+    QTimer::singleShot(0,[] {
+        Nhap("GCS","8");
+        auto* Chon = Hop()->findChild<QComboBox*>("MucXacNhan");
+        auto* GoiY = Hop()->findChild<QLabel*>("goiYPhanLoai");
+        assert(Chon && !Chon->isEnabled() && Chon->currentIndex() == 1 && GoiY->text().contains("xử trí ngay"));
+        Nhap("GCS","15"); Nhap("Mach","80"); Nhap("HuyetAp","120"); Nhap("NhipTho","18"); Nhap("SpO2","98");
+        assert(Chon->currentIndex() == 0 && GoiY->text().contains("Chưa rõ tuổi"));
+        Chon->setCurrentIndex(3); Nhap("LyDoXacNhan","Điều dưỡng đã đánh giá ban đầu");
+        Hop()->findChild<QPushButton*>("luu")->click();
+    });
+    W.MoDanhGia("LK002");
+    assert(T.SoDangCho() == 1 && R.TimLanKham("LK002")->LayDanhGiaGanNhat().LayMucDeXuat() == 0);
     assert(W.close());
 }

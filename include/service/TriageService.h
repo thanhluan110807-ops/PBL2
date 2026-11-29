@@ -4,6 +4,7 @@
 #include <string>
 #include "dsa/PriorityQueue.h"
 #include "dsa/Vector.h"
+#include "model/Visit.h"
 #include "repository/PatientRegistry.h"
 
 
@@ -43,6 +44,8 @@ class TriageService {
     unsigned long long ThuTu = 0;
     bool UuTienQuayLai = true;
     Visit& TimLanKham(const std::string& Ma);
+    TriageAssessment DuKien(const Visit& LanKham, const VitalSigns& S, std::time_t Luc, const std::string& Ma) const;
+    void GhiDanhGiaTrongHang(Visit& LanKham, const TriageAssessment& A);
     int TimTrongHang(const HangCho& Hang, const Visit* LanKham) const;
     void KiemTraHang() const;
     static bool ChonHangQuayLai(const HangCho& Dau, const HangCho& Lai, bool UuTienLai);
@@ -56,6 +59,12 @@ public:
 
     void DanhGia(const std::string& MaLanKham, const VitalSigns& SinhHieu,
                  std::time_t ThoiDiem, const std::string& MaDieuDuong);
+    void XacNhanDanhGia(const std::string& MaLanKham, const VitalSigns& S, std::time_t Luc,
+                        const std::string& MaDieuDuong, int Muc, const std::string& LyDo,
+                        bool YeuCauDanhGiaLai = false);
+    void BacSiDanhGiaLai(const std::string& MaLanKham, const VitalSigns& S, std::time_t Luc,
+                         const std::string& MaBacSi, int Muc, const std::string& LyDo,
+                         bool YeuCauDanhGiaLai = false);
     const Visit& GoiTiep(const std::string& MaBacSi);
     Vector<const Visit*> LayDanhSachCho() const;
     void ChuyenCanLamSang(const std::string& MaLanKham, const std::string& ChiDinh,

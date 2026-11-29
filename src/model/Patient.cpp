@@ -25,12 +25,13 @@ const std::string& Patient::LayThongTinDiUng() const { return ThongTinDiUng; }
 const std::string& Patient::LayTienSuBenh() const { return TienSuBenh; }
 bool Patient::CoNhomTuoiDuKien() const { return NhomTuoiDuKien != NhomTuoi::ChuaXacDinh; }
 NhomTuoi Patient::LayNhomTuoiDuKien() const { return NhomTuoiDuKien; }
-void Patient::DatNhomTuoiDuKien(NhomTuoi Nhom) {
+void Patient::DatNhomTuoiDuKien(NhomTuoi Nhom, NhomTuoi ThuHai) {
     // Kiểm tra trước khi gán để dữ liệu cũ được giữ khi đầu vào sai.
-    LayMaNhomTuoi(Nhom);
+    KiemTraCapNhomTuoi(Nhom, ThuHai);
+    NhomThuHai = ThuHai;
     NhomTuoiDuKien = Nhom;
 }
-void Patient::XoaNhomTuoiDuKien() { NhomTuoiDuKien = NhomTuoi::ChuaXacDinh; }
+void Patient::XoaNhomTuoiDuKien() { DatNhomTuoiDuKien(NhomTuoi::ChuaXacDinh); }
 void Patient::CapNhatNhomMau(BloodGroup NhomMau) {
     switch (NhomMau) {
         case BloodGroup::A: case BloodGroup::B: case BloodGroup::AB:
@@ -51,19 +52,20 @@ void Patient::BoSungDanhTinh(const std::string& SoCanCuoc, const std::string& Ho
 }
 
 void Patient::CapNhatHoSo(const std::string& SoCanCuoc, const std::string& HoTen,
-                           Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien) {
+                           Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien, NhomTuoi ThuHai) {
     if (HoTen.empty() && !LayHoTen().empty())
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Ho ten khong duoc rong");
     // Chuẩn bị trên bản sao để mọi thông tin cùng được cập nhật hoặc cùng giữ lại.
     Patient Moi(*this);
     if (NgaySinh != nullptr) Moi.CapNhatThongTinCaNhan(HoTen, GioiTinh, *NgaySinh);
     else Moi.CapNhatThongTinCaNhan(HoTen, GioiTinh);
-    Moi.DatNhomTuoiDuKien(NhomDuKien);
+    Moi.DatNhomTuoiDuKien(NhomDuKien, ThuHai);
     Moi.SoCanCuoc = SoCanCuoc;
     const auto DanhTinh = HoTen.empty() ? IdentityStatus::ChuaXacDinh : IdentityStatus::DaXacDinh;
     HoanDoiThongTin(Moi);
     this->SoCanCuoc.swap(Moi.SoCanCuoc);
     NhomTuoiDuKien = NhomDuKien;
+    NhomThuHai = ThuHai;
     TrangThaiDanhTinh = DanhTinh;
 }
 
@@ -79,7 +81,10 @@ void Patient::BoSungThongTinConThieu(const Patient& ThongTin) {
     else Moi.CapNhatThongTinCaNhan(Ten,Gioi);
     if (SoCanCuoc.empty()) Moi.SoCanCuoc=ThongTin.SoCanCuoc;
     if (!CoNhomTuoiDuKien() && ThongTin.CoNhomTuoiDuKien())
-        Moi.DatNhomTuoiDuKien(ThongTin.NhomTuoiDuKien);
+        Moi.DatNhomTuoiDuKien(ThongTin.NhomTuoiDuKien, ThongTin.NhomThuHai);
+    else if (!Moi.CoNgaySinh() && NhomThuHai == NhomTuoi::ChuaXacDinh &&
+             NhomTuoiDuKien == ThongTin.NhomTuoiDuKien)
+        Moi.DatNhomTuoiDuKien(NhomTuoiDuKien, ThongTin.NhomThuHai);
     if (NhomMau==BloodGroup::ChuaXacDinh) Moi.NhomMau=ThongTin.NhomMau;
     if (ThongTinDiUng.empty()) Moi.ThongTinDiUng=ThongTin.ThongTinDiUng;
     if (TienSuBenh.empty()) Moi.TienSuBenh=ThongTin.TienSuBenh;
@@ -90,4 +95,5 @@ void Patient::BoSungThongTinConThieu(const Patient& ThongTin) {
     SoCanCuoc.swap(Moi.SoCanCuoc); ThongTinDiUng.swap(Moi.ThongTinDiUng); TienSuBenh.swap(Moi.TienSuBenh);
     NhomMau=Moi.NhomMau; TrangThaiDanhTinh=Moi.TrangThaiDanhTinh;
     NhomTuoiDuKien=Moi.NhomTuoiDuKien;
+    NhomThuHai=Moi.NhomThuHai;
 }

@@ -22,6 +22,7 @@ struct BanGhiBenhNhan {
     BloodGroup NhomMau = BloodGroup::ChuaXacDinh;
     Date NgaySinh{0, 0, 0};
     bool CoNgaySinh = false;
+    NhomTuoi ThuHai = NhomTuoi::ChuaXacDinh;
     NhomTuoi NhomDuKien = NhomTuoi::ChuaXacDinh;
 };
 
@@ -33,7 +34,10 @@ void BaoLoiDong(int Dong, const char* NoiDung) {
 void KiemTraTieuDe(const Vector<std::string>& CacTruong, int Dong) {
     const char* TenCot[] = {"MaBenhNhan", "HoTen", "GioiTinh", "NgaySinh", "SoCanCuoc",
                             "NhomMau", "ThongTinDiUng", "TienSuBenh", "NhomTuoiDuKien"};
-    if (CacTruong.KichThuoc() != 9) BaoLoiDong(Dong, "Tieu de CSV khong hop le");
+    if (CacTruong.KichThuoc() == 10) {
+        if (CacTruong[8] != "NhomTuoiDuKien" || CacTruong[9] != "NhomTuoiThuHai")
+            BaoLoiDong(Dong, "Tieu de CSV khong hop le");
+    } else if (CacTruong.KichThuoc() != 9) BaoLoiDong(Dong, "Tieu de CSV khong hop le");
     for (int I = 0; I < 8; ++I)
         if (CacTruong[I] != TenCot[I]) BaoLoiDong(Dong, "Tieu de CSV khong hop le");
     if (CacTruong[8] != "NhomTuoiDuKien" && CacTruong[8] != "TuoiUocLuong")
@@ -85,8 +89,8 @@ int DocTuoi(const std::string& VanBan) {
     return Tuoi;
 }
 
-BanGhiBenhNhan ChuyenBanGhi(const Vector<std::string>& CacTruong, bool LaFileCu) {
-    if (CacTruong.KichThuoc() != 9)
+BanGhiBenhNhan ChuyenBanGhi(const Vector<std::string>& CacTruong, bool LaFileCu, int SoCot) {
+    if (CacTruong.KichThuoc() != SoCot)
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "So cot khong hop le");
     BanGhiBenhNhan BanGhi;
     BanGhi.Ma = CacTruong[0];
@@ -101,6 +105,7 @@ BanGhiBenhNhan ChuyenBanGhi(const Vector<std::string>& CacTruong, bool LaFileCu)
     // File cũ giữ được ý nghĩa tuổi 0 khi chuyển sang nhóm dưới 1 tuổi.
     if (!CacTruong[8].empty())
         BanGhi.NhomDuKien = LaFileCu ? NhomTuoiTheoTuoi(DocTuoi(CacTruong[8])) : DocNhomTuoi(CacTruong[8]);
+    if (SoCot == 10) BanGhi.ThuHai = DocNhomTuoi(CacTruong[9]);
     return BanGhi;
 }
 
@@ -111,7 +116,7 @@ void ThemBenhNhan(PatientRegistry& SoBo, const BanGhiBenhNhan& BanGhi) {
     HoSo.CapNhatNhomMau(BanGhi.NhomMau);
     HoSo.CapNhatThongTinDiUng(BanGhi.DiUng);
     HoSo.CapNhatTienSuBenh(BanGhi.TienSu);
-    HoSo.DatNhomTuoiDuKien(BanGhi.NhomDuKien);
+    HoSo.DatNhomTuoiDuKien(BanGhi.NhomDuKien, BanGhi.ThuHai);
     SoBo.ThemBenhNhan(HoSo);
 }
 
@@ -157,6 +162,7 @@ Vector<std::string> TaoTruongBenhNhan(const Patient& BenhNhan) {
     CacTruong.ThemCuoi(BenhNhan.LayThongTinDiUng());
     CacTruong.ThemCuoi(BenhNhan.LayTienSuBenh());
     CacTruong.ThemCuoi(LayMaNhomTuoi(BenhNhan.LayNhomTuoiDuKien()));
+    CacTruong.ThemCuoi(LayMaNhomTuoi(BenhNhan.LayNhomTuoiThuHai()));
     return CacTruong;
 }
 
@@ -184,13 +190,14 @@ PatientRegistry* PatientFileManager::DocBenhNhan(const std::string& DuongDan) co
     if (!CsvFile::DocBanGhi(Tep, CacTruong, DongHienTai, DongBatDau))
         BaoLoiDong(1, "Thieu tieu de CSV");
     KiemTraTieuDe(CacTruong, DongBatDau);
+    const int SoCot = CacTruong.KichThuoc();
     const bool LaFileCu = CacTruong[8] == "TuoiUocLuong";
 
     PatientRegistry* SoBo = new PatientRegistry();
     try {
         while (CsvFile::DocBanGhi(Tep, CacTruong, DongHienTai, DongBatDau)) {
             try {
-                const BanGhiBenhNhan BanGhi = ChuyenBanGhi(CacTruong, LaFileCu);
+                const BanGhiBenhNhan BanGhi = ChuyenBanGhi(CacTruong, LaFileCu, SoCot);
                 ThemBenhNhan(*SoBo, BanGhi);
             } catch (const My_stdexcept& Loi) {
                 BaoLoiDong(DongBatDau, Loi.LayThongBao());
@@ -208,7 +215,7 @@ void PatientFileManager::LuuBenhNhan(const PatientRegistry& SoBo,
                                     const std::string& DuongDan) const {
     std::ostringstream Tep;
     Tep << "MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,"
-           "TienSuBenh,NhomTuoiDuKien\n";
+           "TienSuBenh,NhomTuoiDuKien,NhomTuoiThuHai\n";
     Vector<const Patient*> DanhSach = SoBo.LayDanhSachBenhNhan();
     SapXepTheoMa(DanhSach);
     for (int I = 0; I < DanhSach.KichThuoc(); ++I)

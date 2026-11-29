@@ -118,6 +118,8 @@ if(BUILD_TESTING)
     add_executable(test_visit tests/model/test_visit.cpp)
     target_link_libraries(test_visit PRIVATE pbl2_core)
 
+    add_executable(test_xac_nhan_phan_loai tests/service/test_xac_nhan_phan_loai.cpp)
+    target_link_libraries(test_xac_nhan_phan_loai PRIVATE pbl2_core)
     add_executable(test_triage_service tests/service/test_triage_service.cpp)
     target_link_libraries(test_triage_service PRIVATE pbl2_core)
 
@@ -175,7 +177,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_staff PRIVATE pbl2_core)
     add_executable(test_admin_containers tests/dsa/test_admin_containers.cpp)
     target_link_libraries(test_admin_containers PRIVATE pbl2_core)
-    foreach(TenKiemThu IN ITEMS test_file_io test_schedule_uml test_staff_uml test_staff test_admin_containers test_admin test_person test_patient test_visit test_triage_service test_triage_allocation
+    foreach(TenKiemThu IN ITEMS test_file_io test_schedule_uml test_staff_uml test_staff test_admin_containers test_admin test_person test_patient test_visit test_xac_nhan_phan_loai test_triage_service test_triage_allocation
             test_visit_search_service
             test_patient_registry test_patient_registry_allocation test_patient_file_manager test_visit_file_manager test_visit_restore test_session_file_manager test_autosave_file_manager
             test_my_stdexcept test_vector test_priority_queue)

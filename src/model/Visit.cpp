@@ -36,7 +36,7 @@ Date LayNgayVietNam(std::time_t ThoiDiemDanhGia) {
 
 int TinhMuc(const VitalSigns& S, NhomTuoi Nhom, int NguongTreNho) {
     int Tim = S.LayNhipTim(), Ap = S.LayHuyetApTamThu(), Tho = S.LayNhipTho();
-    if (S.LayDiemGcs() <= 8 || S.LaySpo2() < 90) return 1;
+    if (S.CoDauHieuNguyCap()) return 1;
     if (S.LayDiemGcs() <= 12 || S.LaySpo2() < 95) return 2;
     if (Nhom == NhomTuoi::Duoi1) {
         if (Tim < 60 || Tim > 200 || Tho < 20 || Tho > 70 || Ap < 60) return 1;
@@ -69,16 +69,40 @@ bool CoMaBacSi(const Vector<std::string>& DanhSach, const std::string& MaBacSi) 
     return false;
 }
 
+// Dùng cùng kiểm tra khi thêm vào Visit và khi đọc lại lịch sử từ CSV.
+void KiemTraDanhGiaKeTiep(const TriageAssessment& A, std::time_t LucNhan, const TriageAssessment* Truoc) {
+    if (A.LayMuc() < 1 || A.LayMuc() > 5 || A.LayThoiDiemDanhGia() < LucNhan ||
+        (Truoc && A.LayThoiDiemDanhGia() < Truoc->LayThoiDiemDanhGia()))
+        BaoLoi("Thời điểm hoặc mức đánh giá không hợp lệ");
+    if (!A.DaXacNhanMuc() && (!A.LayMucNhomChinh() || A.LayMucNhomThuHai()))
+        BaoLoi("Cần xác nhận mức phân loại");
+    if (Truoc && Truoc->CanDanhGiaLai() &&
+        (!A.DaXacNhanMuc() || A.LayLyDo().find_first_not_of(" \t\r\n") == std::string::npos))
+        BaoLoi("Ghi nhận kết quả đánh giá lại và lý do");
+}
+
+bool LaBacSiPhuTrachLucDanhGia(const Vector<DoctorParticipation>& LichSu, const TriageAssessment& A) {
+    bool CoThePhuTrach = false;
+    for (int I = 0; I < LichSu.KichThuoc(); ++I) {
+        const auto& Lan = LichSu[I];
+        const auto Luc = Lan.LayThoiDiemThamGia();
+        if (Luc != 0 && Luc > A.LayThoiDiemDanhGia()) break;
+        const bool DungMa = Lan.LayMaBacSi() == A.LayMaNguoiDanhGia();
+        if (Luc != 0 && Luc < A.LayThoiDiemDanhGia())
+            CoThePhuTrach = DungMa;
+        else
+            // Cùng giây hoặc thiếu giờ trong dữ liệu cũ: thứ tự với lần đo chưa chắc chắn.
+            CoThePhuTrach = CoThePhuTrach || DungMa;
+    }
+    return CoThePhuTrach;
+}
+
 void KiemTraLichSuDanhGia(const BanChupLanKham& BanChup) {
-    std::time_t ThoiDiemTruoc = BanChup.ThoiDiemTiepNhan;
     for (int I = 0; I < BanChup.DanhGia.KichThuoc(); ++I) {
-        const TriageAssessment& DanhGia = BanChup.DanhGia[I];
-
-        if (DanhGia.LayMuc() < 1 ||
-            DanhGia.LayMuc() > 5 || DanhGia.LayThoiDiemDanhGia() < ThoiDiemTruoc)
-            BaoLoi("Lich su danh gia khong hop le");
-
-        ThoiDiemTruoc = DanhGia.LayThoiDiemDanhGia();
+        const auto& A = BanChup.DanhGia[I];
+        KiemTraDanhGiaKeTiep(A, BanChup.ThoiDiemTiepNhan, I ? &BanChup.DanhGia[I - 1] : nullptr);
+        if (A.LaBacSiDanhGia() && (I == 0 || !LaBacSiPhuTrachLucDanhGia(BanChup.BacSiThamGiaChiTiet, A)))
+            BaoLoi("Bác sĩ chưa phụ trách lượt khám tại thời điểm đánh giá lại");
     }
 }
 
@@ -174,26 +198,71 @@ VitalSigns::VitalSigns(int Tim, int Ap, int Tho, double Oxy, int Gcs)
 TriageAssessment::TriageAssessment() : SinhHieu(0,0,0,0,3), Muc(0), Tuoi(0), TuoiUocLuong(false), ThoiDiemDanhGia(0) {}
 TriageAssessment::TriageAssessment(const VitalSigns& SinhHieu, int Tuoi, bool TuoiUocLuong,
                                    std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong)
-    : SinhHieu(SinhHieu), Muc(0), Tuoi(Tuoi), TuoiUocLuong(TuoiUocLuong), ThoiDiemDanhGia(ThoiDiemDanhGia), MaDieuDuong(MaDieuDuong) {
+    : SinhHieu(SinhHieu), Muc(0), Tuoi(Tuoi), TuoiUocLuong(TuoiUocLuong), ThoiDiemDanhGia(ThoiDiemDanhGia), MaNguoiDanhGia(MaDieuDuong) {
 
     if (Tuoi < 0 || Tuoi > 150) BaoLoi("Du lieu danh gia khong hop le");
-    Muc = TinhMuc(SinhHieu, NhomTuoiTheoTuoi(Tuoi), 70 + 2 * Tuoi);
+    Muc = MucNhomChinh = TinhMuc(SinhHieu, NhomTuoiTheoTuoi(Tuoi), 70 + 2 * Tuoi);
 }
 TriageAssessment::TriageAssessment(const VitalSigns& SinhHieu, NhomTuoi Nhom,
                                    std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong)
     : SinhHieu(SinhHieu), Muc(0), Tuoi(-1), TuoiUocLuong(false), NhomDuKien(Nhom),
-      ThoiDiemDanhGia(ThoiDiemDanhGia), MaDieuDuong(MaDieuDuong) {
+      ThoiDiemDanhGia(ThoiDiemDanhGia), MaNguoiDanhGia(MaDieuDuong) {
     LayMaNhomTuoi(Nhom);
     if (Nhom == NhomTuoi::ChuaXacDinh) BaoLoi("Chua co nhom tuoi de danh gia");
     // Trong nhóm 1–5, mức khẩn cấp cao nhất đạt tại ngưỡng 70 + 2 * 5 = 80.
-    Muc = TinhMuc(SinhHieu, Nhom, 80);
+    Muc = MucNhomChinh = TinhMuc(SinhHieu, Nhom, 80);
+}
+TriageAssessment TriageAssessment::TuDuLieuTuoi(const VitalSigns& S, int Tuoi, NhomTuoi Chinh,
+                                                NhomTuoi ThuHai, std::time_t Luc, const std::string& Ma) {
+    KiemTraCapNhomTuoi(Chinh, ThuHai);
+    if (Tuoi != -1) {
+        if (Chinh != NhomTuoi::ChuaXacDinh) BaoLoi("Nguồn tuổi không hợp lệ");
+        return TriageAssessment(S, Tuoi, false, Luc, Ma);
+    }
+    TriageAssessment A;
+    A.SinhHieu = S;
+    A.Tuoi = -1;
+    A.ThoiDiemDanhGia = Luc;
+    A.MaNguoiDanhGia = Ma;
+    A.NhomDuKien = Chinh;
+    A.NhomThuHai = ThuHai;
+    if (Chinh != NhomTuoi::ChuaXacDinh) A.MucNhomChinh = TinhMuc(S, Chinh, 80);
+    if (ThuHai != NhomTuoi::ChuaXacDinh) A.MucNhomThuHai = TinhMuc(S, ThuHai, 80);
+    A.Muc = A.LayMucDeXuat();
+    return A;
+}
+TriageAssessment TriageAssessment::DuKien(const Patient& P, const VitalSigns& S,
+                                          std::time_t Luc, const std::string& Ma) {
+    if (P.CoNgaySinh()) return TriageAssessment(S, P.TinhTuoi(LayNgayVietNam(Luc)), false, Luc, Ma);
+    return TuDuLieuTuoi(S, -1, P.LayNhomTuoiDuKien(), P.LayNhomTuoiThuHai(), Luc, Ma);
+}
+void TriageAssessment::XacNhan(int MucChon, const std::string& GhiChu, bool YeuCauXemLai, bool LaBacSi) {
+    if (MucChon < 1 || MucChon > 5) BaoLoi("Chọn mức xác nhận từ 1 đến 5");
+    if (MaNguoiDanhGia.find_first_not_of(" \t\r\n") == std::string::npos) BaoLoi("Thiếu người xác nhận");
+    if (SinhHieu.CoDauHieuNguyCap() && MucChon != 1) BaoLoi("Có dấu hiệu nguy cấp, cần xử trí ngay ở mức 1");
+    if ((MucChon != LayMucDeXuat() || !MucNhomChinh || MucNhomThuHai || YeuCauXemLai || LaBacSi) &&
+        GhiChu.find_first_not_of(" \t\r\n") == std::string::npos)
+        BaoLoi("Ghi lý do xác nhận mức hoặc yêu cầu đánh giá lại");
+    LyDo = GhiChu;
+    Muc = MucChon;
+    DaXacNhan = true;
+    YeuCauDanhGiaLai = YeuCauXemLai;
+    BacSiDanhGia = LaBacSi;
+}
+bool TriageAssessment::CanDanhGiaLaiNgay() const {
+    const bool CoMucMot = MucNhomChinh == 1 || MucNhomThuHai == 1;
+    return CoMucMot && (HaiMucKhacNhau() || Muc > 1);
+}
+const std::string& TriageAssessment::LayMaDieuDuong() const {
+    static const std::string Rong;
+    return BacSiDanhGia ? Rong : MaNguoiDanhGia;
 }
 int TriageAssessment::LayTuoi() const {
-    if (LaNhomTuoiDuKien()) SaiTrangThai();
+    if (!CoTuoiCuThe()) SaiTrangThai();
     return Tuoi;
 }
 NhomTuoi TriageAssessment::LayNhomTuoi() const {
-    return LaNhomTuoiDuKien() ? NhomDuKien : NhomTuoiTheoTuoi(Tuoi);
+    return CoTuoiCuThe() ? NhomTuoiTheoTuoi(Tuoi) : NhomDuKien;
 }
 BanGhiCanLamSang::BanGhiCanLamSang(const std::string& ChiDinh,
                                    const std::string& MaBacSiChiDinh,
@@ -270,18 +339,13 @@ std::string Visit::LayKetQuaCanLamSang() const {
 }
 void Visit::DanhGia(const Patient& BenhNhan, const VitalSigns& SinhHieu,
                     std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong) {
+    if (BenhNhan.LayMaDinhDanh() != MaBenhNhan) BaoLoi("Sai ma benh nhan");
+    GhiDanhGia(TriageAssessment::DuKien(BenhNhan, SinhHieu, ThoiDiemDanhGia, MaDieuDuong));
+}
+void Visit::GhiDanhGia(const TriageAssessment& A) {
     KiemTraDangMo();
-    if (BenhNhan.LayMaDinhDanh() != MaBenhNhan || ThoiDiemDanhGia < ThoiDiemTiepNhan)
-        BaoLoi("Thong tin danh gia khong hop le");
-    const Date NgayDanhGia = LayNgayVietNam(ThoiDiemDanhGia);
-    if (BenhNhan.CoNgaySinh()) {
-        const int Tuoi = BenhNhan.TinhTuoi(NgayDanhGia);
-        LichSuDanhGia.ThemCuoi(TriageAssessment(SinhHieu, Tuoi, false, ThoiDiemDanhGia, MaDieuDuong));
-    } else {
-        // Lưu chính nhóm đã dùng để bổ sung ngày sinh sau này không đổi lịch sử.
-        LichSuDanhGia.ThemCuoi(TriageAssessment(SinhHieu, BenhNhan.LayNhomTuoiDuKien(),
-                                               ThoiDiemDanhGia, MaDieuDuong));
-    }
+    KiemTraDanhGiaKeTiep(A, ThoiDiemTiepNhan, SoDanhGia() ? &LayDanhGiaGanNhat() : nullptr);
+    LichSuDanhGia.ThemCuoi(A);
 }
 void Visit::PhanCongBacSi(const std::string& MaBacSi) {
     KiemTraDangMo();

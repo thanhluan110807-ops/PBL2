@@ -320,6 +320,10 @@ void DemoWindow::HienBenhNhanDangKham() {
     ThemNhan(The, Chu(Luot->LayMaBenhNhan()) + " · " + Chu(Ma), "muted", "maLuotDangKham");
     ThemNhan(The, "Triệu chứng: " + Chu(Luot->LayTrieuChungChinh()));
     The->addWidget(HuyHieu(Luot->SoDanhGia() ? Luot->LayDanhGiaGanNhat().LayMuc() : 0), 0, Qt::AlignLeft);
+    if (Luot->SoDanhGia()) {
+        const auto CanhBao = CanhBaoPhanLoai(Luot->LayDanhGiaGanNhat());
+        if (!CanhBao.isEmpty()) ThemNhan(The, CanhBao, "error", "canhBaoKham");
+    }
     auto* ChiTiet = Nut("Mở chi tiết khám", "moChiTietKham", true);
     The->addWidget(ChiTiet, 0, Qt::AlignLeft);
     connect(ChiTiet, &QPushButton::clicked, this, [this, Ma] { MoChiTiet(Ma); });

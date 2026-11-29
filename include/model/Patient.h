@@ -18,6 +18,7 @@ private:
     std::string ThongTinDiUng;
     std::string TienSuBenh;
     IdentityStatus TrangThaiDanhTinh = IdentityStatus::ChuaXacDinh;
+    NhomTuoi NhomThuHai = NhomTuoi::ChuaXacDinh;
     NhomTuoi NhomTuoiDuKien = NhomTuoi::ChuaXacDinh;
 
 public:
@@ -36,7 +37,8 @@ public:
     const std::string& LayTienSuBenh() const;
     bool CoNhomTuoiDuKien() const;
     NhomTuoi LayNhomTuoiDuKien() const;
-    void DatNhomTuoiDuKien(NhomTuoi Nhom);
+    NhomTuoi LayNhomTuoiThuHai() const { return NhomThuHai; }
+    void DatNhomTuoiDuKien(NhomTuoi Nhom, NhomTuoi ThuHai = NhomTuoi::ChuaXacDinh);
     void XoaNhomTuoiDuKien();
     void CapNhatNhomMau(BloodGroup NhomMau);
     void CapNhatThongTinDiUng(const std::string& ThongTin);
@@ -46,6 +48,7 @@ public:
 
     // Ngày sinh rỗng cho phép cập nhật nhóm tuổi của hồ sơ chưa rõ danh tính.
     void CapNhatHoSo(const std::string& SoCanCuoc, const std::string& HoTen,
-                    Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien);
+                    Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien,
+                    NhomTuoi ThuHai = NhomTuoi::ChuaXacDinh);
     void BoSungThongTinConThieu(const Patient& ThongTin);
 };

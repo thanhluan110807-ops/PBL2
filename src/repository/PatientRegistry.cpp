@@ -196,10 +196,10 @@ void PatientRegistry::BoSungDanhTinh(const std::string& MaBenhNhan, const std::s
 }
 
 void PatientRegistry::CapNhatHoSo(const std::string& MaBenhNhan, const std::string& SoCanCuoc,
-                                 const std::string& HoTen, Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien) {
+                                 const std::string& HoTen, Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien, NhomTuoi ThuHai) {
     Patient* BenhNhan = LayBenhNhanBatBuoc(MaBenhNhan);
     KiemTraCanCuoc(SoCanCuoc, BenhNhan);
-    BenhNhan->CapNhatHoSo(SoCanCuoc, HoTen, GioiTinh, NgaySinh, NhomDuKien);
+    BenhNhan->CapNhatHoSo(SoCanCuoc, HoTen, GioiTinh, NgaySinh, NhomDuKien, ThuHai);
 }
 
 void PatientRegistry::BoSungThongTinConThieu(const std::string& MaBenhNhan, const Patient& ThongTin) {

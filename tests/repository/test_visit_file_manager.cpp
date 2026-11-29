@@ -95,7 +95,7 @@ void KiemTraThamGiaDayDu() {
     }
     std::ifstream Vao(Tep, std::ios::binary);
     const std::string DayDu((std::istreambuf_iterator<char>(Vao)), {});
-    assert(DayDu.find("PBL2_VISIT,3\n") == 0);
+    assert(DayDu.find("PBL2_VISIT,4\n") == 0);
     const auto TuChoi = [&](const std::string& Cu, const std::string& Moi) {
         std::string Sai = DayDu;
         const auto ViTri = Sai.find(Cu); assert(ViTri != std::string::npos);
@@ -111,6 +111,28 @@ void KiemTraThamGiaDayDu() {
     TuChoi("104,ThayThe,\"BS,1\"", "104,ThayThe,THIEU");
     TuChoi("THAMGIA,V1,BS2,103,HoTro,", "THAMGIA,V1,BS2");
 }
+void KiemTraBacSiPhuTrachLucXacNhan() {
+    const auto Thu = [](const char* BacSi, int Luc, int LucBanGiao, bool HopLe) {
+        {
+            std::ofstream Ra(Tep);
+            Ra << "PBL2_VISIT,4\nMETA,0,1\nVISIT,V1,P1,100,DangKham,Kham\n"
+                  "DANHGIA,V1,101,30,0,DD,80,120,18,98,15,5\n"
+                  "XACNHAN,V1," << Luc << "," << BacSi << ",80,120,18,98,15,30,,,5,0,5,5,Do lai,0,1\n"
+                  "THAMGIA,V1,BS1,110,KhamChinh,\nTHAMGIA,V1,BS2," << LucBanGiao << ",ThayThe,BS1\nKETTHUC,6\n";
+        }
+        PatientRegistry R; Them(R,"P1");
+        try { VisitFileManager().DocLanKham(R,Tep); }
+        catch (const My_stdexcept&) { assert(!HopLe && R.SoLanKham() == 0); return; }
+        assert(HopLe && R.TimLanKham("V1")->LayDanhGiaGanNhat().LayMaNguoiDanhGia() == BacSi);
+    };
+    Thu("BS1",150,120,false);
+    Thu("BS2",150,120,true);
+    Thu("BS1",120,120,true);
+    Thu("BS2",120,120,true);
+    Thu("BS2",119,120,false);
+    Thu("BS2",150,0,true);
+}
+
 void KiemTraDocV1() {
 
     {
@@ -136,7 +158,7 @@ void KiemTraDocV1() {
 }
 void KiemTraNhomVaLichSuCu() {
     // Tuổi 1 với HA 75 từng cho mức 5. Đọc file cũ phải giữ kết quả đó.
-    for (const char* PhienBan : {"1", "2"}) {
+    for (const char* PhienBan : {"1", "2", "3"}) {
         {
             std::ofstream Ra(Tep);
             Ra << "PBL2_VISIT," << PhienBan << "\nMETA,1,1\nVISIT,V1,P1,100,ChoKhamLanDau,Dau\n"
@@ -171,7 +193,7 @@ void KiemTraLoi() {
     };
     ThuLoi(DayDu.substr(0,DayDu.rfind("KETTHUC,")));
     ThuLoi(DayDu + "LA,DU,LIEU\n");
-    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,3"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
+    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,4"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
     Sai=DayDu; auto ViTri=Sai.find("HANGCHO,"); assert(ViTri!=std::string::npos);
     Sai.replace(ViTri,7,"KHONGBIET"); ThuLoi(Sai);
     Sai=DayDu; ViTri=Sai.find("META,"); auto Cuoi=Sai.find('\n',ViTri);
@@ -185,6 +207,7 @@ void KiemTraLoi() {
 int main() {
     KiemTraNhomVaLichSuCu();
     KiemTraThamGiaDayDu();
+    KiemTraBacSiPhuTrachLucXacNhan();
     KiemTraDocV1();
     KiemTraFifo();
     KiemTraKhoiPhuc();

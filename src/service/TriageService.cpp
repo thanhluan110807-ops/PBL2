@@ -63,8 +63,37 @@ const Visit& TriageService::TiepNhan(const std::string& MaLanKham, const std::st
 
 void TriageService::DanhGia(const std::string& Ma, const VitalSigns& SinhHieu,
                             std::time_t ThoiDiem, const std::string& MaDieuDuong) {
-    KiemTraHang();
     Visit& LanKham = TimLanKham(Ma);
+    GhiDanhGiaTrongHang(LanKham, DuKien(LanKham, SinhHieu, ThoiDiem, MaDieuDuong));
+}
+TriageAssessment TriageService::DuKien(const Visit& V, const VitalSigns& S, std::time_t Luc,
+                                       const std::string& Ma) const {
+    const Patient* P = Registry.TimBenhNhan(V.LayMaBenhNhan());
+    if (!P) SaiTrangThai();
+    return TriageAssessment::DuKien(*P, S, Luc, Ma);
+}
+void TriageService::XacNhanDanhGia(const std::string& Ma, const VitalSigns& S, std::time_t Luc,
+                                   const std::string& DieuDuong, int Muc, const std::string& LyDo, bool XemLai) {
+    Visit& V = TimLanKham(Ma);
+    auto A = DuKien(V, S, Luc, DieuDuong);
+    A.XacNhan(Muc, LyDo, XemLai, false);
+    GhiDanhGiaTrongHang(V, A);
+}
+void TriageService::BacSiDanhGiaLai(const std::string& Ma, const VitalSigns& S, std::time_t Luc,
+                                    const std::string& BacSi, int Muc, const std::string& LyDo, bool XemLai) {
+    Visit& V = TimLanKham(Ma);
+    const int Cuoi = V.SoLanBacSiThamGiaKham() - 1;
+    if (V.LayTrangThai() != VisitStatus::DangKham || Cuoi < 0 || V.LayBacSiThamGiaKhamTai(Cuoi) != BacSi)
+        SaiTrangThai();
+    if (Luc < V.LayThamGiaTai(Cuoi).LayThoiDiemThamGia())
+        throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Đánh giá trước thời điểm bác sĩ tham gia khám");
+    auto A = DuKien(V, S, Luc, BacSi);
+    A.XacNhan(Muc, LyDo, XemLai, true);
+    V.GhiDanhGia(A);
+}
+void TriageService::GhiDanhGiaTrongHang(Visit& LanKham, const TriageAssessment& A) {
+    KiemTraHang();
+    const auto ThoiDiem = A.LayThoiDiemDanhGia();
     int ViTriDau = TimTrongHang(HangLanDau, &LanKham);
     int ViTriLai = TimTrongHang(HangQuayLai, &LanKham);
     if (ViTriDau >= 0 && ViTriLai >= 0) SaiTrangThai();
@@ -76,12 +105,10 @@ void TriageService::DanhGia(const std::string& Ma, const VitalSigns& SinhHieu,
         (ViTriDau >= 0 && ThoiDiem < HangLanDau.LayTai(ViTriDau).ThoiDiemVaoHang) ||
         (ViTriLai >= 0 && ThoiDiem < HangQuayLai.LayTai(ViTriLai).ThoiDiemVaoHang))
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Thoi diem danh gia khong phu hop");
-    const Patient* BenhNhan = Registry.TimBenhNhan(LanKham.LayMaBenhNhan());
-    if (BenhNhan == nullptr) SaiTrangThai();
 
     if (Moi) HangLanDau.Them(TaoMuc(LanKham, ThoiDiem));
     try {
-        LanKham.DanhGia(*BenhNhan, SinhHieu, ThoiDiem, MaDieuDuong);
+        LanKham.GhiDanhGia(A);
     } catch (...) {
         if (Moi) HangLanDau.XoaTai(TimTrongHang(HangLanDau, &LanKham));
         throw;

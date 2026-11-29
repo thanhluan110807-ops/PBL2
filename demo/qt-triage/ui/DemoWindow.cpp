@@ -209,6 +209,18 @@ void DemoWindow::TaoNoiDung(QVBoxLayout *Khung) {
     HuongDan = Nhan("Gọi theo toàn bộ hàng chờ hiệu lực, không theo bộ lọc.", "muted");
     HuongDan->setWordWrap(true);
     CotPanel->addWidget(HuongDan);
+    CacLuotCanChuY = new QComboBox;
+    CacLuotCanChuY->setObjectName("cacLuotCanChuY");
+    CacLuotCanChuY->setAccessibleName("Các lượt cần chú ý trong toàn bộ hàng chờ");
+    CacLuotCanChuY->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    CotPanel->addWidget(CacLuotCanChuY);
+    connect(CacLuotCanChuY, qOverload<int>(&QComboBox::activated), this, [this](int I) {
+        if (I > 0) {
+            const auto Ma = CacLuotCanChuY->itemData(I).toString().toStdString();
+            CacLuotCanChuY->setCurrentIndex(0);
+            MoChiTiet(Ma);
+        }
+    });
     auto *ThanhLoc = new QHBoxLayout;
     HangBoLoc = ThanhLoc;
     auto *NhomLuong = new QWidget;
@@ -363,6 +375,23 @@ void DemoWindow::DoDuLieu() {
     }
     const bool LaHang = Trang == TrangHangCho;
     const auto Hang = DichVu.LayDanhSachCho();
+    // Danh sách chú ý luôn xét toàn bộ hàng, kể cả khi đang lọc một mức khác.
+    CacLuotCanChuY->clear();
+    if (LaHang) {
+        CacLuotCanChuY->addItem("");
+        int SoCanNgay = 0;
+        for (int I = 0; I < Hang.KichThuoc(); ++I) {
+            const auto& A = Hang[I]->LayDanhGiaGanNhat();
+            const auto Chuoi = CanhBaoPhanLoai(A);
+            if (Chuoi.isEmpty()) continue;
+            if (A.CanDanhGiaLaiNgay() || A.LayMuc() == 1) ++SoCanNgay;
+            const auto Ma = Chu(Hang[I]->LayMaLanKham());
+            CacLuotCanChuY->addItem(Ma + " · " + Chuoi, Ma);
+        }
+        CacLuotCanChuY->setItemText(0, QString("%1 lượt cần chú ý · %2 cần xử trí hoặc đánh giá ngay")
+                                     .arg(CacLuotCanChuY->count() - 1).arg(SoCanNgay));
+    }
+    CacLuotCanChuY->setVisible(LaHang && CacLuotCanChuY->count() > 1);
     const auto HoSo = Registry.LayDanhSachBenhNhan();
     Date Ngay{};
     const Date *NgayCanTim = nullptr;
@@ -417,8 +446,12 @@ void DemoWindow::DoDuLieu() {
         Bang->setCellWidget(Dong, 2, MucO);
         const QString Loai = Luot ? TenTrangThai(*Luot) : "Hồ sơ bệnh nhân";
         const QString Cho = Luot ? ThoiDiem(Luot->LayThoiDiemTiepNhan()) : "—";
-        const QString DanhGia = Luot && Luot->SoDanhGia()
+        QString DanhGia = Luot && Luot->SoDanhGia()
             ? ThoiDiem(Luot->LayDanhGiaGanNhat().LayThoiDiemDanhGia()) : "Chưa đánh giá";
+        if (Muc) {
+            const auto CanhBao = CanhBaoHienTai(*Luot);
+            if (!CanhBao.isEmpty()) DanhGia = CanhBao + "\n" + DanhGia;
+        }
         Bang->setItem(Dong, 3, new QTableWidgetItem(Loai));
         Bang->setItem(Dong, 4, new QTableWidgetItem(Cho));
         Bang->setItem(Dong, 5, new QTableWidgetItem(DanhGia));

@@ -23,12 +23,13 @@ delete SoBo;
 Tiêu đề được ghi hiện tại là
 
 ```csv
-MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,TienSuBenh,NhomTuoiDuKien
+MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,TienSuBenh,NhomTuoiDuKien,NhomTuoiThuHai
 ```
 
 Ngày sinh dùng `YYYY-MM-DD`. `NhomTuoiDuKien` nhận `Duoi1`, `Tu1Den5`,
 `Tu6Den12`, `Tu13Den64`, `Tu65TroLen`, hoặc để trống khi chưa biết.
-Bộ đọc còn chấp nhận cột cuối `TuoiUocLuong` của file cũ và chuyển tuổi 0–150
+Cột `NhomTuoiThuHai` có thể để trống hoặc ghi một nhóm liền kề nhóm chính.
+Bộ đọc chấp nhận file chín cột kết thúc bằng `NhomTuoiDuKien`, hoặc cột cuối `TuoiUocLuong` của file cũ và chuyển tuổi 0–150
 sang nhóm tương ứng, gồm tuổi `0` thành `Duoi1`. Lần lưu tiếp theo ghi cột nhóm.
 Khi có ngày sinh, đánh giá dùng tuổi tính tại thời điểm đánh giá. CCCD được giữ dạng chuỗi để không mất số 0 đầu.
 Các trường chứa dấu phẩy, dấu ngoặc kép hoặc xuống dòng dùng quy tắc CSV có
@@ -39,7 +40,7 @@ File thiếu, tiêu đề hoặc dữ liệu sai, mã/CCCD trùng đều báo l�
 số dòng bắt đầu bản ghi. Nếu lỗi giữa file, Registry tạm được hủy và không có
 Registry mới được trả ra. Bộ đọc tự `delete` Registry tạm khi gặp lỗi giữa file.
 Chỉ thay dữ liệu đang dùng lúc khởi động, trước khi
-tạo service mượn Registry. `LuuBenhNhan(Registry, DuongDan)` ghi lược đồ có cột `NhomTuoiDuKien`.
+tạo service mượn Registry. `LuuBenhNhan(Registry, DuongDan)` ghi lược đồ mười cột.
 Để lưu/nạp cả Visit và hàng chờ, dùng `SessionFileManager` như [hướng dẫn](visit-files.md).
 
 ## Tiếp nhận đúng hồ sơ

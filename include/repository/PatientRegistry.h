@@ -69,7 +69,8 @@ public:
                        const std::string& HoTen, Gender GioiTinh, const Date& NgaySinh);
 
     void CapNhatHoSo(const std::string& MaBenhNhan, const std::string& SoCanCuoc,
-                    const std::string& HoTen, Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien);
+                    const std::string& HoTen, Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien,
+                    NhomTuoi ThuHai = NhomTuoi::ChuaXacDinh);
     void BoSungThongTinConThieu(const std::string& MaBenhNhan, const Patient& ThongTin);
 
 

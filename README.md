@@ -82,7 +82,7 @@ Cấu hình này chủ ý không tạo test. Để kiểm tra chất lượng, d
 | `test_patient_registry`, `test_patient_registry_allocation` | Quy tắc hồ sơ/lần khám, quyền sở hữu và lỗi cấp phát |
 | `test_patient_file_manager` | Đọc/ghi hồ sơ Patient, round-trip CSV và lỗi I/O |
 | `test_visit_file_manager`, `test_visit_restore`, `test_session_file_manager`, `test_autosave_file_manager` | Lịch sử Visit, khôi phục hàng chờ, dữ liệu sai và cặp file lưu phiên |
-| `test_triage_service`, `test_triage_allocation` | Điều phối hàng chờ, chuyển trạng thái và xử lý lỗi cấp phát |
+| `test_triage_service`, `test_triage_allocation`, `test_xac_nhan_phan_loai` | Điều phối hàng chờ, chuyển trạng thái và xử lý lỗi cấp phát |
 | `test_visit_search_service` | Tra cứu lần khám theo bệnh nhân qua service, lọc kết hợp và lỗi ngày không hợp lệ |
 | `test_admin`, `test_file_io`, `test_schedule_uml`, `test_staff_uml`, `test_staff`, `test_admin_containers` | Nhân sự, xếp lịch, cấu trúc dữ liệu và đọc/ghi phần B |
 | `test_vector`, `test_priority_queue` | Kiểm thử độc lập mảng động và hàng đợi ưu tiên |

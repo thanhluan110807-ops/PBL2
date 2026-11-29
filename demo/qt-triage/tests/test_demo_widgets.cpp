@@ -225,7 +225,7 @@ int main(int SoThamSo, char** ThamSo) {
     assert(R.SoBenhNhan() == 1 && R.SoLanKham() == 1);
     QTimer::singleShot(0, [&] {
         auto* H = Hop();
-        assert(!H->findChild<QComboBox*>("Muc"));
+        assert(Tim<QComboBox>(H,"MucXacNhan")->currentIndex() == 0);
         if (!qEnvironmentVariable("PBL2_VITAL_GUIDE_CAPTURE").isEmpty()) {
             UngDung.processEvents();
             assert(H->grab().save(qEnvironmentVariable("PBL2_VITAL_GUIDE_CAPTURE")));
@@ -381,10 +381,23 @@ int main(int SoThamSo, char** ThamSo) {
     UngDung.processEvents();
     assert(Tim<QLabel>(&W, "chuaGoiKham")->isVisible());
     DoiVaiTro("vaiTroDieuDuong", "DD01");
+    T.XacNhanDanhGia("LK2",VitalSigns(80,75,18,98,15),std::time(nullptr),"DD02",2,"Đã đối chiếu");
+    assert(R.TimLanKham("LK2")->LayDanhGiaGanNhat().CanDanhGiaLaiNgay());
     QTimer::singleShot(0, [] { static_cast<QDialog*>(Hop())->reject(); }); W.XacNhanDong("LK2", true);
     assert(T.SoDangCho() == 1);
     QTimer::singleShot(0, [] { Bam(Hop(), "xacNhanDong"); }); W.XacNhanDong("LK2", true);
     assert(R.TimLanKham("LK2")->LayTrangThai() == VisitStatus::DaHuy && T.SoDangCho() == 0);
+    Bam(&W, "nav3"); Nhap(&W, "maLanKhamLoc", "LK2");
+    auto* BangDong = Tim<QTableWidget>(&W, "hangCho");
+    assert(BangDong->rowCount() == 1 && !BangDong->item(0,5)->text().contains("Đánh giá lại ngay"));
+    QTimer::singleShot(0, [] {
+        assert(!Hop()->findChild<QLabel*>("canhBaoDanhGia"));
+        bool CoLichSu = false;
+        for (auto* N : Hop()->findChildren<QLabel*>())
+            if (N->text().contains("Đánh giá lại ngay")) CoLichSu = true;
+        assert(CoLichSu); Bam(Hop(), "dongHop");
+    });
+    W.MoChiTiet("LK2");
     DoiVaiTro("vaiTroQuanLy", "QL01");
 
     Bam(&W,"nav5");

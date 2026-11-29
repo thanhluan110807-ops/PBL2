@@ -82,14 +82,7 @@ giữ mã đó cùng lịch trực khi mở lại.
    chứng nhập riêng cho lần mới. Chữ nội dung 18px, tiêu đề 24px.
    Hồ sơ cùng tên không tự gộp. Mã hoặc CCCD trùng bị từ chối; mỗi Patient chỉ
    có một Visit đang mở. Patient mới có thể chưa rõ tên/tuổi.
-3. Đánh giá: mở chi tiết Visit ở trang **Tiếp nhận**, nhập mạch, huyết áp tâm
-   thu, nhịp thở, SpO₂ và GCS. Đánh giá mới ghi mã điều dưỡng đang được chọn
-   trong phiên mô phỏng. Bản đánh giá chưa có mã vẫn xem được trong
-   chi tiết lần khám. Patient cần ngày sinh hoặc nhóm tuổi
-   dự kiến. Dòng chữ nhỏ ngay dưới từng ô ghi khoảng giá trị nhập hợp lệ,
-   đơn vị và cách nhập số thập phân cho SpO₂. Chữ nội dung 18px, tiêu đề 24px;
-   hướng dẫn 14px. Mức cấp cứu được lõi tự tính;
-   lưu thành công mới vào hàng khám.
+3. Điều dưỡng mở chi tiết lượt ở **Tiếp nhận**, nhập đủ sinh hiệu, đối chiếu gợi ý và bấm **Xác nhận mức**. Có thể xác nhận ngay khi chưa biết tuổi bằng cách chọn mức và ghi lý do. Hai nhóm dự kiến hiển thị hai kết quả riêng. Nếu đổi mức, chưa chắc chắn hoặc yêu cầu đánh giá lại, ghi nhận xét đi kèm. Dấu hiệu nguy cấp chung hiển thị cảnh báo xử trí ngay.
 4. Gọi khám: chọn vai trò **Bác sĩ**, vào **Hàng chờ** và bấm **Gọi lượt tiếp theo**.
    Tab **Khám** hiện bệnh nhân vừa gọi. Xử lý lượt đang khám trước khi gọi lượt
    khác. Bộ lọc chỉ ảnh hưởng hiển thị. Mức cao hơn luôn đi trước; khi hai đầu
@@ -125,7 +118,7 @@ hai hàng, cận lâm sàng, bổ sung danh tính và các tình huống bị t�
   từ bản chụp đầy đủ. Ghi lỗi giữ RAM, tạm chặn thay đổi, tự thử lại mỗi 3 giây;
   không đóng cửa sổ khi chưa ghi được. [Chi tiết](../../docs/repository/visit-files.md).
 - Chưa tính áp lực hàng đợi.
-- Bỏ mức phân loại thủ công, cảnh báo chờ quá giờ, đồng hồ mô phỏng, mẫu 3:1.
+- Chưa có cảnh báo chờ quá giờ, đồng hồ mô phỏng, mẫu 3:1.
   Thời gian là giờ hệ thống; màn hình hiển thị UTC+7. Cột **Tiếp nhận** không
   phải thời gian vào hàng (API chưa trả thời điểm vào hàng).
 - Khi tiếp nhận lại, có thể điền thông tin còn thiếu, gồm dị ứng, tiền sử và
@@ -137,16 +130,15 @@ hai hàng, cận lâm sàng, bổ sung danh tính và các tình huống bị t�
 
 ## Nhóm tuổi dự kiến
 
-Khi chưa biết ngày sinh, chọn một trong năm nhóm trong màn hình tiếp nhận
-hoặc phần cập nhật hồ sơ. Có thể để “Chưa xác định” lúc tiếp nhận và bổ sung
-trước khi đánh giá. Khi nhập ngày sinh, ô nhóm tuổi bị khóa và đánh giá tính
-tuổi thật. Hồ sơ và lịch sử đánh giá hiển thị nhóm đã sử dụng.
+Có thể bỏ trống tuổi, chọn một nhóm, hoặc ghi hai nhóm liền kề khi chưa rõ. Ngày sinh luôn được ưu tiên. Nếu gợi ý khác nhau, lượt đã xác nhận vẫn vào hàng, có cờ đánh giá lại. Khi hai gợi ý xung đột có mức 1, hoặc mức xác nhận thấp khẩn cấp hơn gợi ý mức 1, cờ yêu cầu đánh giá lại ngay. Đây là quy tắc hiển thị của mô phỏng.
+
+Đầu trang **Hàng chờ** có danh sách lượt cần chú ý trên toàn hàng, kể cả khi đang lọc. Chọn một lượt để mở chi tiết. Điều dưỡng dùng **Lượt khám** để ghi đánh giá mới khi còn chờ. Bác sĩ đã gọi lượt dùng **Đánh giá lại sinh hiệu** trong chi tiết của bệnh nhân đang khám. Muốn kết thúc yêu cầu xem lại, phải ghi số đo và kết quả đánh giá mới với lý do. Mỗi lần đánh giá giữ nguyên người thực hiện và mức đã xác nhận lúc đó.
 
 Nhóm 1–5 tuổi lấy mức khẩn cấp cao nhất theo các tuổi trong nhóm, tương đương
 ngưỡng HA tâm thu 80 mmHg với công thức hiện tại. Các nhóm còn lại dùng bộ
 ngưỡng hiện có. Tuổi ước lượng trong Patient CSV cũ được đổi sang nhóm khi
 đọc; đánh giá lịch sử cũ giữ tuổi số và kết quả. File mới ghi Patient có cột
-`NhomTuoiDuKien` và Visit v3. Xem định dạng trong `docs/repository/visit-files.md`.
+`NhomTuoiDuKien`, `NhomTuoiThuHai` và Visit v4. Xem định dạng trong `docs/repository/visit-files.md`.
 
 ## Mã nguồn và kiểm thử
 

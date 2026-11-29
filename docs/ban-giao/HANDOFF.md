@@ -7,6 +7,18 @@ tác vụ và kiểm tra Git trước khi làm việc. Đây là ảnh chụp t�
 không thay thế việc đọc code, các chỉ dẫn mới hoặc kiểm chứng mới. Nội dung của
 file chưa commit sẽ không xuất hiện trong một checkout khác chỉ từ commit này.
 
+## Cập nhật nhóm tuổi dự kiến — 29/11/2026
+
+Theo yêu cầu đã duyệt, thay tuổi ước lượng trong Patient bằng nhóm tuổi dự kiến.
+Giao diện tiếp nhận và hồ sơ có danh sách năm nhóm. Có ngày sinh thì đánh giá
+bằng tuổi thật; nhóm 1–5 tuổi dùng mức khẩn cấp cao nhất trong nhóm (ngưỡng
+HA tâm thu 80 mmHg). Patient CSV ghi cột `NhomTuoiDuKien`, đọc tuổi cũ và chuyển
+sang nhóm. Visit ghi v3, đọc v1/v2/v3; bản ghi tuổi cũ giữ kết quả lịch sử.
+Xem `docs/repository/visit-files.md` và `demo/qt-triage/README.md`.
+Kiểm chứng trên Qt5/Linux Debug đạt 30/30 CTest. Đọc/ghi lại bộ mẫu giữ
+16 Patient, 17 Visit và 8 lượt chờ. Rà soát độc lập đã hoàn tất và các lỗi
+cập nhật hồ sơ tìm được đã được sửa, kèm kiểm thử.
+
 ## Hiện trạng khi chuyển chat — 09/11/2026
 
 **Cập nhật 12/11/2026:** theo yêu cầu người dùng, tạm bỏ ô nhập mã điều dưỡng

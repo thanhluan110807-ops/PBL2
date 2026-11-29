@@ -4,6 +4,7 @@
 #include <string>
 #include "dsa/Vector.h"
 #include "model/Patient.h"
+#include "model/NhomTuoi.h"
 #include "model/DoctorParticipation.h"
 
 
@@ -25,7 +26,8 @@ enum class VisitStatus { ChoKhamLanDau, DangKham, ChoCanLamSang, ChoKhamQuayLai,
 class TriageAssessment {
     VitalSigns SinhHieu;
     int Muc, Tuoi;
-    bool TuoiUocLuong;
+    bool TuoiUocLuong; // Chỉ dùng để đọc lại đánh giá dạng tuổi của file cũ.
+    NhomTuoi NhomDuKien = NhomTuoi::ChuaXacDinh;
     std::time_t ThoiDiemDanhGia;
 
     std::string MaDieuDuong;
@@ -33,9 +35,13 @@ public:
     TriageAssessment();
     TriageAssessment(const VitalSigns& SinhHieu, int Tuoi, bool TuoiUocLuong,
                      std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong);
+    TriageAssessment(const VitalSigns& SinhHieu, NhomTuoi Nhom,
+                     std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong);
+    NhomTuoi LayNhomTuoi() const;
+    bool LaNhomTuoiDuKien() const { return NhomDuKien != NhomTuoi::ChuaXacDinh; }
     const VitalSigns& LaySinhHieu() const { return SinhHieu; }
     int LayMuc() const { return Muc; }
-    int LayTuoi() const { return Tuoi; }
+    int LayTuoi() const;
     bool LaTuoiUocLuong() const { return TuoiUocLuong; }
     std::time_t LayThoiDiemDanhGia() const { return ThoiDiemDanhGia; }
     const std::string& LayMaDieuDuong() const { return MaDieuDuong; }

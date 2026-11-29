@@ -9,6 +9,7 @@
 #include "model/Date.h"
 #include "model/Gender.h"
 #include "model/Patient.h"
+#include "model/NhomTuoi.h"
 #include "model/Visit.h"
 #include "util/My_stdexcept.h"
 
@@ -192,6 +193,13 @@ void PatientRegistry::BoSungDanhTinh(const std::string& MaBenhNhan, const std::s
     KiemTraCanCuoc(SoCanCuoc, BenhNhan);
 
     BenhNhan->BoSungDanhTinh(SoCanCuoc, HoTen, GioiTinh, NgaySinh);
+}
+
+void PatientRegistry::CapNhatHoSo(const std::string& MaBenhNhan, const std::string& SoCanCuoc,
+                                 const std::string& HoTen, Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien) {
+    Patient* BenhNhan = LayBenhNhanBatBuoc(MaBenhNhan);
+    KiemTraCanCuoc(SoCanCuoc, BenhNhan);
+    BenhNhan->CapNhatHoSo(SoCanCuoc, HoTen, GioiTinh, NgaySinh, NhomDuKien);
 }
 
 void PatientRegistry::BoSungThongTinConThieu(const std::string& MaBenhNhan, const Patient& ThongTin) {

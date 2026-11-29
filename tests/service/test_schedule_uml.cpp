@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include "repository/ScheduleFileManager.h"
 #include "repository/AdminFileManager.h"
 #include "service/SchedulerService.h"
@@ -119,7 +120,7 @@ int main() {
     assert(Csv.Lich.PhanCong[2].LayMaQuanLyXacNhan()=="QL02");
     assert(Csv.TimQuanLy("QL02") && Csv.TimQuanLy("QL02")->LayHoTen()=="Nguyễn, \"Bình\"");
 
-    Patient BenhNhan("BN","Nguoi benh"); BenhNhan.DatTuoiUocLuong(30);
+    Patient BenhNhan("BN","Nguoi benh"); BenhNhan.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     Visit V("V","BN",Tuan,"Dau dau");
     V.PhanCongBacSi("B1"); assert(V.SoLanBacSiThamGiaKham()==0);
     V.DanhGia(BenhNhan,VitalSigns(80,120,18,98,15),Tuan,"D1");

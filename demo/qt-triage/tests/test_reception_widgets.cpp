@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include "RoleTestSupport.h"
 #include "ui/DemoWindow.h"
 #include "repository/SessionFileManager.h"
@@ -41,7 +42,7 @@ int main(int argc,char** argv) {
     QApplication App(argc,argv);
     QTemporaryDir Tmp; assert(Tmp.isValid()); qputenv("XDG_DATA_HOME",Tmp.path().toUtf8());
     PatientRegistry R;
-    Patient P("A","Nguyễn An",Gender::Nam); P.DatTuoiUocLuong(30); P.CapNhatThongTinDiUng("Penicillin");
+    Patient P("A","Nguyễn An",Gender::Nam); P.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64); P.CapNhatThongTinDiUng("Penicillin");
     const auto* Cu=R.ThemBenhNhan(P);
     R.ThemBenhNhan("BN002","Trần Bình",Gender::Nu,Date{1,1,2000},"999");
     const auto* VoDanh=R.ThemBenhNhan("C");
@@ -76,7 +77,8 @@ int main(int argc,char** argv) {
         assert(Tim<QLineEdit>(H,"MaBenhNhan")->isReadOnly());
         assert(Tim<QLineEdit>(H,"HoTen")->text()=="Nguyễn An" && Tim<QLineEdit>(H,"HoTen")->isReadOnly());
         assert(Tim<QLineEdit>(H,"DiUng")->text()=="Penicillin" && Tim<QLineEdit>(H,"DiUng")->isReadOnly());
-        assert(Tim<QLineEdit>(H,"Tuoi")->text()=="30" && Tim<QLineEdit>(H,"Tuoi")->isReadOnly());
+        assert(Tim<QComboBox>(H,"NhomTuoiDuKien")->currentData().toInt()==static_cast<int>(NhomTuoi::Tu13Den64));
+        assert(!Tim<QComboBox>(H,"NhomTuoiDuKien")->isEnabled());
         assert(!Tim<QComboBox>(H,"GioiTinh")->isEnabled());
         for (const auto* Ma : {"CanCuoc","NgaySinh","TienSu"})
             assert(Tim<QLineEdit>(H,Ma)->isEnabled() && !Tim<QLineEdit>(H,Ma)->isReadOnly());
@@ -99,6 +101,7 @@ int main(int argc,char** argv) {
         assert(Tim<QLineEdit>(H,"MaLanKham")->text()=="LK001");
         CheDo->setCurrentIndex(1); Chon(H,"BN002");
         assert(Tim<QLineEdit>(H,"HoTen")->text()=="Trần Bình");
+        assert(!Tim<QComboBox>(H,"NhomTuoiDuKien")->isEnabled());
         assert(Tim<QLineEdit>(H,"DiUng")->text().isEmpty() && !Tim<QLineEdit>(H,"DiUng")->isReadOnly());
         Chon(H,"A"); Nhap(H,"CanCuoc","001"); Nhap(H,"TienSu","Hen");
         Bam(H,"dongHop");
@@ -118,7 +121,7 @@ int main(int argc,char** argv) {
     W.MoTiepNhan();
     assert(R.SoBenhNhan()==3 && R.TimBenhNhan("A")==Cu);
     assert(Cu->LaySoCanCuoc()=="001" && Cu->LayTienSuBenh()=="Hen");
-    assert(Cu->LayHoTen()=="Nguyễn An" && Cu->LayThongTinDiUng()=="Penicillin" && Cu->LayTuoiUocLuong()==30);
+    assert(Cu->LayHoTen()=="Nguyễn An" && Cu->LayThongTinDiUng()=="Penicillin" && Cu->LayNhomTuoiDuKien()==NhomTuoi::Tu13Den64);
     assert(R.TimLanKham("LK001")->LayMaBenhNhan()=="A" && R.TimLanKham("V-OLD")->LayTrangThai()==VisitStatus::DaHuy);
     TrangThaiHangCho Hang; auto* Doc=SessionFileManager().DocBoFile(TepPatient,TepVisit,Hang);
     assert(Doc->TimBenhNhan("A")->LaySoCanCuoc()=="001" && Doc->TimBenhNhan("A")->LayTienSuBenh()=="Hen"); delete Doc;
@@ -132,7 +135,7 @@ int main(int argc,char** argv) {
         Chon(H,"C");
         assert(Tim<QComboBox>(H,"GioiTinh")->isEnabled());
         assert(Tim<QLineEdit>(H,"HoTen")->text().isEmpty() && !Tim<QLineEdit>(H,"HoTen")->isReadOnly());
-        Nhap(H,"HoTen","Ngọc"); Nhap(H,"Tuoi","41"); Tim<QComboBox>(H,"GioiTinh")->setCurrentIndex(1);
+        Nhap(H,"HoTen","Ngọc"); Tim<QComboBox>(H,"NhomTuoiDuKien")->setCurrentIndex(4); Tim<QComboBox>(H,"GioiTinh")->setCurrentIndex(1);
         Nhap(H,"MaLanKham","LK002");
         H->resize(496,752); Chup(H,"PBL2_RECEPTION_NARROW");
         assert(Tim<QScrollArea>(H,"dialogScroll")->horizontalScrollBar()->maximum()==0);
@@ -140,7 +143,7 @@ int main(int argc,char** argv) {
     });
     W.MoTiepNhan();
     assert(R.TimBenhNhan("C")==VoDanh && VoDanh->LayHoTen()=="Ngọc");
-    assert(VoDanh->LayTuoiUocLuong()==41 && VoDanh->LayGioiTinh()==Gender::Nu && !VoDanh->CoNgaySinh());
+    assert(VoDanh->LayNhomTuoiDuKien()==NhomTuoi::Tu13Den64 && VoDanh->LayGioiTinh()==Gender::Nu && !VoDanh->CoNgaySinh());
     assert(R.TimLanKham("LK002")->LayMaBenhNhan()=="C");
     T.Huy("LK001");
     QTimer::singleShot(0,[&] {

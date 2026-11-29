@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include "RoleTestSupport.h"
 #include "util/My_stdexcept.h"
 #include <QPixmap>
@@ -217,7 +218,7 @@ int main(int SoThamSo, char** ThamSo) {
     QTimer::singleShot(0, [&] {
         auto* H = Hop();
         assert(Tim<QLineEdit>(H,"MaBenhNhan")->isReadOnly()); Nhap(H, "HoTen", "Nguyễn An");
-        Nhap(H, "Tuoi", "30"); assert(Tim<QLineEdit>(H,"MaLanKham")->isReadOnly());
+        Tim<QComboBox>(H,"NhomTuoiDuKien")->setCurrentIndex(4); assert(Tim<QLineEdit>(H,"MaLanKham")->isReadOnly());
         Nhap(H, "TrieuChung", "Đau đầu"); Bam(H, "luu");
     });
     W.MoTiepNhan();
@@ -301,7 +302,7 @@ int main(int SoThamSo, char** ThamSo) {
     QTimer::singleShot(0, [&] { Nhap(Hop(), "NoiDung", "Bình thường"); Bam(Hop(), "luu"); });
     W.MoCanLamSang("LK001", true);
     assert(T.SoDangCho() == 1);
-    Patient P("BN2", "Bình", Gender::Nam); P.DatTuoiUocLuong(30); R.ThemBenhNhan(P);
+    Patient P("BN2", "Bình", Gender::Nam); P.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64); R.ThemBenhNhan(P);
     T.TiepNhan("LK2", "BN2", std::time(nullptr), "Khám");
     T.DanhGia("LK2", VitalSigns(80,120,18,98,15), std::time(nullptr), "DD1");
     W.LamMoi();

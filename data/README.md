@@ -48,7 +48,7 @@ Không chạy đồng thời nhiều chương trình cùng sửa một bộ file
 
 | File | Nội dung |
 |---|---|
-| [patient.csv](patient.csv) | 16 bệnh nhân, có danh tính đầy đủ và hồ sơ vô danh có tuổi ước lượng |
+| [patient.csv](patient.csv) | 16 bệnh nhân, có danh tính đầy đủ và hồ sơ vô danh có nhóm tuổi dự kiến |
 | [visit.csv](visit.csv) | 17 lượt khám, lịch sử đánh giá, bác sĩ khám, cận lâm sàng và trạng thái hai hàng chờ |
 | [nhan-su-lich.csv](nhan-su-lich.csv) | 10 bác sĩ, 10 điều dưỡng, 14 ca, 49 bản ghi phân công và 4 nhân viên dự phòng |
 

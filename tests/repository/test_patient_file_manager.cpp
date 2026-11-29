@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include <cassert>
 #include <cstdio>
 #include <filesystem>
@@ -47,14 +48,14 @@ void KiemTraDuLieuHopLe() {
     assert(An->LayNhomMau() == BloodGroup::AB);
     assert(An->LayThongTinDiUng() == "Penicillin,\r\n aspirin");
     assert(An->LayTienSuBenh() == "Hen");
-    assert(!An->CoTuoiUocLuong());
+    assert(!An->CoNhomTuoiDuKien());
     assert(An->LayTrangThaiDanhTinh() == IdentityStatus::DaXacDinh);
 
     const Patient* VoDanh = SoBo->TimBenhNhan("BN002");
     assert(VoDanh != nullptr && VoDanh->LaBenhNhanVoDanh());
     assert(!VoDanh->CoNgaySinh());
     assert(VoDanh->LaySoCanCuoc().empty());
-    assert(VoDanh->CoTuoiUocLuong() && VoDanh->LayTuoiUocLuong() == 0);
+    assert(VoDanh->CoNhomTuoiDuKien() && VoDanh->LayNhomTuoiDuKien() == NhomTuoi::Duoi1);
     delete SoBo;
 
 
@@ -69,6 +70,22 @@ void KiemTraDuLieuHopLe() {
     PatientRegistry* Rong = QuanLy.DocBenhNhan(DuongDan);
     assert(Rong->SoBenhNhan() == 0);
     delete Rong;
+}
+
+void KiemTraNhomTuoiMoiVaChuyenDoi() {
+    const std::string TieuDeNhom =
+        "MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,TienSuBenh,NhomTuoiDuKien\n";
+    GhiDuLieuThu(TieuDeNhom + "BN1,,ChuaXacDinh,,,O,,,Tu1Den5\n");
+    PatientFileManager F;
+    PatientRegistry* R = F.DocBenhNhan(DuongDan);
+    assert(R->TimBenhNhan("BN1")->LayNhomTuoiDuKien() == NhomTuoi::Tu1Den5);
+    F.LuuBenhNhan(*R, DuongDan); delete R;
+    R = F.DocBenhNhan(DuongDan);
+    assert(R->TimBenhNhan("BN1")->LayNhomTuoiDuKien() == NhomTuoi::Tu1Den5); delete R;
+    GhiDuLieuThu(TieuDeNhom + "BN1,,ChuaXacDinh,,,O,,,5\n");
+    bool Loi = false;
+    try { delete F.DocBenhNhan(DuongDan); } catch (const My_stdexcept&) { Loi = true; }
+    assert(Loi);
 }
 
 void KiemTraFileLoi() {
@@ -113,7 +130,7 @@ void KiemTraGhiVaDocLai() {
     An.CapNhatTienSuBenh("Hen\nTu nho\rCon sot");
     SoBo.ThemBenhNhan(An);
     Patient SoSinh("BN002");
-    SoSinh.DatTuoiUocLuong(0);
+    SoSinh.DatNhomTuoiDuKien(NhomTuoi::Duoi1);
     SoBo.ThemBenhNhan(SoSinh);
     SoBo.ThemBenhNhan("BN003", "Binh", Gender::Nu);
 
@@ -130,11 +147,11 @@ void KiemTraGhiVaDocLai() {
     assert(AnDocLai->LayTienSuBenh() == "Hen\nTu nho\rCon sot");
     assert(AnDocLai->CoNgaySinh() && AnDocLai->LayNgaySinh().Nam == 2009);
     assert(AnDocLai->LayNgaySinh().Thang == 3 && AnDocLai->LayNgaySinh().Ngay == 2);
-    assert(!AnDocLai->CoTuoiUocLuong());
+    assert(!AnDocLai->CoNhomTuoiDuKien());
     const Patient* SoSinhDocLai = DocLai->TimBenhNhan("BN002");
     assert(SoSinhDocLai->LaBenhNhanVoDanh() && !SoSinhDocLai->CoNgaySinh());
-    assert(SoSinhDocLai->CoTuoiUocLuong() && SoSinhDocLai->LayTuoiUocLuong() == 0);
-    assert(!DocLai->TimBenhNhan("BN003")->CoTuoiUocLuong());
+    assert(SoSinhDocLai->CoNhomTuoiDuKien() && SoSinhDocLai->LayNhomTuoiDuKien() == NhomTuoi::Duoi1);
+    assert(!DocLai->TimBenhNhan("BN003")->CoNhomTuoiDuKien());
     delete DocLai;
 
 
@@ -235,6 +252,7 @@ void KiemTraGhiAnToan() {
 
 int main() {
     KiemTraDuLieuHopLe();
+    KiemTraNhomTuoiMoiVaChuyenDoi();
     KiemTraFileLoi();
     KiemTraGhiVaDocLai();
     KiemTraCsvChung();

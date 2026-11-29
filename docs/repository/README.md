@@ -20,14 +20,17 @@ PatientRegistry* SoBo = QuanLyFile.DocBenhNhan("patients.csv");
 delete SoBo;
 ```
 
-Tiêu đề v1 là:
+Tiêu đề được ghi hiện tại là
 
 ```csv
-MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,TienSuBenh,TuoiUocLuong
+MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,TienSuBenh,NhomTuoiDuKien
 ```
 
-Ngày sinh dùng `YYYY-MM-DD`; ngày hoặc tuổi ước lượng chưa biết để trống, còn
-tuổi `0` là một giá trị hợp lệ. CCCD được giữ dạng chuỗi để không mất số 0 đầu.
+Ngày sinh dùng `YYYY-MM-DD`. `NhomTuoiDuKien` nhận `Duoi1`, `Tu1Den5`,
+`Tu6Den12`, `Tu13Den64`, `Tu65TroLen`, hoặc để trống khi chưa biết.
+Bộ đọc còn chấp nhận cột cuối `TuoiUocLuong` của file cũ và chuyển tuổi 0–150
+sang nhóm tương ứng, gồm tuổi `0` thành `Duoi1`. Lần lưu tiếp theo ghi cột nhóm.
+Khi có ngày sinh, đánh giá dùng tuổi tính tại thời điểm đánh giá. CCCD được giữ dạng chuỗi để không mất số 0 đầu.
 Các trường chứa dấu phẩy, dấu ngoặc kép hoặc xuống dòng dùng quy tắc CSV có
 ngoặc kép; bộ đọc chấp nhận BOM UTF-8 đầu file. Xem [thiết kế CSV](../superpowers/specs/2026-11-04-patient-csv-read-design.md)
 để biết các giá trị giới tính/nhóm máu và ví dụ đầy đủ.
@@ -36,7 +39,7 @@ File thiếu, tiêu đề hoặc dữ liệu sai, mã/CCCD trùng đều báo l�
 số dòng bắt đầu bản ghi. Nếu lỗi giữa file, Registry tạm được hủy và không có
 Registry mới được trả ra. Bộ đọc tự `delete` Registry tạm khi gặp lỗi giữa file.
 Chỉ thay dữ liệu đang dùng lúc khởi động, trước khi
-tạo service mượn Registry. `LuuBenhNhan(Registry, DuongDan)` ghi cùng lược đồ v1.
+tạo service mượn Registry. `LuuBenhNhan(Registry, DuongDan)` ghi lược đồ có cột `NhomTuoiDuKien`.
 Để lưu/nạp cả Visit và hàng chờ, dùng `SessionFileManager` như [hướng dẫn](visit-files.md).
 
 ## Tiếp nhận đúng hồ sơ
@@ -74,17 +77,17 @@ Patient mượn luôn chỉ đọc để không thể bỏ qua kiểm tra CCCD c
 `BoSungThongTinConThieu(ma, thongTin)` phục vụ tiếp nhận lại hồ sơ cũ. Chỉ điền
 các mục đang trống/chưa biết; giữ nguyên dữ liệu đã có, mã và địa chỉ Patient.
 Registry kiểm tra CCCD mới và từ chối nếu người bệnh còn lượt khám đang mở.
-Thông tin bổ sung có thể chưa có ngày sinh nhưng có tuổi ước lượng. Dữ liệu
+Thông tin bổ sung có thể chưa có ngày sinh nhưng có nhóm tuổi dự kiến. Dữ liệu
 được chuẩn bị trên bản tạm trước khi cập nhật để lỗi không làm đổi một phần
 hồ sơ. Các lượt khám đã lưu vẫn liên kết với cùng mã Patient.
 
-Với bệnh nhân vô danh cần tuổi ước lượng hoặc dữ liệu y tế ban đầu, chuẩn bị hồ
+Với bệnh nhân vô danh cần nhóm tuổi dự kiến hoặc dữ liệu y tế ban đầu, chuẩn bị hồ
 sơ mẫu rồi gọi overload nhận `const Patient&`. Registry tự tạo bản sao, không
 sở hữu hồ sơ mẫu, không nhận con trỏ từ bên gọi:
 
 ```cpp
 Patient HoSo("BN002");
-HoSo.DatTuoiUocLuong(40);
+HoSo.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
 HoSo.CapNhatThongTinDiUng("Penicillin");
 const Patient* BenhNhanVoDanh = SoBo.ThemBenhNhan(HoSo);
 // Sửa/hủy HoSo sau đó không đổi BenhNhanVoDanh.

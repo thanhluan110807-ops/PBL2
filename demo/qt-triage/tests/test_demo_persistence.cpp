@@ -90,7 +90,7 @@ int main(int So,char** Args) {
     assert(!W.findChild<QPushButton*>("luuDuLieu"));
 
     QTimer::singleShot(0,[] {
-        Nhap("HoTen","Nguyễn An"); Nhap("Tuoi","30");
+        Nhap("HoTen","Nguyễn An"); Hop()->findChild<QComboBox*>("NhomTuoiDuKien")->setCurrentIndex(4);
         Nhap("TrieuChung","Khám");
         Hop()->findChild<QPushButton*>("luu")->click();
     });

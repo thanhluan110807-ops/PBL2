@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include <cassert>
 #include <ctime>
 #include <string>
@@ -49,7 +50,7 @@ int main() {
 
     auto* Luot = SoBo.TimLanKham("LK1");
     Patient HoSo("BN1", "Nguyen Van An");
-    HoSo.DatTuoiUocLuong(30);
+    HoSo.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     const VitalSigns SinhHieu(80, 120, 18, 98, 15);
     Luot->PhanCongBacSi("BS-PHAN-CONG");
     Luot->DanhGia(HoSo, SinhHieu, Moc + 1, "DD01");

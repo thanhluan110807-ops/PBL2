@@ -30,6 +30,7 @@ endif()
 add_library(pbl2_core STATIC
     src/model/Person.cpp
     src/model/Patient.cpp
+    src/model/NhomTuoi.cpp
     src/model/Visit.cpp
     src/model/DoctorParticipation.cpp
     src/model/ShiftAssignment.cpp

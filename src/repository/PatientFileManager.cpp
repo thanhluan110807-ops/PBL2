@@ -10,6 +10,7 @@
 #include "model/Date.h"
 #include "model/Gender.h"
 #include "model/Patient.h"
+#include "model/NhomTuoi.h"
 #include "repository/PatientRegistry.h"
 #include "util/My_stdexcept.h"
 #include "util/CsvFile.h"
@@ -21,8 +22,7 @@ struct BanGhiBenhNhan {
     BloodGroup NhomMau = BloodGroup::ChuaXacDinh;
     Date NgaySinh{0, 0, 0};
     bool CoNgaySinh = false;
-    int TuoiUocLuong = 0;
-    bool CoTuoiUocLuong = false;
+    NhomTuoi NhomDuKien = NhomTuoi::ChuaXacDinh;
 };
 
 void BaoLoiDong(int Dong, const char* NoiDung) {
@@ -32,10 +32,12 @@ void BaoLoiDong(int Dong, const char* NoiDung) {
 
 void KiemTraTieuDe(const Vector<std::string>& CacTruong, int Dong) {
     const char* TenCot[] = {"MaBenhNhan", "HoTen", "GioiTinh", "NgaySinh", "SoCanCuoc",
-                            "NhomMau", "ThongTinDiUng", "TienSuBenh", "TuoiUocLuong"};
+                            "NhomMau", "ThongTinDiUng", "TienSuBenh", "NhomTuoiDuKien"};
     if (CacTruong.KichThuoc() != 9) BaoLoiDong(Dong, "Tieu de CSV khong hop le");
-    for (int I = 0; I < 9; ++I)
+    for (int I = 0; I < 8; ++I)
         if (CacTruong[I] != TenCot[I]) BaoLoiDong(Dong, "Tieu de CSV khong hop le");
+    if (CacTruong[8] != "NhomTuoiDuKien" && CacTruong[8] != "TuoiUocLuong")
+        BaoLoiDong(Dong, "Tieu de CSV khong hop le");
 }
 
 Gender DocGioiTinh(const std::string& VanBan) {
@@ -83,7 +85,7 @@ int DocTuoi(const std::string& VanBan) {
     return Tuoi;
 }
 
-BanGhiBenhNhan ChuyenBanGhi(const Vector<std::string>& CacTruong) {
+BanGhiBenhNhan ChuyenBanGhi(const Vector<std::string>& CacTruong, bool LaFileCu) {
     if (CacTruong.KichThuoc() != 9)
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "So cot khong hop le");
     BanGhiBenhNhan BanGhi;
@@ -96,8 +98,9 @@ BanGhiBenhNhan ChuyenBanGhi(const Vector<std::string>& CacTruong) {
     BanGhi.NhomMau = DocNhomMau(CacTruong[5]);
     BanGhi.DiUng = CacTruong[6];
     BanGhi.TienSu = CacTruong[7];
-    BanGhi.CoTuoiUocLuong = !CacTruong[8].empty();
-    if (BanGhi.CoTuoiUocLuong) BanGhi.TuoiUocLuong = DocTuoi(CacTruong[8]);
+    // File cũ giữ được ý nghĩa tuổi 0 khi chuyển sang nhóm dưới 1 tuổi.
+    if (!CacTruong[8].empty())
+        BanGhi.NhomDuKien = LaFileCu ? NhomTuoiTheoTuoi(DocTuoi(CacTruong[8])) : DocNhomTuoi(CacTruong[8]);
     return BanGhi;
 }
 
@@ -108,7 +111,7 @@ void ThemBenhNhan(PatientRegistry& SoBo, const BanGhiBenhNhan& BanGhi) {
     HoSo.CapNhatNhomMau(BanGhi.NhomMau);
     HoSo.CapNhatThongTinDiUng(BanGhi.DiUng);
     HoSo.CapNhatTienSuBenh(BanGhi.TienSu);
-    if (BanGhi.CoTuoiUocLuong) HoSo.DatTuoiUocLuong(BanGhi.TuoiUocLuong);
+    HoSo.DatNhomTuoiDuKien(BanGhi.NhomDuKien);
     SoBo.ThemBenhNhan(HoSo);
 }
 
@@ -153,8 +156,7 @@ Vector<std::string> TaoTruongBenhNhan(const Patient& BenhNhan) {
     CacTruong.ThemCuoi(GhiNhomMau(BenhNhan.LayNhomMau()));
     CacTruong.ThemCuoi(BenhNhan.LayThongTinDiUng());
     CacTruong.ThemCuoi(BenhNhan.LayTienSuBenh());
-    CacTruong.ThemCuoi(BenhNhan.CoTuoiUocLuong() ?
-                       std::to_string(BenhNhan.LayTuoiUocLuong()) : "");
+    CacTruong.ThemCuoi(LayMaNhomTuoi(BenhNhan.LayNhomTuoiDuKien()));
     return CacTruong;
 }
 
@@ -182,12 +184,13 @@ PatientRegistry* PatientFileManager::DocBenhNhan(const std::string& DuongDan) co
     if (!CsvFile::DocBanGhi(Tep, CacTruong, DongHienTai, DongBatDau))
         BaoLoiDong(1, "Thieu tieu de CSV");
     KiemTraTieuDe(CacTruong, DongBatDau);
+    const bool LaFileCu = CacTruong[8] == "TuoiUocLuong";
 
     PatientRegistry* SoBo = new PatientRegistry();
     try {
         while (CsvFile::DocBanGhi(Tep, CacTruong, DongHienTai, DongBatDau)) {
             try {
-                const BanGhiBenhNhan BanGhi = ChuyenBanGhi(CacTruong);
+                const BanGhiBenhNhan BanGhi = ChuyenBanGhi(CacTruong, LaFileCu);
                 ThemBenhNhan(*SoBo, BanGhi);
             } catch (const My_stdexcept& Loi) {
                 BaoLoiDong(DongBatDau, Loi.LayThongBao());
@@ -205,7 +208,7 @@ void PatientFileManager::LuuBenhNhan(const PatientRegistry& SoBo,
                                     const std::string& DuongDan) const {
     std::ostringstream Tep;
     Tep << "MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,"
-           "TienSuBenh,TuoiUocLuong\n";
+           "TienSuBenh,NhomTuoiDuKien\n";
     Vector<const Patient*> DanhSach = SoBo.LayDanhSachBenhNhan();
     SapXepTheoMa(DanhSach);
     for (int I = 0; I < DanhSach.KichThuoc(); ++I)

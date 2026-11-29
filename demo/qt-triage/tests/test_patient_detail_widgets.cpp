@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include "RoleTestSupport.h"
 #include "ui/DemoWindow.h"
 #include "repository/SessionFileManager.h"
@@ -79,7 +80,11 @@ int main(int argc, char** argv) {
         assert(Cu->LayHoTen()=="Nguyễn An" && Ten->isVisible());
         Bam(H,"suaThongTin");
         assert(Tim<QLineEdit>(H,"HoTen")->text()=="Nguyễn An");
-        Nhap(H,"HoTen","Nguyễn An cập nhật"); Nhap(H,"NgaySinh","31/02/1996");
+        Nhap(H,"HoTen","Nguyễn An cập nhật"); Nhap(H,"NgaySinh","");
+        Bam(H,"luu");
+        assert(!Tim<QLabel>(H,"loiTong")->text().isEmpty());
+        assert(Cu->LayHoTen()=="Nguyễn An");
+        Nhap(H,"NgaySinh","31/02/1996");
         Bam(H,"luu");
         assert(!Tim<QLabel>(H,"loiTong")->text().isEmpty());
         assert(Cu->LayHoTen()=="Nguyễn An");
@@ -110,6 +115,57 @@ int main(int argc, char** argv) {
     });
     W.MoHoSo("P2");
 
+    R.ThemBenhNhan("P4","Tên đã biết");
+    QTimer::singleShot(0,[] {
+        auto* H=Hop(); Bam(H,"suaThongTin"); Nhap(H,"HoTen","");
+        Tim<QComboBox>(H,"NhomTuoiDuKien")->setCurrentIndex(2); Bam(H,"luu");
+        assert(!Tim<QLabel>(H,"loiTong")->text().isEmpty());
+        Bam(H,"dongHop"); Bam(H,"dongHop");
+    });
+    W.MoHoSo("P4");
+    assert(R.TimBenhNhan("P4")->LayHoTen()=="Tên đã biết");
+    assert(!R.TimBenhNhan("P4")->CoNhomTuoiDuKien());
+
+    T.TiepNhan("V2","P2",std::time(nullptr),"Chưa biết ngày sinh");
+    QTimer::singleShot(0,[] {
+        auto* H=Hop(); Bam(H,"suaThongTin");
+        auto* Nhom=Tim<QComboBox>(H,"NhomTuoiDuKien");
+        assert(Nhom->isEnabled() && Nhom->count()==6);
+        Nhom->setCurrentIndex(2); Bam(H,"dongHop");
+        Bam(H,"suaThongTin"); assert(Nhom->currentIndex()==0);
+        Nhap(H,"CanCuoc","999"); Nhom->setCurrentIndex(2); Bam(H,"luu");
+        assert(!Tim<QLabel>(H,"loiTong")->text().isEmpty());
+        Nhap(H,"CanCuoc",""); Nhap(H,"NgaySinh","31/02/2000"); Bam(H,"luu");
+        assert(!Tim<QLabel>(H,"loiTong")->text().isEmpty());
+        Nhap(H,"NgaySinh",""); assert(Nhom->isEnabled());
+        Bam(H,"luu");
+        assert(Tim<QLabel>(H,"hoSoNhomTuoi")->text().contains("1–5"));
+        Bam(H,"dongHop");
+    });
+    W.MoHoSo("P2");
+    assert(R.TimBenhNhan("P2")->LayNhomTuoiDuKien()==NhomTuoi::Tu1Den5);
+    assert(!R.TimBenhNhan("P2")->CoNgaySinh());
+    T.DanhGia("V2",VitalSigns(100,75,24,98,15),std::time(nullptr),"DD01");
+    assert(R.TimLanKham("V2")->LayDanhGiaGanNhat().LayMuc()==2);
+    assert(W.DanhDauThayDoi());
+    auto* TheoNhom=SessionFileManager().DocBoFile(TepPatient,TepVisit,Hang);
+    assert(TheoNhom->TimBenhNhan("P2")->LayNhomTuoiDuKien()==NhomTuoi::Tu1Den5);
+    assert(TheoNhom->TimLanKham("V2")->LayDanhGiaGanNhat().LaNhomTuoiDuKien());
+    delete TheoNhom;
+    QTimer::singleShot(0,[] {
+        auto* H=Hop(); Bam(H,"suaThongTin");
+        Nhap(H,"NgaySinh","01/01/2022"); Bam(H,"luu");
+        assert(Tim<QLabel>(H,"hoSoNgaySinh")->isVisible());
+        assert(Tim<QLabel>(H,"hoSoNgaySinh")->text().contains("01/01/2022"));
+        assert(!Tim<QLabel>(H,"hoSoNhomTuoi")->isVisible()); Bam(H,"dongHop");
+    });
+    W.MoHoSo("P2");
+    assert(R.TimBenhNhan("P2")->CoNgaySinh() && R.TimBenhNhan("P2")->LayHoTen().empty());
+    assert(R.TimLanKham("V2")->LayDanhGiaGanNhat().LaNhomTuoiDuKien());
+    T.Huy("V2");
+    assert(W.DanhDauThayDoi());
+
+
     QTimer::singleShot(0,[] {
         auto* H=Hop();
         assert(Tim<QLabel>(H,"chiTietHoTen")->text()=="Họ tên: Nguyễn An cập nhật");
@@ -122,7 +178,7 @@ int main(int argc, char** argv) {
     });
     W.MoChiTiet("V1");
     T.DanhGia("V1",VitalSigns(80,120,18,98,15),std::time(nullptr),"DD1");
-    T.GoiTiep("BS1");
+    assert(T.GoiTiep("BS1").LayMaLanKham()=="V1");
     T.ChuyenCanLamSang("V1","Xét nghiệm máu","BS1");
     assert(W.DanhDauThayDoi());
     HenChonVaiTro("vaiTroBacSi", "BS1");

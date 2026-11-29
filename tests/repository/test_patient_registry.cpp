@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include "repository/PatientRegistry.h"
 
 #include <cassert>
@@ -65,11 +66,11 @@ void KiemTraHoSoVaDanhTinh() {
     assert(Cu->LayHoTen() == "Nguyen Van A" && Cu->LayGioiTinh() == Gender::Nam);
 
     Patient HoSo("BN4");
-    HoSo.DatTuoiUocLuong(40);
+    HoSo.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     HoSo.CapNhatThongTinDiUng("Penicillin");
     HoSo.CapNhatTienSuBenh("Hen");
     const Patient* SaoChep = SoBo.ThemBenhNhan(HoSo);
-    assert(SaoChep != &HoSo && SaoChep->LayTuoiUocLuong() == 40);
+    assert(SaoChep != &HoSo && SaoChep->LayNhomTuoiDuKien() == NhomTuoi::Tu13Den64);
     HoSo.CapNhatTienSuBenh("Doi ban goc");
     assert(SaoChep->LayTienSuBenh() == "Hen");
     SoBo.BoSungDanhTinh("BN4", "009999999999", "Le B", Gender::Nu, Date{2,3,1990});
@@ -279,7 +280,7 @@ void KiemTraDanhSachBenhNhan() {
 
 void KiemTraBoSungThongTinConThieu() {
     PatientRegistry R;
-    Patient Goc("A","Tên đã biết",Gender::Nam); Goc.DatTuoiUocLuong(0);
+    Patient Goc("A","Tên đã biết",Gender::Nam); Goc.DatNhomTuoiDuKien(NhomTuoi::Duoi1);
     Goc.CapNhatNhomMau(BloodGroup::O); Goc.CapNhatThongTinDiUng("Penicillin");
     const auto* Cu=R.ThemBenhNhan(Goc);
     R.ThemBenhNhan("B","Người khác",Gender::Nu,"999");
@@ -287,12 +288,12 @@ void KiemTraBoSungThongTinConThieu() {
     PhaiLoi([&] { R.BoSungThongTinConThieu("A",Trung); },My_stdexcept::LoaiLoi::DoiSoKhongHopLe);
     assert(Cu->LaySoCanCuoc().empty() && !Cu->CoNgaySinh() && Cu->LayTienSuBenh().empty());
     Patient Them("A","Tên khác",Gender::Nu,Date{1,1,2000},"001");
-    Them.DatTuoiUocLuong(50); Them.CapNhatNhomMau(BloodGroup::AB);
+    Them.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64); Them.CapNhatNhomMau(BloodGroup::AB);
     Them.CapNhatThongTinDiUng("Khác"); Them.CapNhatTienSuBenh("Hen");
     R.BoSungThongTinConThieu("A",Them);
     assert(R.TimBenhNhan("A")==Cu && R.TimBenhNhanTheoCanCuoc("001")==Cu);
     assert(Cu->LayHoTen()=="Tên đã biết" && Cu->LayGioiTinh()==Gender::Nam);
-    assert(Cu->LayNgaySinh().Nam==2000 && Cu->LayTuoiUocLuong()==0);
+    assert(Cu->LayNgaySinh().Nam==2000 && Cu->LayNhomTuoiDuKien()==NhomTuoi::Duoi1);
     assert(Cu->LayNhomMau()==BloodGroup::O && Cu->LayThongTinDiUng()=="Penicillin");
     assert(Cu->LayTienSuBenh()=="Hen");
 
@@ -302,10 +303,10 @@ void KiemTraBoSungThongTinConThieu() {
     R.ThemLanKham("V","A",1,"Khám");
     PhaiLoi([&] { R.BoSungThongTinConThieu("A",Them); },My_stdexcept::LoaiLoi::TrangThaiKhongHopLe);
     const auto* VoDanh=R.ThemBenhNhan("C");
-    Patient MotPhan("C","Ngọc",Gender::Nu); MotPhan.DatTuoiUocLuong(41);
+    Patient MotPhan("C","Ngọc",Gender::Nu); MotPhan.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     R.BoSungThongTinConThieu("C",MotPhan);
     assert(R.TimBenhNhan("C")==VoDanh && !VoDanh->LaBenhNhanVoDanh());
-    assert(VoDanh->LayHoTen()=="Ngọc" && VoDanh->LayTuoiUocLuong()==41 && !VoDanh->CoNgaySinh());
+    assert(VoDanh->LayHoTen()=="Ngọc" && VoDanh->LayNhomTuoiDuKien()==NhomTuoi::Tu13Den64 && !VoDanh->CoNgaySinh());
 }
 
 int main() {

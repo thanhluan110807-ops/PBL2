@@ -15,7 +15,7 @@ lỗi khi phát hiện lệch; chưa có chức năng tự phục hồi sau thao
 2. Gọi `DanhGia` với sinh hiệu, thời điểm và mã điều dưỡng (được để rỗng khi
    chưa có đăng nhập; không tự gán mã giả). Lần đánh giá đầu
    đưa Visit vào hàng lần đầu; đánh giá lại cập nhật mức nhưng giữ thời điểm và
-   thứ tự vào hàng. Model hiện yêu cầu có ngày sinh hoặc tuổi ước lượng.
+   thứ tự vào hàng. Model hiện yêu cầu có ngày sinh hoặc nhóm tuổi dự kiến.
 3. `LayDanhSachCho` trả danh sách Visit chỉ đọc theo thứ tự dự kiến; xem bao
    nhiêu lần cũng không tiêu thụ lượt ưu tiên. `GoiTiep` nhận mã bác sĩ, chuyển
    Visit được chọn sang đang khám và trả tham chiếu chỉ đọc.
@@ -34,10 +34,14 @@ hàng hiện tại; quay lại không được trước tiếp nhận hoặc đ�
 Model chưa lưu thời điểm chuyển cận lâm sàng nên chưa thể kiểm tra toàn bộ thứ
 tự thời gian của quá trình khám. Các mốc chờ tối đa vẫn chưa được chốt.
 
+Với nhóm tuổi dự kiến, model lưu nhóm đã dùng vào mỗi đánh giá. Riêng nhóm
+1–5 tuổi chọn mức khẩn cấp cao nhất trong nhóm, tương đương ngưỡng HA tâm thu
+80 mmHg. Khi có ngày sinh, model dùng tuổi thật tại ngày đánh giá UTC+7.
+
 ## Giới hạn hiện tại
 
 - `Visit::DanhGia` tính mức theo luật cũ; chưa hỗ trợ điều dưỡng chọn mức xác
-  nhận và cần biết tuổi hoặc tuổi ước lượng. Không xem đó là luật lâm sàng đã
+  nhận và cần có ngày sinh hoặc nhóm tuổi dự kiến. Không xem đó là luật lâm sàng đã
   được thẩm định.
 - Chưa phục hồi hàng chờ hoặc lượt luân phiên từ file. Visit đã đánh giá trước
   khi service được tạo không thể đăng ký lại vào hàng qua API hiện tại. Chưa

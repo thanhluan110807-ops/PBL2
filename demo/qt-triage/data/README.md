@@ -104,3 +104,7 @@ Patient, Visit và hàng chờ tự lưu trực tiếp vào bộ file đã chọ
 có bản dự phòng cạnh Patient. Khi thử nên sao chép file mẫu sang thư mục riêng.
 Muốn lặp từ đầu, chạy với `--chon-du-lieu`, chọn bản sao mới của mẫu và Visit mới. Bộ dữ liệu này
 chưa kiểm tra xếp lịch trực hoặc tính áp lực hàng đợi.
+
+Các CSV Patient trong thư mục này giữ cột `TuoiUocLuong` để kiểm tra tương thích.
+Bộ đọc chuyển các số tuổi sang một trong năm nhóm dự kiến khi nạp. Bộ làm việc
+`data/patient.csv` ở gốc dự án đã dùng cột `NhomTuoiDuKien`.

@@ -7,6 +7,11 @@ tác vụ và kiểm tra Git trước khi làm việc. Đây là ảnh chụp t�
 không thay thế việc đọc code, các chỉ dẫn mới hoặc kiểm chứng mới. Nội dung của
 file chưa commit sẽ không xuất hiện trong một checkout khác chỉ từ commit này.
 
+## Quyết định nhánh — 29/11/2026
+
+Người dùng yêu cầu làm việc, commit và push trực tiếp trên `dev`. Quyết định
+này ưu tiên hơn các chỉ dẫn dùng nhánh `work` trong tài liệu lịch sử.
+
 ## Cập nhật nhóm tuổi dự kiến — 29/11/2026
 
 Theo yêu cầu đã duyệt, thay tuổi ước lượng trong Patient bằng nhóm tuổi dự kiến.

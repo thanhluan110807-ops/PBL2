@@ -6,7 +6,7 @@ Thiết kế nằm tại `docs/superpowers/specs/2026-11-29-nhom-tuoi-du-kien-de
 ## Ràng buộc chung
 
 C++17, Qt Widgets, các cấu trúc dữ liệu hiện có, tên nghiệp vụ tiếng Việt
-không dấu. Người dùng đã yêu cầu commit và push. Thực hiện trên nhánh work.
+không dấu. Người dùng đã yêu cầu commit và push. Theo yêu cầu mới nhất, thực hiện và bàn giao trên nhánh dev.
 
 ## Các bước
 
@@ -19,7 +19,7 @@ không dấu. Người dùng đã yêu cầu commit và push. Thực hiện trê
 - [x] Cập nhật các lời gọi và dữ liệu mẫu làm việc, tài liệu định dạng hiện tại.
 - [x] Build, kiểm thử toàn bộ và rà soát độc lập.
 
-Sau kiểm chứng, commit toàn bộ thay đổi của tính năng và push nhánh work theo
+Sau kiểm chứng, commit toàn bộ thay đổi của tính năng và push nhánh dev theo
 yêu cầu của người dùng.
 
 ## Phạm vi kiểm tra

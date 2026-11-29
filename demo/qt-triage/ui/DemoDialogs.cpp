@@ -57,7 +57,9 @@ QString MoTaGoiY(const TriageAssessment& A) {
     return Chuoi;
 }
 void ThemKetQuaDanhGia(QVBoxLayout* The, const TriageAssessment& A) {
-    ThemThongTin(The, A.LaBacSiDanhGia() ? "Bác sĩ" : "Điều dưỡng", Chu(A.LayMaNguoiDanhGia()));
+    QString Nguoi = A.LaBacSiDanhGia() ? "Bác sĩ phụ trách khám" : "Điều dưỡng";
+    if (A.LaDanhGiaBacSiKhiCho()) Nguoi = "Bác sĩ đánh giá tại hàng chờ";
+    ThemThongTin(The, Nguoi, Chu(A.LayMaNguoiDanhGia()));
     ThemThongTin(The, "Gợi ý theo dữ liệu lúc đo", MoTaGoiY(A));
     ThemThongTin(The, A.DaXacNhanMuc() ? "Mức xác nhận" : "Mức tự động", QString::number(A.LayMuc()));
     if (A.CoTuoiCuThe())
@@ -386,7 +388,7 @@ QListWidget#chonHoSo::item:selected { background:#EEE9FA; color:#593AB8; }
 void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
     const Visit* V = Registry.TimLanKham(MaLanKham);
     if (!V || !CoTheThayDoi()) return;
-    const bool BacSi = LaBacSiPhuTrach(*V) && V->LayTrangThai() == VisitStatus::DangKham;
+    const bool BacSi = VaiTroHienTai == VaiTro::BacSi && V->ChoPhepBacSiDanhGiaLai(MaNguoiDung);
     const bool DangCho = V->LayTrangThai() == VisitStatus::ChoKhamLanDau || V->LayTrangThai() == VisitStatus::ChoKhamQuayLai;
     if (!BacSi && !(LaDieuDuongThaoTac() && DangCho)) return;
     KhungHop K(this, "Đánh giá sinh hiệu", Chu(MaLanKham) + " · Nhập số đo mới và xác nhận mức phân loại.");
@@ -554,8 +556,9 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
             const VisitStatus T = V->LayTrangThai();
             if (LaDieuDuongThaoTac() && (T == VisitStatus::ChoKhamLanDau || T == VisitStatus::ChoKhamQuayLai))
                 Them(V->SoDanhGia() ? "Đánh giá lại" : "Đánh giá ban đầu", "danhGia", 2);
-            if (LaBacSiPhuTrach(*V) && T == VisitStatus::DangKham) {
+            if (VaiTroHienTai == VaiTro::BacSi && V->ChoPhepBacSiDanhGiaLai(MaNguoiDung))
                 Them("Đánh giá lại sinh hiệu", "bacSiDanhGiaLai", 2);
+            if (LaBacSiPhuTrach(*V) && T == VisitStatus::DangKham) {
                 Them("Chuyển cận lâm sàng", "chuyenCls", 3); Them("Kết thúc lần khám", "ketThuc", 5);
             }
             if (LaBacSiPhuTrach(*V) && T == VisitStatus::ChoCanLamSang)

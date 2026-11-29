@@ -76,6 +76,8 @@ void KiemTraDanhGiaKeTiep(const TriageAssessment& A, std::time_t LucNhan, const 
         BaoLoi("Thời điểm hoặc mức đánh giá không hợp lệ");
     if (!A.DaXacNhanMuc() && (!A.LayMucNhomChinh() || A.LayMucNhomThuHai()))
         BaoLoi("Cần xác nhận mức phân loại");
+    if (A.LaDanhGiaBacSiKhiCho() && (!Truoc || !Truoc->CanDanhGiaLai()))
+        BaoLoi("Đánh giá của bác sĩ tại hàng chờ phải theo sau một lượt cần đánh giá lại");
     if (Truoc && Truoc->CanDanhGiaLai() &&
         (!A.DaXacNhanMuc() || A.LayLyDo().find_first_not_of(" \t\r\n") == std::string::npos))
         BaoLoi("Ghi nhận kết quả đánh giá lại và lý do");
@@ -97,12 +99,46 @@ bool LaBacSiPhuTrachLucDanhGia(const Vector<DoctorParticipation>& LichSu, const 
     return CoThePhuTrach;
 }
 
+bool CoTheDangChoLucDanhGia(const BanChupLanKham& V, std::time_t Luc, bool DaCoDanhGiaTrongKham) {
+    const auto& BacSi = V.BacSiThamGiaChiTiet;
+    bool DaVaoKham = DaCoDanhGiaTrongKham;
+    for (int I = 0; I < BacSi.KichThuoc(); ++I) {
+        const auto Moc = BacSi[I].LayThoiDiemThamGia();
+        if (Moc != 0 && Moc < Luc) DaVaoKham = true;
+    }
+    if (!DaVaoKham) return true; // Có thể vẫn đang chờ lần đầu.
+
+    // Muốn quay lại hàng, chỉ định CLS đầu tiên phải có thể xảy ra trước lần đo.
+    if (V.CanLamSang.Rong() || !V.CanLamSang[0].DaCoKetQua()) return false;
+    bool CoTheDaChiDinh = BacSi.Rong(); // Bản chụp cũ chỉ có danh sách mã.
+    for (int I = 0; I < BacSi.KichThuoc(); ++I) {
+        const auto Moc = BacSi[I].LayThoiDiemThamGia();
+        if (Moc != 0 && Moc > Luc) break;
+        if (BacSi[I].LayMaBacSi() == V.CanLamSang[0].LayMaBacSiChiDinh()) CoTheDaChiDinh = true;
+    }
+    if (!CoTheDaChiDinh) return false;
+    if (V.TrangThai == VisitStatus::ChoKhamQuayLai || V.TrangThai == VisitStatus::DaHuy) return true;
+
+    // Để từ hàng quay lại sang đang khám/CLS/kết thúc phải có lần gọi sau đó.
+    // Giữ khả năng cùng giây hoặc thiếu thời điểm vì file không lưu giờ trả CLS.
+    if (BacSi.Rong()) return true;
+    const auto MocCuoi = BacSi[BacSi.KichThuoc() - 1].LayThoiDiemThamGia();
+    return MocCuoi == 0 || MocCuoi >= Luc;
+}
+
 void KiemTraLichSuDanhGia(const BanChupLanKham& BanChup) {
+    bool DaCoDanhGiaTrongKham = false;
     for (int I = 0; I < BanChup.DanhGia.KichThuoc(); ++I) {
         const auto& A = BanChup.DanhGia[I];
         KiemTraDanhGiaKeTiep(A, BanChup.ThoiDiemTiepNhan, I ? &BanChup.DanhGia[I - 1] : nullptr);
-        if (A.LaBacSiDanhGia() && (I == 0 || !LaBacSiPhuTrachLucDanhGia(BanChup.BacSiThamGiaChiTiet, A)))
-            BaoLoi("Bác sĩ chưa phụ trách lượt khám tại thời điểm đánh giá lại");
+        if (A.LaDanhGiaBacSiKhiCho()) {
+            if (!CoTheDangChoLucDanhGia(BanChup, A.LayThoiDiemDanhGia(), DaCoDanhGiaTrongKham))
+                BaoLoi("Thời điểm đánh giá tại hàng chờ không phù hợp với lịch sử khám");
+        } else if (A.LaBacSiDanhGia()) {
+            if (I == 0 || !LaBacSiPhuTrachLucDanhGia(BanChup.BacSiThamGiaChiTiet, A))
+                BaoLoi("Bác sĩ chưa phụ trách lượt khám tại thời điểm đánh giá lại");
+            DaCoDanhGiaTrongKham = true;
+        }
     }
 }
 
@@ -248,6 +284,11 @@ void TriageAssessment::XacNhan(int MucChon, const std::string& GhiChu, bool YeuC
     DaXacNhan = true;
     YeuCauDanhGiaLai = YeuCauXemLai;
     BacSiDanhGia = LaBacSi;
+    BacSiDanhGiaKhiCho = false;
+}
+void TriageAssessment::XacNhanBacSiKhiCho(int MucChon, const std::string& GhiChu, bool YeuCauXemLai) {
+    XacNhan(MucChon, GhiChu, YeuCauXemLai, true);
+    BacSiDanhGiaKhiCho = true;
 }
 bool TriageAssessment::CanDanhGiaLaiNgay() const {
     const bool CoMucMot = MucNhomChinh == 1 || MucNhomThuHai == 1;
@@ -342,8 +383,18 @@ void Visit::DanhGia(const Patient& BenhNhan, const VitalSigns& SinhHieu,
     if (BenhNhan.LayMaDinhDanh() != MaBenhNhan) BaoLoi("Sai ma benh nhan");
     GhiDanhGia(TriageAssessment::DuKien(BenhNhan, SinhHieu, ThoiDiemDanhGia, MaDieuDuong));
 }
+bool Visit::ChoPhepBacSiDanhGiaLai(const std::string& MaBacSi) const {
+    if (MaBacSi.empty()) return false;
+    if (TrangThaiLanKham == VisitStatus::ChoKhamLanDau || TrangThaiLanKham == VisitStatus::ChoKhamQuayLai)
+        return SoDanhGia() > 0 && LayDanhGiaGanNhat().CanDanhGiaLai();
+    const int Cuoi = SoLanBacSiThamGiaKham() - 1;
+    return TrangThaiLanKham == VisitStatus::DangKham && Cuoi >= 0 && LayBacSiThamGiaKhamTai(Cuoi) == MaBacSi;
+}
 void Visit::GhiDanhGia(const TriageAssessment& A) {
     KiemTraDangMo();
+    if (A.LaDanhGiaBacSiKhiCho() && TrangThaiLanKham != VisitStatus::ChoKhamLanDau &&
+        TrangThaiLanKham != VisitStatus::ChoKhamQuayLai)
+        SaiTrangThai();
     KiemTraDanhGiaKeTiep(A, ThoiDiemTiepNhan, SoDanhGia() ? &LayDanhGiaGanNhat() : nullptr);
     LichSuDanhGia.ThemCuoi(A);
 }
@@ -382,6 +433,14 @@ void Visit::BatDauKham(const std::string& MaBacSi) {
 }
 void Visit::BatDauKham(const DoctorParticipation& P) {
     if (LichSuDanhGia.Rong()) SaiTrangThai();
+    // Mốc gọi khám mới phải phù hợp với đánh giá tại hàng chờ đã ghi trước đó.
+    for (int I = SoDanhGia() - 1; I >= 0; --I) {
+        const auto& A = LichSuDanhGia[I];
+        if (!A.LaDanhGiaBacSiKhiCho()) continue;
+        if (P.LayThoiDiemThamGia() != 0 && P.LayThoiDiemThamGia() < A.LayThoiDiemDanhGia())
+            BaoLoi("Không thể gọi khám trước lần đánh giá tại hàng chờ");
+        break;
+    }
     if (TrangThaiLanKham != VisitStatus::ChoKhamLanDau && TrangThaiLanKham != VisitStatus::ChoKhamQuayLai) SaiTrangThai();
     KiemTraThamGia(P);
 

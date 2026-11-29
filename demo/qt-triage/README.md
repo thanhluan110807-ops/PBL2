@@ -132,13 +132,13 @@ hai hàng, cận lâm sàng, bổ sung danh tính và các tình huống bị t�
 
 Có thể bỏ trống tuổi, chọn một nhóm, hoặc ghi hai nhóm liền kề khi chưa rõ. Ngày sinh luôn được ưu tiên. Nếu gợi ý khác nhau, lượt đã xác nhận vẫn vào hàng, có cờ đánh giá lại. Khi hai gợi ý xung đột có mức 1, hoặc mức xác nhận thấp khẩn cấp hơn gợi ý mức 1, cờ yêu cầu đánh giá lại ngay. Đây là quy tắc hiển thị của mô phỏng.
 
-Đầu trang **Hàng chờ** có danh sách lượt cần chú ý trên toàn hàng, kể cả khi đang lọc. Chọn một lượt để mở chi tiết. Điều dưỡng dùng **Lượt khám** để ghi đánh giá mới khi còn chờ. Bác sĩ đã gọi lượt dùng **Đánh giá lại sinh hiệu** trong chi tiết của bệnh nhân đang khám. Muốn kết thúc yêu cầu xem lại, phải ghi số đo và kết quả đánh giá mới với lý do. Mỗi lần đánh giá giữ nguyên người thực hiện và mức đã xác nhận lúc đó.
+Đầu trang **Hàng chờ** có danh sách lượt cần chú ý trên toàn hàng, kể cả khi đang lọc. Chọn một lượt để mở chi tiết. Điều dưỡng dùng **Lượt khám** để ghi đánh giá mới khi còn chờ. Khi một lượt đang chờ có cờ cần đánh giá lại, bác sĩ bấm **Chi tiết → Đánh giá lại sinh hiệu**, nhập số đo mới, chọn mức, ghi lý do rồi bấm **Xác nhận mức**. Lượt tiếp tục chờ ở luồng cũ, xếp theo mức mới. Sau khi gọi khám, bác sĩ phụ trách cũng có thể đánh giá lại trong chi tiết lượt của mình. Muốn kết thúc yêu cầu xem lại, phải ghi số đo và kết quả đánh giá mới với lý do. Mỗi lần đánh giá giữ nguyên người thực hiện và mức đã xác nhận lúc đó.
 
 Nhóm 1–5 tuổi lấy mức khẩn cấp cao nhất theo các tuổi trong nhóm, tương đương
 ngưỡng HA tâm thu 80 mmHg với công thức hiện tại. Các nhóm còn lại dùng bộ
 ngưỡng hiện có. Tuổi ước lượng trong Patient CSV cũ được đổi sang nhóm khi
 đọc; đánh giá lịch sử cũ giữ tuổi số và kết quả. File mới ghi Patient có cột
-`NhomTuoiDuKien`, `NhomTuoiThuHai` và Visit v4. Xem định dạng trong `docs/repository/visit-files.md`.
+`NhomTuoiDuKien`, `NhomTuoiThuHai` và Visit v5. Xem định dạng trong `docs/repository/visit-files.md`.
 
 ## Mã nguồn và kiểm thử
 

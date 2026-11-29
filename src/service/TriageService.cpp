@@ -82,12 +82,17 @@ void TriageService::XacNhanDanhGia(const std::string& Ma, const VitalSigns& S, s
 void TriageService::BacSiDanhGiaLai(const std::string& Ma, const VitalSigns& S, std::time_t Luc,
                                     const std::string& BacSi, int Muc, const std::string& LyDo, bool XemLai) {
     Visit& V = TimLanKham(Ma);
+    if (!V.ChoPhepBacSiDanhGiaLai(BacSi)) SaiTrangThai();
+    auto A = DuKien(V, S, Luc, BacSi);
+    if (V.LayTrangThai() != VisitStatus::DangKham) {
+        // Đây là đánh giá phân loại khi chờ, giữ nguyên người khám và thứ tự vào hàng.
+        A.XacNhanBacSiKhiCho(Muc, LyDo, XemLai);
+        GhiDanhGiaTrongHang(V, A);
+        return;
+    }
     const int Cuoi = V.SoLanBacSiThamGiaKham() - 1;
-    if (V.LayTrangThai() != VisitStatus::DangKham || Cuoi < 0 || V.LayBacSiThamGiaKhamTai(Cuoi) != BacSi)
-        SaiTrangThai();
     if (Luc < V.LayThamGiaTai(Cuoi).LayThoiDiemThamGia())
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Đánh giá trước thời điểm bác sĩ tham gia khám");
-    auto A = DuKien(V, S, Luc, BacSi);
     A.XacNhan(Muc, LyDo, XemLai, true);
     V.GhiDanhGia(A);
 }

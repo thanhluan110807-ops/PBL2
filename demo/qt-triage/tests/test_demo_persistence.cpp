@@ -25,6 +25,7 @@
 #include <QLineEdit>
 #include <QComboBox>
 #include <QPushButton>
+#include <QPixmap>
 #include <QTimer>
 #include <QTemporaryDir>
 #include <QMetaObject>
@@ -139,6 +140,36 @@ int main(int So,char** Args) {
     LocMuc->setCurrentIndex(5);
     assert(CanXem->isVisible() && CanXem->itemText(1).contains("LK001"));
     LocMuc->setCurrentIndex(0);
+    QTimer::singleShot(0, [] {
+        assert(!Hop()->findChild<QPushButton*>("bacSiDanhGiaLai"));
+        Hop()->findChild<QPushButton*>("dongHop")->click();
+    });
+    W.MoChiTiet("LK001",true);
+    QTimer::singleShot(0, [] {
+        auto* H = Hop();
+        auto* DanhGia = H->findChild<QPushButton*>("bacSiDanhGiaLai");
+        assert(DanhGia && DanhGia->isVisible());
+        assert(!H->findChild<QPushButton*>("chuyenCls") && !H->findChild<QPushButton*>("ketThuc"));
+        const auto Tep = qEnvironmentVariable("PBL2_WAITING_REVIEW_CAPTURE");
+        if (!Tep.isEmpty()) assert(H->grab().save(Tep));
+        QTimer::singleShot(0, [] {
+            auto* H = Hop(); assert(H->findChild<QLineEdit*>("Mach"));
+            Nhap("Mach","80"); Nhap("HuyetAp","120"); Nhap("NhipTho","18"); Nhap("SpO2","98"); Nhap("GCS","15");
+            H->findChild<QComboBox*>("MucXacNhan")->setCurrentIndex(5);
+            Nhap("LyDoXacNhan","Đo lại khi đang chờ");
+            QTimer::singleShot(0, [] {
+                auto* H = Hop(); assert(H->objectName() == "chiTietDialog");
+                assert(!H->findChild<QPushButton*>("bacSiDanhGiaLai"));
+                H->findChild<QPushButton*>("dongHop")->click();
+            });
+            H->findChild<QPushButton*>("luu")->click();
+        });
+        DanhGia->click();
+    });
+    Bam("chiTiet0");
+    assert(T.SoDangCho() == 1 && R.TimLanKham("LK001")->LayTrangThai() == VisitStatus::ChoKhamLanDau);
+    assert(!R.TimLanKham("LK001")->SoLanBacSiThamGiaKham());
+    assert(R.TimLanKham("LK001")->LayDanhGiaGanNhat().LayMaNguoiDanhGia() == "BS1");
     Bam("goiTiep");
     QTimer::singleShot(0,[] {
         Nhap("Mach","80"); Nhap("HuyetAp","120"); Nhap("NhipTho","18"); Nhap("SpO2","98"); Nhap("GCS","15");

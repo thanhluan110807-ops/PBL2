@@ -36,6 +36,7 @@ class TriageAssessment {
     NhomTuoi NhomThuHai = NhomTuoi::ChuaXacDinh;
     int MucNhomChinh = 0, MucNhomThuHai = 0;
     bool DaXacNhan = false, YeuCauDanhGiaLai = false, BacSiDanhGia = false;
+    bool BacSiDanhGiaKhiCho = false;
     std::string MaNguoiDanhGia, LyDo;
 public:
     TriageAssessment();
@@ -49,6 +50,8 @@ public:
     static TriageAssessment TuDuLieuTuoi(const VitalSigns& S, int Tuoi, NhomTuoi Chinh,
                                          NhomTuoi ThuHai, std::time_t Luc, const std::string& Ma);
     void XacNhan(int MucChon, const std::string& LyDo, bool YeuCauXemLai, bool LaBacSi);
+    void XacNhanBacSiKhiCho(int MucChon, const std::string& LyDo, bool YeuCauXemLai);
+    bool LaDanhGiaBacSiKhiCho() const { return BacSiDanhGiaKhiCho; }
     int LayMucNhomChinh() const { return MucNhomChinh; }
     int LayMucNhomThuHai() const { return MucNhomThuHai; }
     int LayMucDeXuat() const {
@@ -136,6 +139,7 @@ public:
     std::string LayKetQuaCanLamSang() const;
     std::time_t LayThoiDiemTiepNhan() const { return ThoiDiemTiepNhan; }
     VisitStatus LayTrangThai() const { return TrangThaiLanKham; }
+    bool ChoPhepBacSiDanhGiaLai(const std::string& MaBacSi) const;
     int SoDanhGia() const { return LichSuDanhGia.KichThuoc(); }
     const TriageAssessment& LayDanhGiaTai(int ChiSo) const { return LichSuDanhGia.Lay(ChiSo); }
     const TriageAssessment& LayDanhGiaGanNhat() const;

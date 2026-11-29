@@ -95,7 +95,7 @@ void KiemTraThamGiaDayDu() {
     }
     std::ifstream Vao(Tep, std::ios::binary);
     const std::string DayDu((std::istreambuf_iterator<char>(Vao)), {});
-    assert(DayDu.find("PBL2_VISIT,4\n") == 0);
+    assert(DayDu.find("PBL2_VISIT,5\n") == 0);
     const auto TuChoi = [&](const std::string& Cu, const std::string& Moi) {
         std::string Sai = DayDu;
         const auto ViTri = Sai.find(Cu); assert(ViTri != std::string::npos);
@@ -131,6 +131,33 @@ void KiemTraBacSiPhuTrachLucXacNhan() {
     Thu("BS2",120,120,true);
     Thu("BS2",119,120,false);
     Thu("BS2",150,0,true);
+}
+
+void KiemTraMocDanhGiaTaiHangCho() {
+    const auto Thu = [](int LucDanhGia, int LucGoi, bool CoKetQua, int LucGoiLai, bool HopLe, const char* BacSiChiDinh = "BS1") {
+        {
+            std::ofstream Ra(Tep);
+            Ra << "PBL2_VISIT,5\nMETA,0,1\nVISIT,V1,P1,100,DangKham,Kham\n"
+                  "XACNHAN,V1,101,DD,80,120,18,98,15,30,,,5,0,5,5,Xin xem lai,1,0\n"
+                  "XACNHAN_CHO,V1," << LucDanhGia << ",BS2,80,120,18,98,15,30,,,5,0,5,5,Do lai,0,1\n"
+                  "THAMGIA,V1,BS1," << LucGoi << ",KhamChinh,\n";
+            int SoDong = 5;
+            if (CoKetQua) { Ra << "CLS,V1,Xet nghiem," << BacSiChiDinh << ",1,Ket qua\n"; ++SoDong; }
+            if (LucGoiLai) { Ra << "THAMGIA,V1,BS3," << LucGoiLai << ",KhamChinh,\n"; ++SoDong; }
+            Ra << "KETTHUC," << SoDong << "\n";
+        }
+        PatientRegistry R; Them(R,"P1");
+        try { VisitFileManager().DocLanKham(R,Tep); }
+        catch (const My_stdexcept&) { assert(!HopLe && R.SoLanKham() == 0); return; }
+        assert(HopLe && R.TimLanKham("V1")->LayDanhGiaGanNhat().LaDanhGiaBacSiKhiCho());
+    };
+    Thu(150,110,false,0,false); // Đã vào khám, chưa từng có kết quả để quay lại hàng.
+    Thu(109,110,false,0,true);
+    Thu(110,110,false,0,true);  // Hai thao tác có thể xảy ra trong cùng một giây.
+    Thu(150,0,false,0,true);    // Dữ liệu cũ thiếu mốc bắt đầu khám.
+    Thu(150,110,true,160,true); // Có thể thuộc hàng quay lại trước lần gọi thứ hai.
+    Thu(150,110,true,160,false,"BS3"); // Người chỉ định CLS đầu tiên chưa tham gia lúc đánh giá.
+    Thu(170,110,true,160,false); // Không có lần gọi tiếp sau đánh giá để đang khám.
 }
 
 void KiemTraDocV1() {
@@ -193,7 +220,7 @@ void KiemTraLoi() {
     };
     ThuLoi(DayDu.substr(0,DayDu.rfind("KETTHUC,")));
     ThuLoi(DayDu + "LA,DU,LIEU\n");
-    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,4"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
+    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,5"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
     Sai=DayDu; auto ViTri=Sai.find("HANGCHO,"); assert(ViTri!=std::string::npos);
     Sai.replace(ViTri,7,"KHONGBIET"); ThuLoi(Sai);
     Sai=DayDu; ViTri=Sai.find("META,"); auto Cuoi=Sai.find('\n',ViTri);
@@ -208,6 +235,7 @@ int main() {
     KiemTraNhomVaLichSuCu();
     KiemTraThamGiaDayDu();
     KiemTraBacSiPhuTrachLucXacNhan();
+    KiemTraMocDanhGiaTaiHangCho();
     KiemTraDocV1();
     KiemTraFifo();
     KiemTraKhoiPhuc();

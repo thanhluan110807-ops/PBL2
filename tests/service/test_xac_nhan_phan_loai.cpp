@@ -8,16 +8,85 @@
 #include "util/My_stdexcept.h"
 #include <cassert>
 #include <cstdio>
+#include <fstream>
+#include <iterator>
 #include <ctime>
+#include <string>
 #include "model/Gender.h"
 #include "model/Date.h"
+#include "model/DoctorParticipation.h"
 
 template<class ThaoTac> void PhaiTuChoi(ThaoTac Thu) {
     try { Thu(); } catch (const My_stdexcept&) { return; }
     assert(false);
 }
 
+void KiemTraBacSiDanhGiaKhiCho() {
+    PatientRegistry R;
+    R.ThemBenhNhan("P1"); R.ThemBenhNhan("P2");
+    TriageService T(R);
+    const auto Luc = std::time(nullptr);
+    const auto& V = T.TiepNhan("V1","P1",Luc - 5,"Kham");
+    T.TiepNhan("V2","P2",Luc,"Kham");
+    const VitalSigns S(80,120,18,98,15);
+    const auto DanhGia = [&](int Muc, const std::string& LyDo) {
+        T.BacSiDanhGiaLai("V1",S,Luc,"BS2",Muc,LyDo);
+    };
+    PhaiTuChoi([&] { DanhGia(2,"Chua danh gia ban dau"); });
+    T.XacNhanDanhGia("V1",S,Luc,"DD1",3,"Xin xem lai",true);
+    T.XacNhanDanhGia("V2",S,Luc,"DD1",2,"Da do");
+    assert(T.LayDanhSachCho()[0]->LayMaLanKham() == "V2");
+    PhaiTuChoi([&] { DanhGia(2," "); });
+    PhaiTuChoi([&] { DanhGia(6,"Sai muc"); });
+    PhaiTuChoi([&] { T.BacSiDanhGiaLai("V1",VitalSigns(80,120,18,89,15),Luc,"BS2",2,"Da do"); });
+    assert(V.SoDanhGia() == 1 && T.SoDangCho() == 2 && T.LayDanhSachCho()[0]->LayMaLanKham() == "V2");
+    DanhGia(2,"Da do lai tai hang cho");
+    assert(V.LayTrangThai() == VisitStatus::ChoKhamLanDau && !V.SoBacSiDuocPhanCong() && !V.SoLanBacSiThamGiaKham());
+    assert(T.LayDanhSachCho()[0]->LayMaLanKham() == "V1");
+    PhaiTuChoi([&] { DanhGia(2,"Khong con co"); });
+    VisitFileManager F;
+    F.LuuLanKham(R,T,"bac-si-xem-lai.csv");
+    PatientRegistry Moi; Moi.ThemBenhNhan("P1"); Moi.ThemBenhNhan("P2");
+    auto Hang = F.DocLanKham(Moi,"bac-si-xem-lai.csv");
+    {
+        std::ifstream Vao("bac-si-xem-lai.csv");
+        std::string DuLieu((std::istreambuf_iterator<char>(Vao)), {});
+        const auto ViTri = DuLieu.find("XACNHAN_CHO");
+        assert(ViTri != std::string::npos);
+        // Cùng bản ghi đó với ngữ cảnh bác sĩ điều trị phải có bằng chứng đã tham gia khám.
+        DuLieu.replace(ViTri, 11, "XACNHAN");
+        { std::ofstream Ra("sai-ngu-canh.csv"); Ra << DuLieu; }
+        PatientRegistry Tam; Tam.ThemBenhNhan("P1"); Tam.ThemBenhNhan("P2");
+        PhaiTuChoi([&] { F.DocLanKham(Tam,"sai-ngu-canh.csv"); });
+        assert(Tam.SoLanKham() == 0);
+        std::remove("sai-ngu-canh.csv");
+    }
+    TriageService Tai(Moi); Tai.KhoiPhucHangCho(Hang);
+    const auto& Sau = *Moi.TimLanKham("V1");
+    assert(Sau.LayDanhGiaGanNhat().LaBacSiDanhGia() && Sau.LayDanhGiaGanNhat().LayMaNguoiDanhGia() == "BS2");
+    assert(Sau.LayDanhGiaGanNhat().LaDanhGiaBacSiKhiCho());
+    assert(Sau.LayDanhGiaGanNhat().LayLyDo() == "Da do lai tai hang cho");
+    assert(Sau.LayDanhGiaGanNhat().LayThoiDiemDanhGia() == Luc);
+    auto Sai = Sau.LayBanChup();
+    Sai.DanhGia[0] = TriageAssessment(S,30,false,Luc,"DD1");
+    PhaiTuChoi([&] { delete Visit::TuBanChup(Sai); });
+    PhaiTuChoi([&] { Moi.TimLanKham("V1")->BatDauKham(DoctorParticipation("BS1",Luc - 1)); });
+    assert(Tai.GoiTiep("BS1").LayMaLanKham() == "V1");
+    PhaiTuChoi([&] { Tai.BacSiDanhGiaLai("V1",S,Luc,"BS2",2,"Khong phu trach"); });
+    Tai.ChuyenCanLamSang("V1","Xet nghiem","BS1");
+    PhaiTuChoi([&] { Tai.BacSiDanhGiaLai("V1",S,Luc,"BS2",2,"Dang cho xet nghiem"); });
+    Tai.QuayLai("V1","Ket qua",Luc);
+    Tai.XacNhanDanhGia("V1",S,Luc,"DD1",3,"Xin xem lai",true);
+    Tai.BacSiDanhGiaLai("V1",S,Luc,"BS3",1,"Da xem lai khi quay lai");
+    assert(Sau.SoLanBacSiThamGiaKham() == 1 && Sau.LayTrangThai() == VisitStatus::ChoKhamQuayLai);
+    assert(Tai.LayDanhSachCho()[0]->LayMaLanKham() == "V1");
+    Tai.Huy("V1");
+    PhaiTuChoi([&] { Tai.BacSiDanhGiaLai("V1",S,Luc,"BS3",2,"Da huy"); });
+    std::remove("bac-si-xem-lai.csv");
+}
+
 int main() {
+    KiemTraBacSiDanhGiaKhiCho();
     PatientRegistry R;
     Patient P("BN1");
     P.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64, NhomTuoi::Tu65TroLen);

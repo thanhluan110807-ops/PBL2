@@ -62,8 +62,9 @@ public:
     void XacNhanDanhGia(const std::string& MaLanKham, const VitalSigns& S, std::time_t Luc,
                         const std::string& MaDieuDuong, int Muc, const std::string& LyDo,
                         bool YeuCauDanhGiaLai = false);
-    void BacSiDanhGiaLai(const std::string& MaLanKham, const VitalSigns& S, std::time_t Luc,
-                         const std::string& MaBacSi, int Muc, const std::string& LyDo,
+    // Ghi quyết định của bác sĩ theo sinh hiệu đã lưu và giữ thứ tự vào hàng của lượt đang chờ.
+    void BacSiXacNhanMuc(const std::string& MaLanKham, std::time_t Luc,
+                         const std::string& MaBacSi, int Muc, const std::string& GhiChu = "",
                          bool YeuCauDanhGiaLai = false);
     const Visit& GoiTiep(const std::string& MaBacSi);
     Vector<const Visit*> LayDanhSachCho() const;

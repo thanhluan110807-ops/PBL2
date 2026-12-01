@@ -79,21 +79,20 @@ void TriageService::XacNhanDanhGia(const std::string& Ma, const VitalSigns& S, s
     A.XacNhan(Muc, LyDo, XemLai, false);
     GhiDanhGiaTrongHang(V, A);
 }
-void TriageService::BacSiDanhGiaLai(const std::string& Ma, const VitalSigns& S, std::time_t Luc,
+void TriageService::BacSiXacNhanMuc(const std::string& Ma, std::time_t Luc,
                                     const std::string& BacSi, int Muc, const std::string& LyDo, bool XemLai) {
     Visit& V = TimLanKham(Ma);
     if (!V.ChoPhepBacSiDanhGiaLai(BacSi)) SaiTrangThai();
-    auto A = DuKien(V, S, Luc, BacSi);
-    if (V.LayTrangThai() != VisitStatus::DangKham) {
-        // Đây là đánh giá phân loại khi chờ, giữ nguyên người khám và thứ tự vào hàng.
-        A.XacNhanBacSiKhiCho(Muc, LyDo, XemLai);
+    const bool DangCho = V.LayTrangThai() != VisitStatus::DangKham;
+    const auto A = TriageAssessment::XacNhanMucDaDo(V.LayDanhGiaGanNhat(), V.SoDanhGia() - 1,
+                                                    Luc, BacSi, Muc, LyDo, XemLai, DangCho);
+    if (DangCho) {
         GhiDanhGiaTrongHang(V, A);
         return;
     }
     const int Cuoi = V.SoLanBacSiThamGiaKham() - 1;
     if (Luc < V.LayThamGiaTai(Cuoi).LayThoiDiemThamGia())
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Đánh giá trước thời điểm bác sĩ tham gia khám");
-    A.XacNhan(Muc, LyDo, XemLai, true);
     V.GhiDanhGia(A);
 }
 void TriageService::GhiDanhGiaTrongHang(Visit& LanKham, const TriageAssessment& A) {

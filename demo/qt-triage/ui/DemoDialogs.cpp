@@ -25,6 +25,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QPushButton>
@@ -69,11 +70,14 @@ void ThemKetQuaDanhGia(QVBoxLayout* The, const TriageAssessment& A) {
     if (A.CoYeuCauDanhGiaLai()) ThemVanBan(The, "Nhân viên yêu cầu đánh giá lại.");
     if (!CanhBaoPhanLoai(A).isEmpty()) ThemThongTin(The, "Cảnh báo lúc đánh giá", CanhBaoPhanLoai(A));
 }
+QString HienThiSpO2(double GiaTri) {
+    return QLocale::c().toString(GiaTri, 'g', QLocale::FloatingPointShortest) + "%";
+}
 void ThemSinhHieu(QVBoxLayout* The, const VitalSigns& S) {
     ThemThongTin(The,"Mạch",QString::number(S.LayNhipTim())+" lần/phút","danhGiaNhipTim");
     ThemThongTin(The,"Huyết áp tâm thu",QString::number(S.LayHuyetApTamThu())+" mmHg");
     ThemThongTin(The,"Nhịp thở",QString::number(S.LayNhipTho())+" lần/phút");
-    ThemThongTin(The,"SpO₂",QString::number(S.LaySpo2())+"%");
+    ThemThongTin(The,"SpO₂",HienThiSpO2(S.LaySpo2()));
     ThemThongTin(The,"GCS",QString::number(S.LayDiemGcs()));
 }
 QVBoxLayout* ThemThe(QVBoxLayout* Cot) {
@@ -385,12 +389,51 @@ QListWidget#chonHoSo::item:selected { background:#EEE9FA; color:#593AB8; }
     K.Hop.exec(); LamMoi();
 }
 
+void DemoWindow::MoXacNhanMucBacSi(const Visit& V) {
+    const auto& A = V.LayDanhGiaGanNhat();
+    const auto& S = A.LaySinhHieu();
+    KhungHop K(this, "Xác nhận mức phân loại", Chu(V.LayMaLanKham()) +
+        QString(" · Mức hiện tại %1").arg(A.LayMuc()));
+    K.ChuLon();
+    K.Hop.resize(K.Hop.width(), qMin(K.Hop.height(), 560));
+    auto* LucDo = Nhan(ThoiDiem(A.LayThoiDiemDo()) + " (UTC+7)");
+    K.Form->addRow("Thời điểm đo sinh hiệu", LucDo);
+    auto* SoDo = Nhan(QString("Mạch %1 lần/phút · HA tâm thu %2 mmHg\nNhịp thở %3 lần/phút · SpO₂ %4 · GCS %5")
+        .arg(S.LayNhipTim()).arg(S.LayHuyetApTamThu()).arg(S.LayNhipTho()).arg(HienThiSpO2(S.LaySpo2())).arg(S.LayDiemGcs()));
+    SoDo->setWordWrap(true); SoDo->setObjectName("sinhHieuDaDo");
+    K.Form->addRow("Sinh hiệu đã ghi", SoDo);
+    auto* GoiY = Nhan(MoTaGoiY(A), "notice");
+    GoiY->setWordWrap(true); GoiY->setObjectName("goiYPhanLoai");
+    K.Form->addRow("Gợi ý lúc đo", GoiY);
+    auto* Muc = new QComboBox;
+    Muc->setObjectName("MucXacNhan"); Muc->addItem("Chọn mức");
+    for (int I = 1; I <= 5; ++I) Muc->addItem(QString("Mức %1").arg(I));
+    if (S.CoDauHieuNguyCap()) {
+        Muc->setCurrentIndex(1); Muc->setEnabled(false);
+        K.Form->addRow(Nhan("Dấu hiệu nguy cấp trong lần đo: cần xử trí ngay ở mức 1.", "error"));
+    }
+    K.Form->addRow("Mức bác sĩ xác nhận", Muc);
+    auto* GhiChu = K.Truong("LyDoXacNhan", "Ghi chú (tùy chọn)");
+    auto* Luu = K.Luu("Xác nhận mức");
+    connect(Luu, &QPushButton::clicked, &K.Hop, [&] {
+        try {
+            DichVu.BacSiXacNhanMuc(V.LayMaLanKham(), std::time(nullptr), MaNguoiDung,
+                                  Muc->currentIndex(), Doc(GhiChu));
+            DanhDauThayDoi(); K.Hop.accept();
+        } catch (const My_stdexcept& E) { K.BaoLoi(E); }
+    });
+    if (K.Hop.exec() == QDialog::Accepted) LamMoi();
+}
+
 void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
     const Visit* V = Registry.TimLanKham(MaLanKham);
     if (!V || !CoTheThayDoi()) return;
-    const bool BacSi = VaiTroHienTai == VaiTro::BacSi && V->ChoPhepBacSiDanhGiaLai(MaNguoiDung);
+    if (VaiTroHienTai == VaiTro::BacSi) {
+        if (V->ChoPhepBacSiDanhGiaLai(MaNguoiDung)) MoXacNhanMucBacSi(*V);
+        return;
+    }
     const bool DangCho = V->LayTrangThai() == VisitStatus::ChoKhamLanDau || V->LayTrangThai() == VisitStatus::ChoKhamQuayLai;
-    if (!BacSi && !(LaDieuDuongThaoTac() && DangCho)) return;
+    if (!LaDieuDuongThaoTac() || !DangCho) return;
     KhungHop K(this, "Đánh giá sinh hiệu", Chu(MaLanKham) + " · Nhập số đo mới và xác nhận mức phân loại.");
     K.ChuLon();
     K.Form->setRowWrapPolicy(QFormLayout::WrapAllRows);
@@ -467,12 +510,8 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
     connect(Luu, &QPushButton::clicked, &K.Hop, [&] {
         try {
             const auto SoDo = DocSinhHieu();
-            if (BacSi)
-                DichVu.BacSiDanhGiaLai(MaLanKham, SoDo, std::time(nullptr), MaNguoiDung,
-                                       ChonMuc->currentIndex(), Doc(LyDo), XemLai->isChecked());
-            else
-                DichVu.XacNhanDanhGia(MaLanKham, SoDo, std::time(nullptr), MaNguoiDung,
-                                     ChonMuc->currentIndex(), Doc(LyDo), XemLai->isChecked());
+            DichVu.XacNhanDanhGia(MaLanKham, SoDo, std::time(nullptr), MaNguoiDung,
+                                 ChonMuc->currentIndex(), Doc(LyDo), XemLai->isChecked());
             DanhDauThayDoi();
             K.Hop.accept();
         } catch (const My_stdexcept &E) { K.BaoLoi(E); }
@@ -557,7 +596,7 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
             if (LaDieuDuongThaoTac() && (T == VisitStatus::ChoKhamLanDau || T == VisitStatus::ChoKhamQuayLai))
                 Them(V->SoDanhGia() ? "Đánh giá lại" : "Đánh giá ban đầu", "danhGia", 2);
             if (VaiTroHienTai == VaiTro::BacSi && V->ChoPhepBacSiDanhGiaLai(MaNguoiDung))
-                Them("Đánh giá lại sinh hiệu", "bacSiDanhGiaLai", 2);
+                Them("Xác nhận mức phân loại", "bacSiDanhGiaLai", 2);
             if (LaBacSiPhuTrach(*V) && T == VisitStatus::DangKham) {
                 Them("Chuyển cận lâm sàng", "chuyenCls", 3); Them("Kết thúc lần khám", "ketThuc", 5);
             }
@@ -580,7 +619,10 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
         for (int I = V->SoDanhGia() - 1; I >= 0; --I) {
             const auto &D = V->LayDanhGiaTai(I); const auto &S = D.LaySinhHieu();
             auto* The=ThemThe(K.NoiDung);
-            ThemThongTin(The,"Thời điểm",ThoiDiem(D.LayThoiDiemDanhGia())+" (UTC+7)");
+            if (D.LaXacNhanMucDaDo()) {
+                ThemThongTin(The,"Thời điểm bác sĩ xác nhận mức",ThoiDiem(D.LayThoiDiemDanhGia())+" (UTC+7)");
+                ThemThongTin(The,"Sinh hiệu từ lần đo",ThoiDiem(D.LayThoiDiemDo())+" (UTC+7)");
+            } else ThemThongTin(The,"Thời điểm đo",ThoiDiem(D.LayThoiDiemDo())+" (UTC+7)");
             ThemKetQuaDanhGia(The, D);
             ThemSinhHieu(The, S);
         }

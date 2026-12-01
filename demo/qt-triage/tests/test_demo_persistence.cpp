@@ -26,6 +26,7 @@
 #include <QComboBox>
 #include <QPushButton>
 #include <QPixmap>
+#include <QEvent>
 #include <QTimer>
 #include <QTemporaryDir>
 #include <QMetaObject>
@@ -70,7 +71,9 @@ int main(int So,char** Args) {
     assert(W.ChonVaiTro());
     W.show(); A.processEvents();
     const auto Bam = [&](const char* Ma) {
-        auto* Nut = W.findChild<QPushButton*>(Ma); assert(Nut && Nut->isVisible()); Nut->click();
+        auto* Nut = W.findChild<QPushButton*>(Ma);
+        assert(Nut && Nut->isVisible());
+        Nut->click();
     };
     const auto KiemTraLich = [&](const QString& MaCa) {
         Bam("nav8");
@@ -153,10 +156,23 @@ int main(int So,char** Args) {
         const auto Tep = qEnvironmentVariable("PBL2_WAITING_REVIEW_CAPTURE");
         if (!Tep.isEmpty()) assert(H->grab().save(Tep));
         QTimer::singleShot(0, [] {
-            auto* H = Hop(); assert(H->findChild<QLineEdit*>("Mach"));
-            Nhap("Mach","80"); Nhap("HuyetAp","120"); Nhap("NhipTho","18"); Nhap("SpO2","98"); Nhap("GCS","15");
-            H->findChild<QComboBox*>("MucXacNhan")->setCurrentIndex(5);
-            Nhap("LyDoXacNhan","Đo lại khi đang chờ");
+            auto* H = Hop();
+            for (const auto* Ma : {"Mach","HuyetAp","NhipTho","SpO2","GCS"}) assert(!H->findChild<QLineEdit*>(Ma));
+            auto* SoDo = H->findChild<QLabel*>("sinhHieuDaDo");
+            assert(SoDo && SoDo->text().contains("85 mmHg"));
+            auto* GoiY = H->findChild<QLabel*>("goiYPhanLoai");
+            assert(GoiY && GoiY->text().contains("mức 1") && GoiY->text().contains("mức 2"));
+            H->findChild<QComboBox*>("MucXacNhan")->setCurrentIndex(2);
+            const auto Anh = qEnvironmentVariable("PBL2_DOCTOR_LEVEL_CAPTURE");
+            QApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+            QApplication::processEvents();
+            auto* Khung = H->findChild<QScrollArea*>("dialogScroll")->viewport();
+            auto* Muc = H->findChild<QComboBox*>("MucXacNhan");
+            for (QWidget* O : {static_cast<QWidget*>(SoDo), static_cast<QWidget*>(GoiY), static_cast<QWidget*>(Muc)}) {
+                assert(O->isVisible() && !O->size().isEmpty());
+                assert(Khung->rect().contains(O->mapTo(Khung,O->rect().center())));
+            }
+            if (!Anh.isEmpty()) assert(H->grab().save(Anh));
             QTimer::singleShot(0, [] {
                 auto* H = Hop(); assert(H->objectName() == "chiTietDialog");
                 assert(!H->findChild<QPushButton*>("bacSiDanhGiaLai"));
@@ -171,13 +187,19 @@ int main(int So,char** Args) {
     assert(!R.TimLanKham("LK001")->SoLanBacSiThamGiaKham());
     assert(R.TimLanKham("LK001")->LayDanhGiaGanNhat().LayMaNguoiDanhGia() == "BS1");
     Bam("goiTiep");
+    assert(R.TimLanKham("LK001")->LayTrangThai() == VisitStatus::DangKham);
+    A.processEvents();
     QTimer::singleShot(0,[] {
-        Nhap("Mach","80"); Nhap("HuyetAp","120"); Nhap("NhipTho","18"); Nhap("SpO2","98"); Nhap("GCS","15");
-        Hop()->findChild<QComboBox*>("MucXacNhan")->setCurrentIndex(5);
-        Nhap("LyDoXacNhan","Đo lại tại phòng khám");
-        Hop()->findChild<QPushButton*>("luu")->click();
+        auto* Nut = Hop()->findChild<QPushButton*>("bacSiDanhGiaLai"); assert(Nut);
+        QTimer::singleShot(0,[] {
+            assert(!Hop()->findChild<QLineEdit*>("Mach"));
+            Hop()->findChild<QComboBox*>("MucXacNhan")->setCurrentIndex(2);
+            QTimer::singleShot(0, [] { Hop()->findChild<QPushButton*>("dongHop")->click(); });
+            Hop()->findChild<QPushButton*>("luu")->click();
+        });
+        Nut->click();
     });
-    W.MoDanhGia("LK001");
+    Bam("moChiTietKham");
     assert(R.TimLanKham("LK001")->LayDanhGiaGanNhat().LaBacSiDanhGia());
     assert(!R.TimLanKham("LK001")->LayDanhGiaGanNhat().CanDanhGiaLai());
     Moi=SessionFileManager().DocBoFile(TepPatient,TepVisit,Hang);
@@ -215,5 +237,30 @@ int main(int So,char** Args) {
     });
     W.MoDanhGia("LK002");
     assert(T.SoDangCho() == 1 && R.TimLanKham("LK002")->LayDanhGiaGanNhat().LayMucDeXuat() == 0);
+    HenChonVaiTro("vaiTroBacSi","BS1"); Bam("doiVaiTro");
+    for (const QString SoDo : {"89.99999", "94.99999", "96.99999", "98"}) {
+        const double SpO2 = SoDo.toDouble();
+        const int Muc = SpO2 < 90 ? 1 : 3;
+        T.XacNhanDanhGia("LK002",VitalSigns(80,120,18,SpO2,15),std::time(nullptr),"DD01",Muc,"Xin xem lại",true);
+        QTimer::singleShot(0, [SoDo, Muc] {
+            auto* Nut = Hop()->findChild<QPushButton*>("bacSiDanhGiaLai");
+            QTimer::singleShot(0, [SoDo, Muc] {
+                auto* MucChon = Hop()->findChild<QComboBox*>("MucXacNhan");
+                assert(Hop()->findChild<QLabel*>("sinhHieuDaDo")->text().contains("SpO₂ " + SoDo + "%"));
+                assert(MucChon->isEnabled() == (Muc != 1));
+                MucChon->setCurrentIndex(Muc);
+                QTimer::singleShot(0, [SoDo] {
+                    int SoBanGhi = 0;
+                    for (auto* Nhan : Hop()->findChildren<QLabel*>())
+                        if (Nhan->text() == "SpO₂: " + SoDo + "%") ++SoBanGhi;
+                    assert(SoBanGhi >= 2); // Cả lần đo và lần bác sĩ xác nhận mức.
+                    Hop()->findChild<QPushButton*>("dongHop")->click();
+                });
+                Hop()->findChild<QPushButton*>("luu")->click();
+            });
+            Nut->click();
+        });
+        W.MoChiTiet("LK002");
+    }
     assert(W.close());
 }

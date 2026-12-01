@@ -30,6 +30,7 @@ class DemoWindow : public QMainWindow {
     VaiTro VaiTroHienTai = VaiTro::ChuaChon;
     std::string MaNguoiDung;
     AdminPanel* QuanTri = nullptr;
+    void MoXacNhanMucBacSi(const Visit& V);
     void MoLichSuNhanVien(const NhanVienYTe &NhanVien);
 
     PatientRegistry &Registry;

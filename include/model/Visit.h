@@ -37,6 +37,8 @@ class TriageAssessment {
     int MucNhomChinh = 0, MucNhomThuHai = 0;
     bool DaXacNhan = false, YeuCauDanhGiaLai = false, BacSiDanhGia = false;
     bool BacSiDanhGiaKhiCho = false;
+    int ChiSoLanDo = -1; // Chỉ quyết định dựa trên số đo đã có mới tham chiếu một lần đo.
+    std::time_t ThoiDiemDoGoc = 0;
     std::string MaNguoiDanhGia, LyDo;
 public:
     TriageAssessment();
@@ -50,6 +52,13 @@ public:
     static TriageAssessment TuDuLieuTuoi(const VitalSigns& S, int Tuoi, NhomTuoi Chinh,
                                          NhomTuoi ThuHai, std::time_t Luc, const std::string& Ma);
     void XacNhan(int MucChon, const std::string& LyDo, bool YeuCauXemLai, bool LaBacSi);
+    // Các lần xác nhận liên tiếp cùng tham chiếu lần đo gốc và giữ căn cứ tuổi tại thời điểm đo.
+    static TriageAssessment XacNhanMucDaDo(const TriageAssessment& GanNhat, int ViTriGanNhat,
+        std::time_t Luc, const std::string& BacSi, int Muc, const std::string& GhiChu, bool XemLai, bool DangCho);
+    bool LaXacNhanMucDaDo() const { return ChiSoLanDo >= 0; }
+    int LayChiSoLanDo() const { return ChiSoLanDo; }
+    std::time_t LayThoiDiemDo() const { return LaXacNhanMucDaDo() ? ThoiDiemDoGoc : ThoiDiemDanhGia; }
+    bool KhopSoDoGoc(const TriageAssessment& Goc) const;
     void XacNhanBacSiKhiCho(int MucChon, const std::string& LyDo, bool YeuCauXemLai);
     bool LaDanhGiaBacSiKhiCho() const { return BacSiDanhGiaKhiCho; }
     int LayMucNhomChinh() const { return MucNhomChinh; }
@@ -62,7 +71,7 @@ public:
     bool DaXacNhanMuc() const { return DaXacNhan; }
     bool CoYeuCauDanhGiaLai() const { return YeuCauDanhGiaLai; }
     bool CanDanhGiaLaiNgay() const;
-    bool CanDanhGiaLai() const { return YeuCauDanhGiaLai || HaiMucKhacNhau() || CanDanhGiaLaiNgay(); }
+    bool CanDanhGiaLai() const { return YeuCauDanhGiaLai || (!LaXacNhanMucDaDo() && HaiMucKhacNhau()) || CanDanhGiaLaiNgay(); }
     bool LaBacSiDanhGia() const { return BacSiDanhGia; }
     const std::string& LayMaNguoiDanhGia() const { return MaNguoiDanhGia; }
     const std::string& LayLyDo() const { return LyDo; }

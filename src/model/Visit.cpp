@@ -128,8 +128,14 @@ bool CoTheDangChoLucDanhGia(const BanChupLanKham& V, std::time_t Luc, bool DaCoD
 
 void KiemTraLichSuDanhGia(const BanChupLanKham& BanChup) {
     bool DaCoDanhGiaTrongKham = false;
+    int LanDoGanNhat = -1;
     for (int I = 0; I < BanChup.DanhGia.KichThuoc(); ++I) {
         const auto& A = BanChup.DanhGia[I];
+        if (A.LaXacNhanMucDaDo()) {
+            if (!A.LaBacSiDanhGia() || A.LayChiSoLanDo() != LanDoGanNhat || LanDoGanNhat < 0 ||
+                !A.KhopSoDoGoc(BanChup.DanhGia[LanDoGanNhat]))
+                BaoLoi("Quyết định phân loại không khớp lần đo sinh hiệu gần nhất");
+        } else LanDoGanNhat = I;
         KiemTraDanhGiaKeTiep(A, BanChup.ThoiDiemTiepNhan, I ? &BanChup.DanhGia[I - 1] : nullptr);
         if (A.LaDanhGiaBacSiKhiCho()) {
             if (!CoTheDangChoLucDanhGia(BanChup, A.LayThoiDiemDanhGia(), DaCoDanhGiaTrongKham))
@@ -290,7 +296,29 @@ void TriageAssessment::XacNhanBacSiKhiCho(int MucChon, const std::string& GhiChu
     XacNhan(MucChon, GhiChu, YeuCauXemLai, true);
     BacSiDanhGiaKhiCho = true;
 }
+TriageAssessment TriageAssessment::XacNhanMucDaDo(const TriageAssessment& GanNhat, int ViTriGanNhat,
+        std::time_t Luc, const std::string& BacSi, int Muc, const std::string& GhiChu, bool XemLai, bool DangCho) {
+    if (ViTriGanNhat < 0 || Luc < GanNhat.LayThoiDiemDanhGia()) BaoLoi("Mốc xác nhận mức không hợp lệ");
+    TriageAssessment A = GanNhat;
+    A.MaNguoiDanhGia = BacSi;
+    A.ThoiDiemDanhGia = Luc;
+    A.ChiSoLanDo = GanNhat.LaXacNhanMucDaDo() ? GanNhat.LayChiSoLanDo() : ViTriGanNhat;
+    A.ThoiDiemDoGoc = GanNhat.LayThoiDiemDo();
+    const bool Trong = GhiChu.find_first_not_of(" \t\r\n") == std::string::npos;
+    A.XacNhan(Muc, Trong ? "Bác sĩ xác nhận mức theo sinh hiệu đã ghi." : GhiChu, XemLai, true);
+    A.BacSiDanhGiaKhiCho = DangCho;
+    return A;
+}
+bool TriageAssessment::KhopSoDoGoc(const TriageAssessment& Goc) const {
+    return !Goc.LaXacNhanMucDaDo() && LayThoiDiemDo() == Goc.LayThoiDiemDo() &&
+        Tuoi == Goc.Tuoi && TuoiUocLuong == Goc.TuoiUocLuong && NhomDuKien == Goc.NhomDuKien &&
+        NhomThuHai == Goc.NhomThuHai && MucNhomChinh == Goc.MucNhomChinh && MucNhomThuHai == Goc.MucNhomThuHai &&
+        SinhHieu.LayNhipTim() == Goc.SinhHieu.LayNhipTim() && SinhHieu.LayNhipTho() == Goc.SinhHieu.LayNhipTho() &&
+        SinhHieu.LayHuyetApTamThu() == Goc.SinhHieu.LayHuyetApTamThu() &&
+        SinhHieu.LaySpo2() == Goc.SinhHieu.LaySpo2() && SinhHieu.LayDiemGcs() == Goc.SinhHieu.LayDiemGcs();
+}
 bool TriageAssessment::CanDanhGiaLaiNgay() const {
+    if (LaXacNhanMucDaDo()) return false;
     const bool CoMucMot = MucNhomChinh == 1 || MucNhomThuHai == 1;
     return CoMucMot && (HaiMucKhacNhau() || Muc > 1);
 }

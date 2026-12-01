@@ -14,7 +14,7 @@ này ưu tiên hơn các chỉ dẫn dùng nhánh `work` trong tài liệu lịc
 
 ## Xác nhận phân loại — 29/11/2026
 
-Điều dưỡng tiếp nhận và xác nhận mức ngay cả khi chưa biết tuổi. Hai nhóm tuổi dự kiến liền kề có kết quả riêng. Hàng chờ dùng mức xác nhận và hiển thị danh sách cần xử trí hoặc đánh giá lại. Nhân viên ghi số đo mới và lý do vào lịch sử khi đánh giá lại. Bác sĩ có thể đánh giá lượt đang chờ có cờ ngay trong chi tiết. Lượt vẫn thuộc hàng cũ. Khi đang khám, quyền này thuộc bác sĩ phụ trách. Patient CSV ghi mười cột. Visit CSV ghi v5 và đọc được v1–v5. Xem [luồng dùng thử](../../demo/qt-triage/README.md#nhóm-tuổi-dự-kiến).
+Điều dưỡng tiếp nhận và xác nhận mức ngay cả khi chưa biết tuổi. Hai nhóm tuổi dự kiến liền kề có kết quả riêng. Hàng chờ dùng mức xác nhận và hiển thị danh sách cần xử trí hoặc đánh giá lại. Điều dưỡng ghi số đo lúc đánh giá sinh hiệu. Bác sĩ xác nhận mức trên số đo hiện có, ghi chú tùy chọn. Lịch sử giữ thời điểm đo gốc, thời điểm xác nhận và người thực hiện. Bác sĩ có thể đánh giá lượt đang chờ có cờ ngay trong chi tiết. Lượt vẫn thuộc hàng cũ. Khi đang khám, quyền này thuộc bác sĩ phụ trách. Patient CSV ghi mười cột. Visit CSV ghi v6 và đọc được v1–v6. Xem [luồng dùng thử](../../demo/qt-triage/README.md#nhóm-tuổi-dự-kiến).
 
 ## Cập nhật nhóm tuổi dự kiến — 29/11/2026
 

@@ -30,17 +30,31 @@ void KiemTraBacSiDanhGiaKhiCho() {
     T.TiepNhan("V2","P2",Luc,"Kham");
     const VitalSigns S(80,120,18,98,15);
     const auto DanhGia = [&](int Muc, const std::string& LyDo) {
-        T.BacSiDanhGiaLai("V1",S,Luc,"BS2",Muc,LyDo);
+        T.BacSiXacNhanMuc("V1",Luc,"BS2",Muc,LyDo);
     };
     PhaiTuChoi([&] { DanhGia(2,"Chua danh gia ban dau"); });
     T.XacNhanDanhGia("V1",S,Luc,"DD1",3,"Xin xem lai",true);
     T.XacNhanDanhGia("V2",S,Luc,"DD1",2,"Da do");
     assert(T.LayDanhSachCho()[0]->LayMaLanKham() == "V2");
-    PhaiTuChoi([&] { DanhGia(2," "); });
+    PhaiTuChoi([&] { T.BacSiXacNhanMuc("V1",Luc," ",2); });
     PhaiTuChoi([&] { DanhGia(6,"Sai muc"); });
-    PhaiTuChoi([&] { T.BacSiDanhGiaLai("V1",VitalSigns(80,120,18,89,15),Luc,"BS2",2,"Da do"); });
+
     assert(V.SoDanhGia() == 1 && T.SoDangCho() == 2 && T.LayDanhSachCho()[0]->LayMaLanKham() == "V2");
-    DanhGia(2,"Da do lai tai hang cho");
+    const auto TaoQuyetDinh = [&](int ChiSo, bool KhiCho) {
+        return TriageAssessment::XacNhanMucDaDo(V.LayDanhGiaGanNhat(),ChiSo,Luc,"BS2",2,"",false,KhiCho);
+    };
+    const auto TuChoiBanChup = [&](const TriageAssessment& QuyetDinh) {
+        auto BanChup = V.LayBanChup();
+        BanChup.DanhGia.ThemCuoi(QuyetDinh);
+        PhaiTuChoi([&] { delete Visit::TuBanChup(BanChup); });
+    };
+    TuChoiBanChup(TaoQuyetDinh(9,true));
+    TuChoiBanChup(TaoQuyetDinh(0,false));
+    auto SaiVaiTro = TaoQuyetDinh(0,true);
+    SaiVaiTro.XacNhan(2,"Da xem",false,false);
+    TuChoiBanChup(SaiVaiTro);
+    assert(V.SoDanhGia() == 1);
+    DanhGia(2,"Da xem muc tai hang cho");
     assert(V.LayTrangThai() == VisitStatus::ChoKhamLanDau && !V.SoBacSiDuocPhanCong() && !V.SoLanBacSiThamGiaKham());
     assert(T.LayDanhSachCho()[0]->LayMaLanKham() == "V1");
     PhaiTuChoi([&] { DanhGia(2,"Khong con co"); });
@@ -51,10 +65,10 @@ void KiemTraBacSiDanhGiaKhiCho() {
     {
         std::ifstream Vao("bac-si-xem-lai.csv");
         std::string DuLieu((std::istreambuf_iterator<char>(Vao)), {});
-        const auto ViTri = DuLieu.find("XACNHAN_CHO");
+        const auto ViTri = DuLieu.find("XACNHAN_MUC_CHO");
         assert(ViTri != std::string::npos);
         // Cùng bản ghi đó với ngữ cảnh bác sĩ điều trị phải có bằng chứng đã tham gia khám.
-        DuLieu.replace(ViTri, 11, "XACNHAN");
+        DuLieu.replace(ViTri, 15, "XACNHAN_MUC");
         { std::ofstream Ra("sai-ngu-canh.csv"); Ra << DuLieu; }
         PatientRegistry Tam; Tam.ThemBenhNhan("P1"); Tam.ThemBenhNhan("P2");
         PhaiTuChoi([&] { F.DocLanKham(Tam,"sai-ngu-canh.csv"); });
@@ -65,23 +79,24 @@ void KiemTraBacSiDanhGiaKhiCho() {
     const auto& Sau = *Moi.TimLanKham("V1");
     assert(Sau.LayDanhGiaGanNhat().LaBacSiDanhGia() && Sau.LayDanhGiaGanNhat().LayMaNguoiDanhGia() == "BS2");
     assert(Sau.LayDanhGiaGanNhat().LaDanhGiaBacSiKhiCho());
-    assert(Sau.LayDanhGiaGanNhat().LayLyDo() == "Da do lai tai hang cho");
+    assert(Sau.LayDanhGiaGanNhat().LayLyDo() == "Da xem muc tai hang cho");
     assert(Sau.LayDanhGiaGanNhat().LayThoiDiemDanhGia() == Luc);
     auto Sai = Sau.LayBanChup();
     Sai.DanhGia[0] = TriageAssessment(S,30,false,Luc,"DD1");
     PhaiTuChoi([&] { delete Visit::TuBanChup(Sai); });
     PhaiTuChoi([&] { Moi.TimLanKham("V1")->BatDauKham(DoctorParticipation("BS1",Luc - 1)); });
     assert(Tai.GoiTiep("BS1").LayMaLanKham() == "V1");
-    PhaiTuChoi([&] { Tai.BacSiDanhGiaLai("V1",S,Luc,"BS2",2,"Khong phu trach"); });
+    PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",Luc,"BS2",2,"Khong phu trach"); });
     Tai.ChuyenCanLamSang("V1","Xet nghiem","BS1");
-    PhaiTuChoi([&] { Tai.BacSiDanhGiaLai("V1",S,Luc,"BS2",2,"Dang cho xet nghiem"); });
+    PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",Luc,"BS2",2,"Dang cho xet nghiem"); });
     Tai.QuayLai("V1","Ket qua",Luc);
-    Tai.XacNhanDanhGia("V1",S,Luc,"DD1",3,"Xin xem lai",true);
-    Tai.BacSiDanhGiaLai("V1",S,Luc,"BS3",1,"Da xem lai khi quay lai");
+    Tai.XacNhanDanhGia("V1",VitalSigns(80,120,18,89,15),Luc,"DD1",1,"Xin xem lai",true);
+    PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",Luc,"BS3",2); });
+    Tai.BacSiXacNhanMuc("V1",Luc,"BS3",1,"Da xem lai khi quay lai");
     assert(Sau.SoLanBacSiThamGiaKham() == 1 && Sau.LayTrangThai() == VisitStatus::ChoKhamQuayLai);
     assert(Tai.LayDanhSachCho()[0]->LayMaLanKham() == "V1");
     Tai.Huy("V1");
-    PhaiTuChoi([&] { Tai.BacSiDanhGiaLai("V1",S,Luc,"BS3",2,"Da huy"); });
+    PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",Luc,"BS3",2,"Da huy"); });
     std::remove("bac-si-xem-lai.csv");
 }
 
@@ -150,17 +165,35 @@ int main() {
     assert(Cu.CanDanhGiaLaiNgay() && Cu.LayMuc() == 2 && Cu.LayMucNhomThuHai() == 1);
     assert(Cu.LayLyDo() == "Da doi chieu hai nhom" && Cu.LayMaDieuDuong() == "DD1");
     assert(Tai.GoiTiep("BS1").LayMaLanKham() == "V1");
-    PhaiTuChoi([&] { Tai.BacSiDanhGiaLai("V1",OnDinh,105,"BS2",2,"Da do lai"); });
-    PhaiTuChoi([&] { Tai.BacSiDanhGiaLai("V1",OnDinh,105,"BS1",2,"Truoc luc goi"); });
-    Tai.BacSiDanhGiaLai("V1",OnDinh,std::time(nullptr),"BS1",2,"Da do lai");
+    PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",105,"BS2",2,"Da do lai"); });
+    PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",105,"BS1",2,"Truoc luc goi"); });
+    const auto LucQuyetDinh = std::time(nullptr);
+    Moi->CapNhatHoSo("BN1","","",Gender::ChuaXacDinh,nullptr,NhomTuoi::Tu1Den5);
+    Tai.BacSiXacNhanMuc("V1",LucQuyetDinh,"BS1",2);
     const auto& Sau = Moi->TimLanKham("V1")->LayDanhGiaGanNhat();
-    assert(!Sau.CanDanhGiaLai() && Sau.LayMucDeXuat() == 5 && Sau.LayMuc() == 2);
+    assert(!Sau.CanDanhGiaLai() && !Sau.CanDanhGiaLaiNgay() && Sau.LayMuc() == 2);
+    assert(Sau.LayMucNhomChinh() == 2 && Sau.LayMucNhomThuHai() == 1 && !Sau.LayLyDo().empty());
+    assert(Sau.LayChiSoLanDo() == 1 && Sau.LayThoiDiemDo() == 103 && Sau.LayThoiDiemDanhGia() == LucQuyetDinh);
+    assert(Sau.LaySinhHieu().LayHuyetApTamThu() == 85 && Sau.LayNhomTuoi() == NhomTuoi::Tu13Den64);
     assert(Sau.LaBacSiDanhGia() && Sau.LayMaNguoiDanhGia() == "BS1");
     assert(Moi->TimLanKham("V1")->SoDanhGia() == 3 && Tai.SoDangCho() == 1);
     // Bản chụp đã bị sửa để xóa cờ bằng một đánh giá tự động phải bị từ chối.
     auto Sai = Moi->TimLanKham("V1")->LayBanChup();
+    auto DoiSinhHieu = Sai;
+    auto LanDoKhac = TriageAssessment::DuKien(P,VitalSigns(81,85,18,99,15),103,"DD1");
+    LanDoKhac.XacNhan(2,"Da doi chieu hai nhom",false,false);
+    DoiSinhHieu.DanhGia[1] = LanDoKhac;
+    PhaiTuChoi([&] { delete Visit::TuBanChup(DoiSinhHieu); });
     Sai.DanhGia[2] = TriageAssessment(OnDinh, 30, false, std::time(nullptr), "DD");
     PhaiTuChoi([&] { delete Visit::TuBanChup(Sai); });
+    Tai.BacSiXacNhanMuc("V1",LucQuyetDinh,"BS1",3,"Xem tiep",true);
+    assert(Moi->TimLanKham("V1")->LayDanhGiaGanNhat().CanDanhGiaLai());
+    L.LuuLanKham(*Moi,Tai,"xac-nhan.csv");
+    PatientRegistry TaiLanHai;
+    TaiLanHai.ThemBenhNhan("BN1"); TaiLanHai.ThemBenhNhan("BN2");
+    L.DocLanKham(TaiLanHai,"xac-nhan.csv");
+    const auto& Cuoi = TaiLanHai.TimLanKham("V1")->LayDanhGiaGanNhat();
+    assert(Cuoi.LayChiSoLanDo() == 1 && Cuoi.LayThoiDiemDo() == 103 && Cuoi.LayMucNhomThuHai() == 1);
     delete Moi;
     std::remove("nhom-thu-hai.csv");
     std::remove("xac-nhan.csv");

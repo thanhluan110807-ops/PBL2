@@ -114,7 +114,7 @@ int main() {
     TriageService T(R);
     const auto& V = T.TiepNhan("V1", "BN1", 100, "Kham");
     const auto& U = T.TiepNhan("V2", "BN2", 100, "Kham");
-    const VitalSigns KhacMuc(80,85,18,99,15), OnDinh(80,120,18,99,15);
+    const VitalSigns KhacMuc(80,85,18,99,15,55), OnDinh(80,120,18,99,15);
     const auto XacNhan = [&](int Muc, const char* LyDo) {
         T.XacNhanDanhGia("V1", KhacMuc, 101, "DD1", Muc, LyDo);
     };
@@ -180,7 +180,7 @@ int main() {
     // Bản chụp đã bị sửa để xóa cờ bằng một đánh giá tự động phải bị từ chối.
     auto Sai = Moi->TimLanKham("V1")->LayBanChup();
     auto DoiSinhHieu = Sai;
-    auto LanDoKhac = TriageAssessment::DuKien(P,VitalSigns(81,85,18,99,15),103,"DD1");
+    auto LanDoKhac = TriageAssessment::DuKien(P,VitalSigns(80,85,18,99,15,56),103,"DD1");
     LanDoKhac.XacNhan(2,"Da doi chieu hai nhom",false,false);
     DoiSinhHieu.DanhGia[1] = LanDoKhac;
     PhaiTuChoi([&] { delete Visit::TuBanChup(DoiSinhHieu); });
@@ -194,6 +194,7 @@ int main() {
     L.DocLanKham(TaiLanHai,"xac-nhan.csv");
     const auto& Cuoi = TaiLanHai.TimLanKham("V1")->LayDanhGiaGanNhat();
     assert(Cuoi.LayChiSoLanDo() == 1 && Cuoi.LayThoiDiemDo() == 103 && Cuoi.LayMucNhomThuHai() == 1);
+    assert(Cuoi.LaySinhHieu().LayHuyetApTamTruong() == 55);
     delete Moi;
     std::remove("nhom-thu-hai.csv");
     std::remove("xac-nhan.csv");

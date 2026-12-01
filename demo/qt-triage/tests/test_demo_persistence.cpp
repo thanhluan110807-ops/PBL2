@@ -117,6 +117,10 @@ int main(int So,char** Args) {
         H->findChild<QPushButton*>("luu")->click();
         assert(H->isVisible() && !H->findChild<QLabel*>("loiTong")->text().isEmpty());
         Nhap("LyDoXacNhan","Đã đối chiếu hai nhóm");
+        Nhap("HuyetApTamTruong","86");
+        H->findChild<QPushButton*>("luu")->click();
+        assert(H->isVisible() && H->findChild<QLabel*>("loiTong")->text().contains("tâm trương"));
+        Nhap("HuyetApTamTruong","55");
         Nhap("Mach","81");
         assert(LuaChon->currentIndex() == 2);
         Nhap("GCS","8");
@@ -132,6 +136,7 @@ int main(int So,char** Args) {
     Moi=DemoUi::KhoiDongTuDong(TepPatient,TepVisit,Hang);
     assert(Moi && Moi->TimLanKham("LK001")->SoDanhGia()==1);
     assert(Moi->TimLanKham("LK001")->LayDanhGiaGanNhat().LayMaDieuDuong()=="DD01");
+    assert(Moi->TimLanKham("LK001")->LayDanhGiaGanNhat().LaySinhHieu().LayHuyetApTamTruong() == 55);
     { TriageService Tai(*Moi); Tai.KhoiPhucHangCho(Hang); assert(Tai.SoDangCho()==1); }
     delete Moi;
     HenChonVaiTro("vaiTroBacSi","BS1"); Bam("doiVaiTro");
@@ -157,9 +162,10 @@ int main(int So,char** Args) {
         if (!Tep.isEmpty()) assert(H->grab().save(Tep));
         QTimer::singleShot(0, [] {
             auto* H = Hop();
-            for (const auto* Ma : {"Mach","HuyetAp","NhipTho","SpO2","GCS"}) assert(!H->findChild<QLineEdit*>(Ma));
+            for (const auto* Ma : {"Mach","HuyetAp","HuyetApTamTruong","NhipTho","SpO2","GCS"})
+                assert(!H->findChild<QLineEdit*>(Ma));
             auto* SoDo = H->findChild<QLabel*>("sinhHieuDaDo");
-            assert(SoDo && SoDo->text().contains("85 mmHg"));
+            assert(SoDo && SoDo->text().contains("85/55 mmHg"));
             auto* GoiY = H->findChild<QLabel*>("goiYPhanLoai");
             assert(GoiY && GoiY->text().contains("mức 1") && GoiY->text().contains("mức 2"));
             H->findChild<QComboBox*>("MucXacNhan")->setCurrentIndex(2);
@@ -176,6 +182,10 @@ int main(int So,char** Args) {
             QTimer::singleShot(0, [] {
                 auto* H = Hop(); assert(H->objectName() == "chiTietDialog");
                 assert(!H->findChild<QPushButton*>("bacSiDanhGiaLai"));
+                int SoBanGhi = 0;
+                for (auto* Nhan : H->findChildren<QLabel*>())
+                    if (Nhan->text().contains("Huyết áp tâm trương: 55 mmHg")) ++SoBanGhi;
+                assert(SoBanGhi == 2); // Lần đo và lần bác sĩ xác nhận cùng hiển thị số đo gốc.
                 H->findChild<QPushButton*>("dongHop")->click();
             });
             H->findChild<QPushButton*>("luu")->click();
@@ -247,6 +257,7 @@ int main(int So,char** Args) {
             QTimer::singleShot(0, [SoDo, Muc] {
                 auto* MucChon = Hop()->findChild<QComboBox*>("MucXacNhan");
                 assert(Hop()->findChild<QLabel*>("sinhHieuDaDo")->text().contains("SpO₂ " + SoDo + "%"));
+                assert(Hop()->findChild<QLabel*>("sinhHieuDaDo")->text().contains("Tâm trương chưa ghi nhận"));
                 assert(MucChon->isEnabled() == (Muc != 1));
                 MucChon->setCurrentIndex(Muc);
                 QTimer::singleShot(0, [SoDo] {

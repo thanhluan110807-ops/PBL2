@@ -237,6 +237,16 @@ VitalSigns::VitalSigns(int Tim, int Ap, int Tho, double Oxy, int Gcs)
     if (Tim < 0 || Tim > 300 || Ap < 0 || Ap > 300 || Tho < 0 || Tho > 120 ||
         !(Oxy >= 0 && Oxy <= 100) || Gcs < 3 || Gcs > 15) BaoLoi("Sinh hieu khong hop le");
 }
+VitalSigns::VitalSigns(int Tim, int Ap, int Tho, double Oxy, int Gcs, int TamTruong)
+    : VitalSigns(Tim, Ap, Tho, Oxy, Gcs) {
+    if (TamTruong < 0 || TamTruong > Ap)
+        BaoLoi("Huyết áp tâm trương phải từ 0 đến giá trị tâm thu");
+    HuyetApTamTruong = TamTruong;
+}
+int VitalSigns::LayHuyetApTamTruong() const {
+    if (!CoHuyetApTamTruong()) SaiTrangThai();
+    return HuyetApTamTruong;
+}
 TriageAssessment::TriageAssessment() : SinhHieu(0,0,0,0,3), Muc(0), Tuoi(0), TuoiUocLuong(false), ThoiDiemDanhGia(0) {}
 TriageAssessment::TriageAssessment(const VitalSigns& SinhHieu, int Tuoi, bool TuoiUocLuong,
                                    std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong)
@@ -315,6 +325,8 @@ bool TriageAssessment::KhopSoDoGoc(const TriageAssessment& Goc) const {
         NhomThuHai == Goc.NhomThuHai && MucNhomChinh == Goc.MucNhomChinh && MucNhomThuHai == Goc.MucNhomThuHai &&
         SinhHieu.LayNhipTim() == Goc.SinhHieu.LayNhipTim() && SinhHieu.LayNhipTho() == Goc.SinhHieu.LayNhipTho() &&
         SinhHieu.LayHuyetApTamThu() == Goc.SinhHieu.LayHuyetApTamThu() &&
+        SinhHieu.CoHuyetApTamTruong() == Goc.SinhHieu.CoHuyetApTamTruong() &&
+        (!SinhHieu.CoHuyetApTamTruong() || SinhHieu.LayHuyetApTamTruong() == Goc.SinhHieu.LayHuyetApTamTruong()) &&
         SinhHieu.LaySpo2() == Goc.SinhHieu.LaySpo2() && SinhHieu.LayDiemGcs() == Goc.SinhHieu.LayDiemGcs();
 }
 bool TriageAssessment::CanDanhGiaLaiNgay() const {

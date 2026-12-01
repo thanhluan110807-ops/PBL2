@@ -12,6 +12,10 @@ file chưa commit sẽ không xuất hiện trong một checkout khác chỉ t�
 Người dùng yêu cầu làm việc, commit và push trực tiếp trên `dev`. Quyết định
 này ưu tiên hơn các chỉ dẫn dùng nhánh `work` trong tài liệu lịch sử.
 
+## Huyết áp tâm trương — 01/12/2026
+
+Điều dưỡng có thể nhập tâm trương khi ghi sinh hiệu. Bác sĩ xem cặp huyết áp đã lưu khi xác nhận mức. Visit CSV v7 lưu thêm tâm trương, đọc v1–v6 với trạng thái chưa ghi nhận. Ngưỡng phân loại theo huyết áp áp dụng cho tâm thu. Xem [định dạng](../repository/visit-files.md#visit-csv-v7-và-đọc-tương-thích-v1v6).
+
 ## Xác nhận phân loại — 29/11/2026
 
 Điều dưỡng tiếp nhận và xác nhận mức ngay cả khi chưa biết tuổi. Hai nhóm tuổi dự kiến liền kề có kết quả riêng. Hàng chờ dùng mức xác nhận và hiển thị danh sách cần xử trí hoặc đánh giá lại. Điều dưỡng ghi số đo lúc đánh giá sinh hiệu. Bác sĩ xác nhận mức trên số đo hiện có, ghi chú tùy chọn. Lịch sử giữ thời điểm đo gốc, thời điểm xác nhận và người thực hiện. Bác sĩ có thể đánh giá lượt đang chờ có cờ ngay trong chi tiết. Lượt vẫn thuộc hàng cũ. Khi đang khám, quyền này thuộc bác sĩ phụ trách. Patient CSV ghi mười cột. Visit CSV ghi v6 và đọc được v1–v6. Xem [luồng dùng thử](../../demo/qt-triage/README.md#nhóm-tuổi-dự-kiến).

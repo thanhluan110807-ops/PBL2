@@ -11,10 +11,14 @@
 class VitalSigns {
     int NhipTim, HuyetApTamThu, NhipTho, DiemGcs;
     double Spo2;
+    int HuyetApTamTruong = -1; // -1 biểu thị chưa ghi nhận, khác với số đo 0.
 public:
     VitalSigns(int NhipTim, int HuyetApTamThu, int NhipTho, double Spo2, int DiemGcs);
+    VitalSigns(int NhipTim, int HuyetApTamThu, int NhipTho, double Spo2, int DiemGcs, int HuyetApTamTruong);
     int LayNhipTim() const { return NhipTim; }
     int LayHuyetApTamThu() const { return HuyetApTamThu; }
+    bool CoHuyetApTamTruong() const { return HuyetApTamTruong >= 0; }
+    int LayHuyetApTamTruong() const;
     int LayNhipTho() const { return NhipTho; }
     double LaySpo2() const { return Spo2; }
     static bool GcsNguyCap(int Diem) { return Diem >= 3 && Diem <= 8; }

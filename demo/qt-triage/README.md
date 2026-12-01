@@ -138,7 +138,9 @@ Nhóm 1–5 tuổi lấy mức khẩn cấp cao nhất theo các tuổi trong nh
 ngưỡng HA tâm thu 80 mmHg với công thức hiện tại. Các nhóm còn lại dùng bộ
 ngưỡng hiện có. Tuổi ước lượng trong Patient CSV cũ được đổi sang nhóm khi
 đọc; đánh giá lịch sử cũ giữ tuổi số và kết quả. File mới ghi Patient có cột
-`NhomTuoiDuKien`, `NhomTuoiThuHai` và Visit v6. Xem định dạng trong `docs/repository/visit-files.md`.
+`NhomTuoiDuKien`, `NhomTuoiThuHai` và Visit v7. Xem định dạng trong `docs/repository/visit-files.md`.
+
+Khi đánh giá sinh hiệu, điều dưỡng ghi tâm thu và có thể bổ sung tâm trương nếu đã đo được. Bác sĩ thấy cả hai chỉ số trong hộp xác nhận mức và lịch sử. Lần đo thiếu tâm trương hiển thị **Chưa ghi nhận**. Tiêu chí huyết áp dùng để gợi ý mức là tâm thu.
 
 ## Mã nguồn và kiểm thử
 

@@ -76,6 +76,8 @@ QString HienThiSpO2(double GiaTri) {
 void ThemSinhHieu(QVBoxLayout* The, const VitalSigns& S) {
     ThemThongTin(The,"Mạch",QString::number(S.LayNhipTim())+" lần/phút","danhGiaNhipTim");
     ThemThongTin(The,"Huyết áp tâm thu",QString::number(S.LayHuyetApTamThu())+" mmHg");
+    ThemThongTin(The, "Huyết áp tâm trương", S.CoHuyetApTamTruong()
+        ? QString::number(S.LayHuyetApTamTruong()) + " mmHg" : "Chưa ghi nhận");
     ThemThongTin(The,"Nhịp thở",QString::number(S.LayNhipTho())+" lần/phút");
     ThemThongTin(The,"SpO₂",HienThiSpO2(S.LaySpo2()));
     ThemThongTin(The,"GCS",QString::number(S.LayDiemGcs()));
@@ -398,8 +400,11 @@ void DemoWindow::MoXacNhanMucBacSi(const Visit& V) {
     K.Hop.resize(K.Hop.width(), qMin(K.Hop.height(), 560));
     auto* LucDo = Nhan(ThoiDiem(A.LayThoiDiemDo()) + " (UTC+7)");
     K.Form->addRow("Thời điểm đo sinh hiệu", LucDo);
-    auto* SoDo = Nhan(QString("Mạch %1 lần/phút · HA tâm thu %2 mmHg\nNhịp thở %3 lần/phút · SpO₂ %4 · GCS %5")
-        .arg(S.LayNhipTim()).arg(S.LayHuyetApTamThu()).arg(S.LayNhipTho()).arg(HienThiSpO2(S.LaySpo2())).arg(S.LayDiemGcs()));
+    const auto HuyetAp = S.CoHuyetApTamTruong()
+        ? QString("Huyết áp %1/%2 mmHg").arg(S.LayHuyetApTamThu()).arg(S.LayHuyetApTamTruong())
+        : QString("HA tâm thu %1 mmHg · Tâm trương chưa ghi nhận").arg(S.LayHuyetApTamThu());
+    auto* SoDo = Nhan(QString("Mạch %1 lần/phút\n%2\nNhịp thở %3 lần/phút · SpO₂ %4 · GCS %5")
+        .arg(S.LayNhipTim()).arg(HuyetAp).arg(S.LayNhipTho()).arg(HienThiSpO2(S.LaySpo2())).arg(S.LayDiemGcs()));
     SoDo->setWordWrap(true); SoDo->setObjectName("sinhHieuDaDo");
     K.Form->addRow("Sinh hiệu đã ghi", SoDo);
     auto* GoiY = Nhan(MoTaGoiY(A), "notice");
@@ -441,6 +446,8 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
     K.Form->setVerticalSpacing(6);
     auto *Mach = K.Truong("Mach", "Mạch (lần/phút)", "", "Hợp lệ: 0–300 lần/phút, số nguyên.");
     auto *Ha = K.Truong("HuyetAp", "Huyết áp tâm thu (mmHg)", "", "Hợp lệ: 0–300 mmHg, số nguyên.");
+    auto *TamTruong = K.Truong("HuyetApTamTruong", "Huyết áp tâm trương (mmHg)", "",
+        "Số nguyên từ 0 đến giá trị tâm thu. Để trống nếu chưa có số đo.");
     auto *Tho = K.Truong("NhipTho", "Nhịp thở (lần/phút)", "", "Hợp lệ: 0–120 lần/phút, số nguyên.");
     auto *Spo = K.Truong("SpO2", "SpO₂ (%)", "", "Hợp lệ: 0–100% (ví dụ 98,5 hoặc 98.5).");
     auto *Gcs = K.Truong("GCS", "GCS (3–15)", "", "Hợp lệ: 3–15 điểm, số nguyên.");
@@ -459,7 +466,10 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
     const auto DocSinhHieu = [&] {
         bool HopLe = false; const double S = QString(Spo->text()).replace(',', '.').toDouble(&HopLe);
         if (!HopLe) BaoLoi("Nhập SpO₂ hợp lệ");
-        return VitalSigns(DocSo(Mach), DocSo(Ha), DocSo(Tho), S, DocSo(Gcs));
+        const int Tim = DocSo(Mach), Ap = DocSo(Ha), NhipTho = DocSo(Tho), DiemGcs = DocSo(Gcs);
+        // Ô trống giữ trạng thái chưa ghi nhận tâm trương.
+        if (TamTruong->text().trimmed().isEmpty()) return VitalSigns(Tim, Ap, NhipTho, S, DiemGcs);
+        return VitalSigns(Tim, Ap, NhipTho, S, DiemGcs, DocSo(TamTruong));
     };
     bool DaChonMuc = false;
     bool CanChonLai = false;
@@ -504,7 +514,7 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
         GoiY->setText(TomTat);
         ChonMuc->setEnabled(!NguyCap);
     };
-    for (auto* O : {Mach, Ha, Tho, Spo, Gcs}) connect(O, &QLineEdit::textChanged, &K.Hop, CapNhatGoiY);
+    for (auto* O : {Mach, Ha, TamTruong, Tho, Spo, Gcs}) connect(O, &QLineEdit::textChanged, &K.Hop, CapNhatGoiY);
     CapNhatGoiY();
     auto* Luu = K.Luu("Xác nhận mức");
     connect(Luu, &QPushButton::clicked, &K.Hop, [&] {

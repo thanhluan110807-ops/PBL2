@@ -32,7 +32,7 @@ void KiemTraKhoiPhuc() {
     VaoHang(T,"V2","P2");
     assert(T.GoiTiep("BS2").LayMaLanKham()=="V1");
     T.ChuyenCanLamSang("V1","Chụp","BS2"); T.QuayLai("V1","KQ2",103);
-    T.DanhGia("V1",VitalSigns(80,120,18,98.25,15),104,"DD2");
+    T.DanhGia("V1",VitalSigns(80,120,18,98.25,15,80),104,"DD2");
     VaoHang(T,"V3","P3"); T.DanhGia("V3",VitalSigns(80,120,18,89,15),105,"DD1");
     assert(T.GoiTiep("BS3").LayMaLanKham()=="V3"); T.KetThuc("V3");
     T.TiepNhan("V4","P4",100,"Chờ đánh giá");
@@ -48,6 +48,8 @@ void KiemTraKhoiPhuc() {
     assert(Moi.TimLanKham("V1")->LayCanLamSangTai(0).LayKetQua()=="KQ\nBình thường");
     assert(Moi.TimLanKham("V1")->LayBacSiThamGiaKhamTai(1)=="BS2");
     assert(Moi.TimLanKham("V1")->LayDanhGiaGanNhat().LaySinhHieu().LaySpo2()==98.25);
+    assert(Moi.TimLanKham("V1")->LayDanhGiaGanNhat().LaySinhHieu().LayHuyetApTamTruong() == 80);
+    assert(!Moi.TimLanKham("V1")->LayDanhGiaTai(0).LaySinhHieu().CoHuyetApTamTruong());
     assert(Moi.TimLanKham("V3")->LayTrangThai()==VisitStatus::DaKetThuc);
     assert(Moi.TimLanKham("V4")->SoDanhGia()==0);
     assert(Moi.TimLanKham("V5")->LayTrangThai()==VisitStatus::DaHuy);
@@ -95,7 +97,7 @@ void KiemTraThamGiaDayDu() {
     }
     std::ifstream Vao(Tep, std::ios::binary);
     const std::string DayDu((std::istreambuf_iterator<char>(Vao)), {});
-    assert(DayDu.find("PBL2_VISIT,6\n") == 0);
+    assert(DayDu.find("PBL2_VISIT,7\n") == 0);
     const auto TuChoi = [&](const std::string& Cu, const std::string& Moi) {
         std::string Sai = DayDu;
         const auto ViTri = Sai.find(Cu); assert(ViTri != std::string::npos);
@@ -176,6 +178,7 @@ void KiemTraThamChieuLanDoV6() {
         catch (const My_stdexcept&) { assert(!HopLe && R.SoLanKham() == 0); return; }
         const auto& A = R.TimLanKham("V1")->LayDanhGiaGanNhat();
         assert(HopLe && A.LayThoiDiemDo() == 102 && A.LaySinhHieu().LayNhipTim() == 81);
+        assert(!A.LaySinhHieu().CoHuyetApTamTruong());
         assert(A.LaTuoiUocLuong() && A.LayTuoi() == 30 && A.LayChiSoLanDo() == 1);
     };
     Thu("1",true);
@@ -242,7 +245,7 @@ void KiemTraLoi() {
     };
     ThuLoi(DayDu.substr(0,DayDu.rfind("KETTHUC,")));
     ThuLoi(DayDu + "LA,DU,LIEU\n");
-    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,6"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
+    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,7"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
     Sai=DayDu; auto ViTri=Sai.find("HANGCHO,"); assert(ViTri!=std::string::npos);
     Sai.replace(ViTri,7,"KHONGBIET"); ThuLoi(Sai);
     Sai=DayDu; ViTri=Sai.find("META,"); auto Cuoi=Sai.find('\n',ViTri);

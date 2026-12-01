@@ -111,6 +111,14 @@ void KiemTra(const PatientRegistry& R, const Vector<BanChupLanKham>& CacLan, con
     Tam.KhoiPhucLanKham(CacLan);
     TriageService T(Tam); T.KhoiPhucHangCho(Hang);
 }
+// Từ v7, ô cuối của bản ghi đo chứa tâm trương. Ô trống biểu thị chưa ghi nhận.
+VitalSigns DocSinhHieu(const Vector<std::string>& D, int Dau, int PhienBan) {
+    const int Tim = DocInt(D[Dau]), TamThu = DocInt(D[Dau + 1]), Tho = DocInt(D[Dau + 2]);
+    const double Oxy = DocThuc(D[Dau + 3]);
+    const int Gcs = DocInt(D[Dau + 4]);
+    if (PhienBan < 7 || D[D.KichThuoc() - 1].empty()) return VitalSigns(Tim, TamThu, Tho, Oxy, Gcs);
+    return VitalSigns(Tim, TamThu, Tho, Oxy, Gcs, DocInt(D[D.KichThuoc() - 1]));
+}
 void DocLichSu(const Vector<std::string>& D, BanChupLanKham& V, int PhienBan) {
     if (PhienBan >= 6 && (D[0] == "XACNHAN_MUC" || D[0] == "XACNHAN_MUC_CHO")) {
         SoCot(D, 8);
@@ -124,9 +132,10 @@ void DocLichSu(const Vector<std::string>& D, BanChupLanKham& V, int PhienBan) {
         return;
     }
     const bool TaiHangCho = PhienBan >= 5 && D[0] == "XACNHAN_CHO";
+    const int CotTamTruong = PhienBan >= 7 ? 1 : 0;
     if ((D[0] == "XACNHAN" && PhienBan >= 4) || TaiHangCho) {
-        SoCot(D, 19);
-        const VitalSigns S(DocInt(D[4]), DocInt(D[5]), DocInt(D[6]), DocThuc(D[7]), DocInt(D[8]));
+        SoCot(D, 19 + CotTamTruong);
+        const auto S = DocSinhHieu(D, 4, PhienBan);
         auto A = TriageAssessment::TuDuLieuTuoi(S, DocInt(D[9]), DocNhomTuoi(D[10]),
                                                 DocNhomTuoi(D[11]), DocLuc(D[2]), D[3]);
         if (A.LayMucNhomChinh() != DocInt(D[12]) || A.LayMucNhomThuHai() != DocInt(D[13]) ||
@@ -138,14 +147,14 @@ void DocLichSu(const Vector<std::string>& D, BanChupLanKham& V, int PhienBan) {
         } else A.XacNhan(DocInt(D[15]), D[16], DocBool(D[17]), LaBacSi);
         V.DanhGia.ThemCuoi(A);
     } else if (D[0] == "DANHGIA") {
-        SoCot(D,12);
-        TriageAssessment A(VitalSigns(DocInt(D[6]),DocInt(D[7]),DocInt(D[8]),DocThuc(D[9]),DocInt(D[10])),
+        SoCot(D, 12 + CotTamTruong);
+        TriageAssessment A(DocSinhHieu(D, 6, PhienBan),
                            DocInt(D[3]),DocBool(D[4]),DocLuc(D[2]),D[5]);
         if (A.LayMuc() != DocInt(D[11])) Loi("Muc luu khong khop sinh hieu/tuoi cua luoc do Visit");
         V.DanhGia.ThemCuoi(A);
     } else if (D[0] == "DANHGIA_NHOM" && PhienBan >= 3) {
-        SoCot(D,11);
-        TriageAssessment A(VitalSigns(DocInt(D[5]),DocInt(D[6]),DocInt(D[7]),DocThuc(D[8]),DocInt(D[9])),
+        SoCot(D, 11 + CotTamTruong);
+        TriageAssessment A(DocSinhHieu(D, 5, PhienBan),
                            DocNhomTuoi(D[3]),DocLuc(D[2]),D[4]);
         if (A.LayMuc() != DocInt(D[10])) Loi("Muc luu khong khop sinh hieu/nhom tuoi");
         V.DanhGia.ThemCuoi(A);
@@ -167,7 +176,7 @@ void VisitFileManager::LuuLanKham(const PatientRegistry& R,const TriageService& 
     for (int I=0;I<CacDong.KichThuoc();++I) CacLan.ThemCuoi(CacDong[I].LanKham->LayBanChup());
     const auto Hang = T.LayTrangThaiHangCho(); KiemTra(R,CacLan,Hang);
     std::ostringstream Ra; Ra.imbue(std::locale::classic());
-    Ghi(Ra,{"PBL2_VISIT","6"});
+    Ghi(Ra,{"PBL2_VISIT","7"});
     Ghi(Ra,{"META",std::to_string(Hang.ThuTu),Hang.UuTienQuayLai ? "1":"0"});
     int SoBanGhi=1;
     for (int I=0;I<CacLan.KichThuoc();++I) {
@@ -175,6 +184,7 @@ void VisitFileManager::LuuLanKham(const PatientRegistry& R,const TriageService& 
         Ghi(Ra,{"VISIT",V.MaLanKham,V.MaBenhNhan,std::to_string(V.ThoiDiemTiepNhan),TenTrangThai(V.TrangThai),V.TrieuChungChinh}); ++SoBanGhi;
         for (int J=0;J<V.DanhGia.KichThuoc();++J) {
             const auto& A=V.DanhGia[J]; const auto& S=A.LaySinhHieu();
+            const auto TamTruong = S.CoHuyetApTamTruong() ? std::to_string(S.LayHuyetApTamTruong()) : "";
             if (A.LaXacNhanMucDaDo()) {
                 Ghi(Ra, {A.LaDanhGiaBacSiKhiCho() ? "XACNHAN_MUC_CHO" : "XACNHAN_MUC", V.MaLanKham,
                     std::to_string(A.LayThoiDiemDanhGia()), A.LayMaNguoiDanhGia(), std::to_string(A.LayChiSoLanDo()),
@@ -187,17 +197,17 @@ void VisitFileManager::LuuLanKham(const PatientRegistry& R,const TriageService& 
                     A.LaNhomTuoiDuKien() ? LayMaNhomTuoi(A.LayNhomTuoi()) : "", LayMaNhomTuoi(A.LayNhomTuoiThuHai()),
                     std::to_string(A.LayMucNhomChinh()), std::to_string(A.LayMucNhomThuHai()),
                     std::to_string(A.LayMucDeXuat()), std::to_string(A.LayMuc()), A.LayLyDo(),
-                    A.CoYeuCauDanhGiaLai() ? "1" : "0", A.LaBacSiDanhGia() ? "1" : "0"});
+                    A.CoYeuCauDanhGiaLai() ? "1" : "0", A.LaBacSiDanhGia() ? "1" : "0", TamTruong});
             } else if (A.LaNhomTuoiDuKien()) {
                 Ghi(Ra,{"DANHGIA_NHOM",V.MaLanKham,std::to_string(A.LayThoiDiemDanhGia()),
                     LayMaNhomTuoi(A.LayNhomTuoi()),A.LayMaDieuDuong(),std::to_string(S.LayNhipTim()),
                     std::to_string(S.LayHuyetApTamThu()),std::to_string(S.LayNhipTho()),SoThuc(S.LaySpo2()),
-                    std::to_string(S.LayDiemGcs()),std::to_string(A.LayMuc())});
+                    std::to_string(S.LayDiemGcs()),std::to_string(A.LayMuc()),TamTruong});
             } else {
-                // Bản ghi tuổi cũ được ghi lại nguyên dạng để giữ kết quả lịch sử.
+                // Giữ căn cứ tuổi và kết quả lịch sử khi ghi lại bản ghi cũ.
                 Ghi(Ra,{"DANHGIA",V.MaLanKham,std::to_string(A.LayThoiDiemDanhGia()),std::to_string(A.LayTuoi()),
                     A.LaTuoiUocLuong()?"1":"0",A.LayMaDieuDuong(),std::to_string(S.LayNhipTim()),std::to_string(S.LayHuyetApTamThu()),
-                    std::to_string(S.LayNhipTho()),SoThuc(S.LaySpo2()),std::to_string(S.LayDiemGcs()),std::to_string(A.LayMuc())});
+                    std::to_string(S.LayNhipTho()),SoThuc(S.LaySpo2()),std::to_string(S.LayDiemGcs()),std::to_string(A.LayMuc()),TamTruong});
             }
             ++SoBanGhi;
         }
@@ -227,7 +237,9 @@ TrangThaiHangCho VisitFileManager::DocLanKham(PatientRegistry& R,const std::stri
     CsvFile::BoQuaBom(Vao);
     int Dong=1,Dau=1; Vector<std::string> D;
     if (!CsvFile::DocBanGhi(Vao,D,Dong,Dau)) Loi("Thieu tieu de Visit");
-    SoCot(D,2); if (D[0]!="PBL2_VISIT" || (D[1]!="1" && D[1]!="2" && D[1]!="3" && D[1]!="4" && D[1]!="5" && D[1]!="6")) Loi("Khong ho tro luoc do Visit nay");
+    SoCot(D,2);
+    if (D[0] != "PBL2_VISIT" || D[1].size() != 1 || D[1][0] < '1' || D[1][0] > '7')
+        Loi("Khong ho tro luoc do Visit nay");
     const int PhienBan = DocInt(D[1]);
     Vector<BanChupLanKham> CacLan; TrangThaiHangCho Hang;
     bool CoMeta=false,DaHet=false; int SoBanGhi=0,ChiSo=-1;

@@ -169,11 +169,12 @@ int main(int SoThamSo, char** ThamSo) {
     Bam(&W,"nav6");
     assert(NutMoLich->text()=="Xem phân công");
     NutMoLich->click();
-    assert(BangLich->currentRow()>=0 && BangLich->item(BangLich->currentRow(),0)->text()=="T4-THEM");
-    assert(BangLich->item(0,7)->text()=="—");
-    BangLich->selectRow(0);
+    const int DongPhanCong = BangLich->currentRow();
+    auto* ChiTiet = Tim<QLabel>(QuanTri,"adminAssignmentDetail");
+    assert(DongPhanCong > 0 && ChiTiet->text().contains("T4-THEM"));
+    assert(BangLich->item(DongPhanCong,2)->text() == "Dự kiến");
     Bam(QuanTri,"assignmentConfirm");
-    assert(BangLich->item(0,7)->text()=="QL01");
+    assert(BangLich->currentRow() == DongPhanCong && ChiTiet->text().contains("QL01"));
     assert(Tim<QPushButton>(QuanTri,"adminSave")->isEnabled());
     Bam(&W,"nav5");
     W.resize(1440,980);

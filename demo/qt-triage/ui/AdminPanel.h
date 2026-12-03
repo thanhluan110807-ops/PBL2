@@ -5,6 +5,7 @@
 #include <QDialog>
 #include <QDate>
 #include <functional>
+#include <array>
 class NhanVienYTe;
 class QLineEdit;
 class QComboBox;
@@ -23,6 +24,9 @@ class QStackedWidget;
 class QTabWidget;
 class QTabBar;
 class QBoxLayout;
+class QGridLayout;
+class QListWidget;
+class QAction;
 
 
 class AdminPanel : public QDialog {
@@ -41,10 +45,24 @@ class AdminPanel : public QDialog {
     QWidget *ChonTuan;
     QWidget *KhungNhapNhanSu, *KhungNhapCa;
     QPushButton *NutNapMau, *NutTuanTruoc, *NutTuanSau, *NutThemCa, *NutXoaCa, *NutXemPhanCong;
+    QPushButton *NutTuanNay = nullptr;
     QPushButton* NutDeXuatLich;
     QStackedWidget *CacTrang = nullptr;
     QTabWidget *CacTab = nullptr;
-    QBoxLayout *BoCucNhanSu = nullptr, *BoCucTuan = nullptr;
+    QBoxLayout *BoCucNhanSu = nullptr;
+    QGridLayout *BoCucTuan = nullptr;
+    int SoCotTuan = 0;
+    QBoxLayout *BoCucLich = nullptr;
+    QGridLayout *DaiNgay = nullptr;
+    std::array<QPushButton*, 7> NutNgay{};
+    int SoCotNgay = 0;
+    QDate NgayPhanCong;
+    QStackedWidget *KhungPhanCong;
+    QComboBox *LocPhanCong;
+    QListWidget *ChonNguoiThay;
+    QLabel *LichNgayTrong, *TenNguoiPhanCong, *VaiTroVaTrangThai, *CaCanThay, *SoNguoiThay;
+    QPushButton *NutXacNhan, *NutTimThay, *NutXacNhanThay, *NutThaoTac;
+    QAction *MucHuy, *MucBatDau;
     QLabel *TrangThaiTep;
     QLabel *SoNhanSu, *SoCa, *SoPhanCong, *BuocTiep;
     QLabel *ChiTietNhanSu, *ChiTietCa, *ChiTietPhanCong;
@@ -55,7 +73,7 @@ class AdminPanel : public QDialog {
     QTabBar *NhomNhanSu;
     QLineEdit *TimNhanSu;
     QLineEdit *MaNV, *TenNV, *ChuyenKhoa, *MaCa;
-    QComboBox *LoaiNV, *CapNV, *NgayCa, *ChonNguoiThay;
+    QComboBox *LoaiNV, *CapNV, *NgayCa;
     QSpinBox *KinhNghiem, *SoBS, *SoDD, *GioMongDau, *GioMongCuoi;
     QDoubleSpinBox *DiemNen;
     QTimeEdit *GioDau, *GioCuoi;
@@ -65,6 +83,15 @@ class AdminPanel : public QDialog {
     void TaoNhanSu();
     void TaoCa();
     void TaoLich();
+    void TaoChiTietPhanCong();
+    void DatBoCucLich();
+    void DatBoCucTuan();
+    void CuonDenChiTietPhanCong();
+    void CapNhatNgayPhanCong();
+    void CapNhatBangPhanCong();
+    void HienChiTietPhanCong();
+    void ChonDongPhanCong(const QString& Ma);
+    const ShiftAssignment* PhanCongDangChon() const;
     void LamMoi();
     void LamMoiNhanSu();
     void LamMoiLichTuan();

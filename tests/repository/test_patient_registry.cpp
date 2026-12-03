@@ -238,7 +238,10 @@ void KiemTraTraCuuKetHop() {
     assert(SoBo.TraCuuLanKham("Binh", &Ngay, "LK2").Rong());
     assert(SoBo.TraCuuLanKham("An", &HomTruoc, "LK2").Rong());
     assert(SoBo.TraCuuLanKham("", nullptr, "LK2")[0].BenhNhan == An);
-    assert(SoBo.TraCuuLanKham("", nullptr, "LK").Rong());
+    const auto TheoMotPhanMa = SoBo.TraCuuLanKham("An", &Ngay, "k");
+    assert(TheoMotPhanMa.KichThuoc() == 2);
+    assert(TheoMotPhanMa[0].LanKham == Moi && TheoMotPhanMa[1].LanKham->LayMaLanKham() == "LK3");
+    assert(SoBo.TraCuuLanKham("", nullptr, "LK99").Rong());
     assert(SoBo.TraCuuLanKham("khong ton tai").Rong());
     const Date NgaySai{29, 2, 2026};
     PhaiLoi([&]{ SoBo.TraCuuLanKham("", &NgaySai); }, My_stdexcept::LoaiLoi::DoiSoKhongHopLe);

@@ -162,27 +162,22 @@ Vector<const Patient*> PatientRegistry::TimBenhNhanTheoTen(const std::string& Te
 }
 
 Vector<KetQuaTraCuuLanKham> PatientRegistry::TraCuuLanKham(
-    const std::string& TenCanTim, const Date* NgayTiepNhan, const std::string& MaLanKham) const {
+    const std::string& TenCanTim, const Date* NgayTiepNhan, const std::string& MaLanKhamCanTim) const {
     if (NgayTiepNhan != nullptr && !NgayTiepNhan->HopLe())
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Ngay loc khong hop le");
     Vector<KetQuaTraCuuLanKham> KetQua;
     const std::string TenThuong = ChuyenVeChuThuong(TenCanTim);
+    const std::string MaThuong = ChuyenVeChuThuong(MaLanKhamCanTim);
 
-    auto XetLanKham = [&](const std::string&, const Visit* LanKham) {
+    DanhSachLanKham.Duyet([&](const std::string& MaLanKham, const Visit* LanKham) {
+        if (!MaThuong.empty() && ChuyenVeChuThuong(MaLanKham).find(MaThuong) == std::string::npos) return;
         if (NgayTiepNhan != nullptr &&
             !KhopNgayTiepNhan(LanKham->LayThoiDiemTiepNhan(), *NgayTiepNhan)) return;
         const Patient* BenhNhan = LayBenhNhanBatBuoc(LanKham->LayMaBenhNhan());
         if (!TenThuong.empty() &&
             ChuyenVeChuThuong(BenhNhan->LayHoTen()).find(TenThuong) == std::string::npos) return;
         KetQua.ThemCuoi({BenhNhan, LanKham});
-    };
-
-    if (!MaLanKham.empty()) {
-        const Visit* LanKham = TimLanKham(MaLanKham);
-        if (LanKham != nullptr) XetLanKham(MaLanKham, LanKham);
-    } else {
-        DanhSachLanKham.Duyet(XetLanKham);
-    }
+    });
     SapXepLanKhamMoiNhat(KetQua);
     return KetQua;
 }

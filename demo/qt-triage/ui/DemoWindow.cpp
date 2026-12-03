@@ -273,7 +273,7 @@ void DemoWindow::TaoNoiDung(QVBoxLayout *Khung) {
     connect(LocTrangThai, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] { DoDuLieu(); });
     MaLanKhamLoc = new QLineEdit;
     MaLanKhamLoc->setObjectName("maLanKhamLoc");
-    MaLanKhamLoc->setPlaceholderText("Mã lần khám (khớp chính xác)");
+    MaLanKhamLoc->setPlaceholderText("Tìm theo một phần mã lần khám…");
     MaLanKhamLoc->setAccessibleName("Mã lần khám để tra cứu");
     NgayLoc = new QLineEdit;
     NgayLoc->setObjectName("ngayLoc");

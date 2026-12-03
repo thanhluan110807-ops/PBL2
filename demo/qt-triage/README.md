@@ -93,9 +93,9 @@ giữ mã đó cùng lịch trực khi mở lại.
    tham gia và cận lâm sàng đọc từ Visit thật. Thông tin được xếp thành từng
    dòng nhãn/giá trị từ trên xuống; nội dung dài cuộn trong hộp thoại.
 6. Tra cứu trong tab **Lượt khám**: ô tìm trong danh sách hỗ trợ tên/mã/CCCD
-   không phân biệt hoa/thường và dấu. Bộ lọc ngày tiếp nhận UTC+7 và mã Visit
-   chính xác đi qua `VisitSearchService`, kết hợp với từ khóa để thu hẹp kết
-   quả. Patient chưa khám nằm trong **Hồ sơ bệnh nhân**.
+   không phân biệt hoa/thường và dấu. Có thể nhập một phần mã lần khám, ví dụ
+   `023` để tìm `LK023`. Kết quả cập nhật khi gõ và kết hợp với từ khóa,
+   ngày tiếp nhận UTC+7 và trạng thái. Patient chưa khám nằm trong **Hồ sơ bệnh nhân**.
 7. Hồ sơ: mặc định xem từng dòng **Họ tên: …**, **CCCD: …**, ngày sinh, giới
    tính, nhóm máu, dị ứng, tiền sử và các Visit liên kết. Giá trị chưa biết để
    trống. Điều dưỡng bấm **Bổ sung / cập nhật thông tin** để nhập tên, giới tính,

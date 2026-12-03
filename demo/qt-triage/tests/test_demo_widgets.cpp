@@ -326,8 +326,13 @@ int main(int SoThamSo, char** ThamSo) {
     assert(Tim<QTableWidget>(&W, "hangCho")->rowCount() == 1);
     Nhap(&W, "maLanKhamLoc", "LK2");
     assert(Tim<QTableWidget>(&W, "hangCho")->rowCount() == 0);
-    Nhap(&W, "maLanKhamLoc", "LK001");
-    assert(Tim<QTableWidget>(&W, "hangCho")->rowCount() == 1);
+    auto* BangLuot = Tim<QTableWidget>(&W, "hangCho");
+    Nhap(&W, "maLanKhamLoc", "  lk  ");
+    assert(BangLuot->rowCount() == 1);
+    Nhap(&W, "timHang", "");
+    assert(BangLuot->rowCount() == 2);
+    Nhap(&W, "maLanKhamLoc", "001");
+    assert(BangLuot->rowCount() == 1 && BangLuot->item(0, 1)->data(Qt::UserRole).toString() == "LK001");
 
     Nhap(&W, "ngayLoc", "01/01/2000"); Bam(&W, "nav2");
     assert(Tim<QLineEdit>(&W, "timHang")->text().isEmpty());

@@ -11,9 +11,9 @@ VisitSearchService::VisitSearchService(const PatientRegistry& Registry) : Regist
 
 Vector<KetQuaTraCuuLanKham> VisitSearchService::TimTheoBenhNhan(
     const std::string& TenCanTim, const Date* NgayTiepNhan,
-    const std::string& MaLanKham) const {
+    const std::string& MaLanKhamCanTim) const {
 
-    return Registry.TraCuuLanKham(TenCanTim, NgayTiepNhan, MaLanKham);
+    return Registry.TraCuuLanKham(TenCanTim, NgayTiepNhan, MaLanKhamCanTim);
 }
 
 Vector<KetQuaTraCuuLanKham> VisitSearchService::TimTheoBacSi(const std::string& MaBacSi) const {

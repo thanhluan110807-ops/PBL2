@@ -138,24 +138,22 @@ Date Ngay{2, 11, 2026};
 auto TheoTen = SoBo.TraCuuLanKham("An");
 auto TheoNgay = SoBo.TraCuuLanKham("", &Ngay);
 auto KetHop = SoBo.TraCuuLanKham("An", &Ngay);
-auto DuBaDieuKien = SoBo.TraCuuLanKham("An", &Ngay, "LK025");
+auto DuBaDieuKien = SoBo.TraCuuLanKham("An", &Ngay, "025");
 auto TatCa = SoBo.TraCuuLanKham();
 ```
 
 Các điều kiện kết hợp bằng AND: dòng phải thỏa mọi điều kiện được nhập.
-Tên tìm một phần, không phân biệt hoa/thường như `TimBenhNhanTheoTen`;
-mã lần khám khớp chính xác. Chuỗi rỗng bỏ lọc; ngày `nullptr` bỏ lọc ngày.
+Tên và mã lần khám có thể tìm một phần, không phân biệt hoa/thường.
+Chuỗi rỗng bỏ lọc; ngày `nullptr` bỏ lọc ngày.
 Ngày là **ngày tiếp nhận** theo giờ Việt Nam UTC+7, không phải ngày kết thúc khám;
 ngày không hợp lệ báo `DoiSoKhongHopLe`, không khớp trả danh sách rỗng.
 Kết quả gồm cả Visit đang mở, đã kết thúc hoặc đã hủy, xếp theo thời điểm tiếp
 nhận giảm dần; cùng thời điểm thì mã lần khám tăng dần để có thứ tự ổn định.
 Không tự chọn hay gộp người trùng tên.
 
-Đây là API phần lõi, chưa có màn hình Qt cho tính năng này. GUI có thể lấy tên
-làm ô tìm chính, dùng ngày/mã lần khám làm bộ lọc bổ sung mà không yêu cầu nhập
-mã bệnh nhân. API tìm mã Patient vẫn phục vụ liên kết và xử lý bên trong.
-Chưa thêm chỉ mục phụ: không nhập mã thì duyệt Visit, lấy Patient theo mã;
-nhập mã thì tra trực tiếp Visit trước khi kiểm tra các điều kiện còn lại.
+Trang **Lượt khám** dùng ngày và mã lần khám làm bộ lọc bổ sung.
+Tra cứu duyệt danh sách Visit, lọc mã và ngày, rồi lấy Patient theo mã để
+kiểm tra tên. `TimLanKham` dùng mã đầy đủ khi cần lấy một Visit cụ thể.
 Sắp xếp chèn tự viết có chi phí O(k²) với k dòng kết quả, phù hợp bản thử nhỏ;
 cần đánh giá và thay thuật toán khi có nhiều kết quả. Con trỏ kết quả hết hạn
 khi Registry bị hủy; hủy Vector không hủy Patient/Visit.
@@ -241,7 +239,7 @@ không sửa code, API hoặc xác nhận code thử thành bản đã chốt.
 - Tuân thủ C++17, DSA tự viết và quy ước dự án, gồm include trực tiếp và không
   dùng `<cstddef>`.
 - Kiểm tra tên bệnh nhân/bác sĩ trùng, Patient chưa có Visit, lọc kết hợp và
-  điều kiện trống, so khớp mã chính xác, thứ tự kết quả và không lặp Visit.
+  điều kiện trống, tìm một phần mã lần khám, thứ tự kết quả và không lặp Visit.
   Kiểm tra chuyển ngày UTC+7, phân biệt ngày tiếp nhận với ngày trực tiếp khám,
   phân biệt bác sĩ được phân công với bác sĩ đã trực tiếp khám hoặc khám thay,
   và bảo toàn ghi chú vai trò lịch sử khi đổi phân công.

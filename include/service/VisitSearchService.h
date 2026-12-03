@@ -24,7 +24,7 @@ public:
 
     Vector<KetQuaTraCuuLanKham> TimTheoBenhNhan(
         const std::string& TenCanTim = "", const Date* NgayTiepNhan = nullptr,
-        const std::string& MaLanKham = "") const;
+        const std::string& MaLanKhamCanTim = "") const;
 
     Vector<KetQuaTraCuuLanKham> TimTheoBacSi(const std::string& MaBacSi) const;
 

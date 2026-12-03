@@ -51,8 +51,11 @@ static void KiemTraCanhBaoMetMoi(const QString& Tep) {
     DuLieu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC001", "B1", "CA-001", AssignmentRole::TruongCa));
     AdminFileManager::Luu(Tep.toStdString(), DuLieu);
     AdminPanel W(nullptr, Tep);
-    auto* TuanNhanSu = W.findChild<QDateEdit*>("staffWeek");
     auto* TuanLich = W.findChild<QDateEdit*>("adminWeek");
+    auto* TuanTruoc = W.findChild<QPushButton*>("shiftWeekPrevious");
+    auto* TuanSau = W.findChild<QPushButton*>("shiftWeekNext");
+    auto* TuanNay = W.findChild<QPushButton*>("shiftWeekToday");
+    assert(!TuanLich->parentWidget()->isHidden());
     TuanLich->setDate(QDate(2026, 11, 9));
     auto* Bang = W.findChild<QTableWidget*>("staffTable");
     assert(Bang->rowCount() == 3);
@@ -64,16 +67,16 @@ static void KiemTraCanhBaoMetMoi(const QString& Tep) {
     assert(Bang->item(0, 2)->foreground().color() == QColor("#166534"));
     assert(Bang->item(1, 2)->foreground().color() == QColor("#8A500A"));
     assert(Bang->item(2, 2)->foreground().color() == QColor("#B42318"));
-    TuanNhanSu->setDate(QDate(2026, 11, 12));
+    TuanLich->setDate(QDate(2026, 11, 12));
     assert(TuanLich->date() == QDate(2026, 11, 9));
-    assert(TuanNhanSu->calendarWidget()->dateTextFormat(QDate(2026, 11, 16))
+    assert(TuanLich->calendarWidget()->dateTextFormat(QDate(2026, 11, 16))
                .hasProperty(QTextFormat::BackgroundBrush));
     auto* CuoiTuan = W.findChild<QLabel*>("staffFatigueForecast");
     Bang->setCurrentCell(0, 0);
     assert(Bang->item(0, 1)->text() == "0 giờ");
     assert(CuoiTuan->text() == "Dự báo cuối tuần: 29.5 điểm");
-    TuanLich->setDate(QDate(2026, 11, 16));
-    assert(TuanNhanSu->date() == TuanLich->date());
+    TuanSau->click();
+    assert(TuanLich->date() == QDate(2026, 11, 16));
     assert(Bang->item(0, 1)->text() == "8 giờ");
     assert(Bang->item(0, 2)->text() == "37.5 · Cần lưu ý");
     assert(CuoiTuan->text() == "Dự báo cuối tuần: 0 điểm");
@@ -82,6 +85,15 @@ static void KiemTraCanhBaoMetMoi(const QString& Tep) {
     W.findChild<QTabBar*>("staffGroups")->setCurrentIndex(1);
     Bang->selectRow(0);
     assert(W.findChild<QLabel*>("adminStaffDetail")->text() == "Lan");
+    auto* CacTab = W.findChild<QTabWidget*>("adminTabs");
+    CacTab->setCurrentIndex(1);
+    assert(TuanLich->date() == QDate(2026, 11, 16));
+    CacTab->setCurrentIndex(0);
+    TuanTruoc->click();
+    assert(TuanLich->date() == QDate(2026, 11, 9));
+    TuanNay->click();
+    const auto HomNay = QDateTime::currentDateTimeUtc().addSecs(7 * 3600).date();
+    assert(TuanLich->date() == HomNay.addDays(1 - HomNay.dayOfWeek()));
 }
 
 static void KiemTraMauCa(const QString& Tep) {
@@ -392,6 +404,8 @@ int main(int argc, char** argv) {
     const auto* ThanhTuan = TuanSau->parentWidget();
     assert(TuanTruoc->geometry().bottom() < TuanSau->geometry().top());
     assert(ThanhTuan->rect().contains(TuanSau->geometry()));
+    CacTab->setCurrentIndex(0); App.processEvents();
+    assert(ThanhTuan->isVisible() && ThanhTuan->rect().contains(TuanSau->geometry()));
     if (!qEnvironmentVariable("PBL2_ADMIN_CAPTURE_NARROW").isEmpty()) {
         CacTab->setCurrentIndex(2); App.processEvents();
         assert(W.grab().save(qEnvironmentVariable("PBL2_ADMIN_CAPTURE_NARROW")));

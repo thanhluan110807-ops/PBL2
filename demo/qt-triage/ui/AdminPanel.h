@@ -56,6 +56,7 @@ class AdminPanel : public QDialog {
     QStackedWidget *CacTrang = nullptr;
     QTabWidget *CacTab = nullptr;
     QBoxLayout *BoLocNhanSu = nullptr;
+    QBoxLayout *HangTieuDe = nullptr;
     QGridLayout *BoCucNhanSu = nullptr;
     bool NhanSuXepDoc = false, BangNhanSuGon = false;
     QGridLayout *BoCucTuan = nullptr;
@@ -75,7 +76,7 @@ class AdminPanel : public QDialog {
     QLabel *SoNhanSu, *SoCa, *SoPhanCong, *BuocTiep;
     QLabel *ChiTietNhanSu, *ChiTietCa, *ChiTietPhanCong;
     QLabel *TomTatCa, *CaChuaXep, *LichTuanTrong, *ChuThichCaDem;
-    QDateEdit *Tuan, *TuanNhanSu;
+    QDateEdit* Tuan;
     QDate TuanDangXem;
     QTableWidget *BangNhanSu = nullptr, *BangCa, *BangLich;
     QTabBar *NhomNhanSu;

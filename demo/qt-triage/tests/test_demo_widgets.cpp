@@ -117,6 +117,7 @@ int main(int SoThamSo, char** ThamSo) {
         for (int J=0; J<3; ++J)
             assert(Tim<QTableWidget>(QuanTri,BangQuanTri[J])->isVisible()==(I==J));
         auto* CuonTrang=qobject_cast<QScrollArea*>(CacMucQuanTri->currentWidget());
+        assert(Tim<QPushButton>(QuanTri,"shiftWeekPrevious")->isVisible());
         assert(CuonTrang && CuonTrang->verticalScrollBar()->maximum()==0);
     }
 

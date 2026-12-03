@@ -346,6 +346,7 @@ QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QCheckBo
     auto* Cot = new QVBoxLayout(this);
     Cot->setSpacing(12); Cot->setContentsMargins(20,18,20,16);
     auto* TieuDeTrang = new QBoxLayout(QBoxLayout::LeftToRight);
+    HangTieuDe = TieuDeTrang;
     Cot->addLayout(TieuDeTrang);
     TieuDe = new QLabel("Nhân sự và lịch trực"); TieuDe->setObjectName("adminTitle"); TieuDe->setProperty("role","title");
     TieuDeTrang->addWidget(TieuDe);
@@ -424,9 +425,7 @@ QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QCheckBo
         Cot->addWidget(CacTab,1);
     }
     TaoNhanSu(); TaoCa(); TaoLich();
-    ChonTuan->hide();
     if (CacTab) connect(CacTab, &QTabWidget::currentChanged, this, [this](int Trang) {
-        ChonTuan->setVisible(Trang != 0);
         NutThemNhanSu->setVisible(Trang == 0);
         NutDeXuatLich->setVisible(Trang == 2);
     });
@@ -461,9 +460,9 @@ void AdminPanel::ThemTrang(QWidget* NoiDung, const QString& Ten) {
 void AdminPanel::ChonTrang(int ChiSo, const QString& Ten) {
     CacTrang->setCurrentIndex(ChiSo);
     TieuDe->setText(Ten);
-    ChonTuan->setVisible(ChiSo != 0);
     NutThemNhanSu->setVisible(ChiSo == 0);
     NutDeXuatLich->setVisible(ChiSo == 2);
+    DatBoCucTuan();
 }
 
 void AdminPanel::DatMaQuanLy(const std::string& Ma) {
@@ -480,10 +479,6 @@ QTabBar#staffGroups::tab, QTabBar#staffGroups::tab:last {
     border-radius:7px; margin-right:4px; background:#FDFCFE;
 }
 QTabBar#staffGroups::tab:selected { background:#EEE9FA; color:#593AB8; border:1px solid #E3D9F8; font-weight:600; }
-QDateEdit#staffWeek {
-    background:white; border:1px solid #DCD7E6; border-radius:7px; padding:5px 8px;
-}
-QDateEdit#staffWeek:focus { border:2px solid #7050F2; }
 QPushButton#staffHistory { background:#EEE9FA; border-color:#E3D9F8; color:#593AB8; font-weight:600; }
 QPushButton#staffHistory:hover { background:#E6DDF7; }
 QPushButton#staffMoreActions::menu-indicator { subcontrol-position:right center; right:13px; }
@@ -520,22 +515,6 @@ QTableWidget#staffTable::item { padding:5px 8px; }
     auto* DanhSach = new QVBoxLayout(KhungDanhSach);
     DanhSach->setContentsMargins(12,10,12,10);
     BoCucNhanSu->addWidget(KhungDanhSach, 0, 0);
-    auto* HangTuan = new QHBoxLayout;
-    HangTuan->addWidget(DemoUi::Nhan("Tuần dự báo", "muted"));
-    HangTuan->addStretch();
-    TuanNhanSu = new ChonNgayTrongTuan;
-    TuanNhanSu->setObjectName("staffWeek");
-    TuanNhanSu->setAccessibleName("Tuần dự báo mệt mỏi");
-    TuanNhanSu->setToolTip("Chọn tuần để xem dự báo mệt mỏi. Màu xanh đánh dấu ngày có phân công.");
-    TuanNhanSu->setMinimumWidth(150);
-    TuanNhanSu->setDate(Tuan->date());
-    HangTuan->addWidget(TuanNhanSu);
-    DanhSach->addLayout(HangTuan);
-    connect(TuanNhanSu, &QDateEdit::dateChanged, this, [this](QDate Ngay) {
-        Tuan->setDate(ThuHai(Ngay));
-        const QSignalBlocker Chan(TuanNhanSu);
-        TuanNhanSu->setDate(Tuan->date());
-    });
     NhanSuTrong = DemoUi::Nhan({}, "muted");
     NhanSuTrong->setWordWrap(true);
     DanhSach->addWidget(NhanSuTrong);
@@ -1139,6 +1118,16 @@ void AdminPanel::CuonDenChiTietPhanCong() {
 
 void AdminPanel::DatBoCucTuan() {
     if (!BoCucTuan || !NutTuanNay) return;
+    auto* Cot = static_cast<QVBoxLayout*>(layout());
+    const bool CungHangTieuDe = CacTrang && CacTrang->currentIndex() == 0 && width() >= 850;
+    // Dùng chung thanh tuần. Trên trang Nhân sự rộng, đặt cạnh tiêu đề để dành chỗ cho hồ sơ.
+    if (CungHangTieuDe && HangTieuDe->indexOf(ChonTuan) < 0) {
+        Cot->removeWidget(ChonTuan);
+        HangTieuDe->insertWidget(1, ChonTuan);
+    } else if (!CungHangTieuDe && HangTieuDe->indexOf(ChonTuan) >= 0) {
+        HangTieuDe->removeWidget(ChonTuan);
+        Cot->insertWidget(2, ChonTuan);
+    }
     const int SoCot = width() < 580 ? 2 : 4;
     if (SoCotTuan == SoCot) return;
     SoCotTuan = SoCot;
@@ -1351,9 +1340,6 @@ const NhanVienYTe* AdminPanel::NhanVienDangChon() const {
 }
 
 void AdminPanel::LamMoiNhanSu() {
-    const QSignalBlocker ChanTuan(TuanNhanSu);
-    TuanNhanSu->setDate(Tuan->date());
-    DanhDauNgayCoPhanCong(*TuanNhanSu->calendarWidget(), DuLieu.Lich);
     const QSignalBlocker ChanBang(BangNhanSu);
     const auto Loai = NhomNhanSu->currentIndex() == 0 ? StaffType::BacSi : StaffType::DieuDuong;
     const auto TuKhoa = DemoUi::ChuanHoa(TimNhanSu->text().trimmed());

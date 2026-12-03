@@ -197,6 +197,10 @@ QString TrangThaiCa(const Schedule& Lich, const Shift& Ca) {
     return DangTruc ? "Đang trực" : "Đã xác nhận";
 }
 
+bool CanXepNguoi(const QString& TrangThai) {
+    return TrangThai == "Chưa xếp người" || TrangThai == "Thiếu người";
+}
+
 std::unique_ptr<ScheduleRegistry> TaoRegistry(const Schedule& Lich, const StaffRegistry& NhanSu) {
     auto R=std::make_unique<ScheduleRegistry>();
     for (int I=0; I<Lich.CacCa.KichThuoc(); ++I) R->ThemCaTruc(Lich.CacCa[I]);
@@ -772,7 +776,7 @@ void AdminPanel::CapNhatLichCa() {
             const bool QuaDem = Cuoi.date() != Dau.date();
             CoCaQuaDem |= QuaDem;
             const auto TrangThai = TrangThaiCa(LichTuan, Ca);
-            const bool ThieuNguoi = TrangThai == "Chưa xếp người" || TrangThai == "Thiếu người";
+            const bool ThieuNguoi = CanXepNguoi(TrangThai);
             if (ThieuNguoi) ++SoCaThieuNguoi;
             auto* O = new QTableWidgetItem(QString("%1\n%2–%3%4\n%5 BS · %6 ĐD\n%7")
                 .arg(NhomCa(Ca), Dau.toString("HH:mm"), Cuoi.toString("HH:mm"), QuaDem ? " +1" : "")
@@ -801,11 +805,10 @@ void AdminPanel::CapNhatLichCa() {
 void AdminPanel::HienChiTietCa() {
     const auto* Ca = CaDangChon();
     NutXoaCa->setVisible(Ca && !CoLichSu(LichTuan));
-    bool DaXep = false;
-    if (Ca)
-        for (int I = 0; I < LichTuan.PhanCong.KichThuoc(); ++I)
-            DaXep |= LichTuan.PhanCong[I].MaCa == Ca->LayMaCaTruc();
-    NutXemPhanCong->setEnabled(DaXep);
+    const bool ThieuNguoi = Ca && CanXepNguoi(TrangThaiCa(LichTuan,*Ca));
+    NutXemPhanCong->setText(ThieuNguoi ? "Mở đề xuất lịch" : "Xem phân công");
+    NutXemPhanCong->setToolTip(ThieuNguoi ? "Mở Đề xuất lịch trực để bổ sung người cho tuần đang xem." : QString());
+    NutXemPhanCong->setEnabled(Ca != nullptr);
     if (!Ca) {
         ChiTietCa->setText("Chọn ca để xem thời gian và nhu cầu nhân sự.");
         return;
@@ -820,11 +823,21 @@ void AdminPanel::XemPhanCong() {
     const auto* Ca = CaDangChon();
     if (!Ca) return;
     const auto Ma = Ca->LayMaCaTruc();
+    const bool ThieuNguoi = CanXepNguoi(TrangThaiCa(LichTuan,*Ca));
     if (MoTrangLich) MoTrangLich();
     else if (CacTab) CacTab->setCurrentIndex(2);
     else ChonTrang(2, "Lịch và thay ca");
+    if (ThieuNguoi) {
+        // Bỏ dòng ca cũ và đưa nút đề xuất của tuần hiện tại vào tầm nhìn.
+        BangLich->setCurrentItem(nullptr);
+        auto* TrangLich = CacTrang ? CacTrang->currentWidget() : CacTab->currentWidget();
+        if (auto* Cuon = qobject_cast<QScrollArea*>(TrangLich)) Cuon->ensureWidgetVisible(NutDeXuatLich);
+        NutDeXuatLich->setFocus();
+        return;
+    }
     for (int I = 0; I < LichTuan.PhanCong.KichThuoc(); ++I) {
-        if (LichTuan.PhanCong[I].MaCa != Ma) continue;
+        const auto& PhanCong = LichTuan.PhanCong[I];
+        if (PhanCong.MaCa != Ma || !PhanCong.DangHieuLuc()) continue;
         BangLich->selectRow(I);
         BangLich->scrollToItem(BangLich->item(I, 0));
         break;
@@ -850,8 +863,9 @@ void AdminPanel::XoaCa() {
 void AdminPanel::TaoLich() {
     auto* W = new QWidget; auto* Cot = new QVBoxLayout(W);
     if (TrongTrangChinh) Cot->setContentsMargins(0,0,0,0);
-    auto* Giai = Nut(Cot,"Đề xuất lịch trực","scheduleGenerate"); Giai->setProperty("primary",true);
-    connect(Giai,&QPushButton::clicked,this,[this] { LapLich(); });
+    NutDeXuatLich = Nut(Cot,"Đề xuất lịch trực","scheduleGenerate");
+    NutDeXuatLich->setProperty("primary",true);
+    connect(NutDeXuatLich,&QPushButton::clicked,this,[this] { LapLich(); });
     BangLich = Bang(Cot,{"Ca","Thời gian ca","Nhân viên","Họ tên","Vai trò","Trạng thái","Mã phân công","Người xác nhận"},"scheduleTable");
     ChiTietPhanCong = new QLabel("Chọn phân công để xem ca, vai trò và trạng thái.");
     ChiTietPhanCong->setObjectName("adminAssignmentDetail"); ChiTietPhanCong->setProperty("adminDetail",true);

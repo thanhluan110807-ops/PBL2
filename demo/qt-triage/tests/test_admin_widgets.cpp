@@ -54,6 +54,11 @@ static void KiemTraPhanCongGiapTuan(const QString& Tep) {
         Nut->click();
     };
     Bam("shiftWeekNext");
+    W.findChild<QTabWidget*>()->setCurrentIndex(1);
+    W.findChild<QTableWidget*>("shiftTable")->setCurrentCell(0,0);
+    Bam("shiftViewAssignments");
+    assert(W.findChild<QTabWidget*>()->currentIndex()==2);
+    assert(W.findChild<QDateEdit*>("adminWeek")->date()==ThuHaiSau);
     Bam("scheduleGenerate");
     assert(CoDanhDau(ThuHaiSau) && CoDanhDau(ChuNhat));
     auto* BangLich = W.findChild<QTableWidget*>("scheduleTable");

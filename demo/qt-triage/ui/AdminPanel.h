@@ -41,6 +41,7 @@ class AdminPanel : public QDialog {
     QWidget *ChonTuan;
     QWidget *KhungNhapNhanSu, *KhungNhapCa;
     QPushButton *NutNapMau, *NutTuanTruoc, *NutTuanSau, *NutThemCa, *NutXoaCa, *NutXemPhanCong;
+    QPushButton* NutDeXuatLich;
     QStackedWidget *CacTrang = nullptr;
     QTabWidget *CacTab = nullptr;
     QBoxLayout *BoCucNhanSu = nullptr, *BoCucTuan = nullptr;

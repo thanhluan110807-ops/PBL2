@@ -152,6 +152,7 @@ public:
     std::string LayKetQuaCanLamSang() const;
     std::time_t LayThoiDiemTiepNhan() const { return ThoiDiemTiepNhan; }
     VisitStatus LayTrangThai() const { return TrangThaiLanKham; }
+    // Kiểm tra cờ xem lại mới nhất và quyền của bác sĩ theo trạng thái lượt khám.
     bool ChoPhepBacSiDanhGiaLai(const std::string& MaBacSi) const;
     int SoDanhGia() const { return LichSuDanhGia.KichThuoc(); }
     const TriageAssessment& LayDanhGiaTai(int ChiSo) const { return LichSuDanhGia.Lay(ChiSo); }

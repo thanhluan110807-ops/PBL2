@@ -428,9 +428,9 @@ void Visit::DanhGia(const Patient& BenhNhan, const VitalSigns& SinhHieu,
     GhiDanhGia(TriageAssessment::DuKien(BenhNhan, SinhHieu, ThoiDiemDanhGia, MaDieuDuong));
 }
 bool Visit::ChoPhepBacSiDanhGiaLai(const std::string& MaBacSi) const {
-    if (MaBacSi.empty()) return false;
+    if (MaBacSi.empty() || SoDanhGia() == 0 || !LayDanhGiaGanNhat().CanDanhGiaLai()) return false;
     if (TrangThaiLanKham == VisitStatus::ChoKhamLanDau || TrangThaiLanKham == VisitStatus::ChoKhamQuayLai)
-        return SoDanhGia() > 0 && LayDanhGiaGanNhat().CanDanhGiaLai();
+        return true;
     const int Cuoi = SoLanBacSiThamGiaKham() - 1;
     return TrangThaiLanKham == VisitStatus::DangKham && Cuoi >= 0 && LayBacSiThamGiaKhamTai(Cuoi) == MaBacSi;
 }

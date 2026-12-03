@@ -132,7 +132,7 @@ hai hàng, cận lâm sàng, bổ sung danh tính và các tình huống bị t�
 
 Có thể bỏ trống tuổi, chọn một nhóm, hoặc ghi hai nhóm liền kề khi chưa rõ. Ngày sinh luôn được ưu tiên. Nếu gợi ý khác nhau, lượt đã xác nhận vẫn vào hàng, có cờ đánh giá lại. Khi hai gợi ý xung đột có mức 1, hoặc mức xác nhận thấp khẩn cấp hơn gợi ý mức 1, cờ yêu cầu đánh giá lại ngay. Đây là quy tắc hiển thị của mô phỏng.
 
-Đầu trang **Hàng chờ** có danh sách lượt cần chú ý trên toàn hàng, kể cả khi đang lọc. Chọn một lượt để mở chi tiết. Điều dưỡng dùng **Lượt khám** để ghi đánh giá mới khi còn chờ. Bác sĩ mở **Chi tiết → Xác nhận mức phân loại**, xem sinh hiệu đã ghi và các gợi ý lúc đo, chọn mức rồi bấm **Xác nhận mức**. Ghi chú tùy chọn. Quyết định của bác sĩ giải quyết cờ do hai nhóm tuổi khác mức. Mức 1 vẫn hiện cảnh báo xử trí ngay. Lượt chờ giữ luồng và thứ tự khi cùng mức. Bác sĩ phụ trách dùng cùng thao tác khi đang khám. Lịch sử hiển thị riêng thời điểm đo và thời điểm xác nhận.
+Đầu trang **Hàng chờ** có danh sách lượt cần chú ý trên toàn hàng, kể cả khi đang lọc. Chọn một lượt để mở chi tiết. Điều dưỡng dùng **Lượt khám** để ghi đánh giá mới khi còn chờ. Nút **Xác nhận mức phân loại** chỉ hiện khi lượt có cờ cần đánh giá lại. Với lượt đang khám, bác sĩ phụ trách thực hiện thao tác này. Bác sĩ xem sinh hiệu đã ghi và các gợi ý lúc đo, chọn mức rồi bấm **Xác nhận mức**. Ghi chú tùy chọn. Quyết định của bác sĩ giải quyết cờ do hai nhóm tuổi khác mức. Mức 1 vẫn hiện cảnh báo xử trí ngay. Lượt chờ giữ luồng và thứ tự khi cùng mức. Lịch sử hiển thị riêng thời điểm đo và thời điểm xác nhận.
 
 Nhóm 1–5 tuổi lấy mức khẩn cấp cao nhất theo các tuổi trong nhóm, tương đương
 ngưỡng HA tâm thu 80 mmHg với công thức hiện tại. Các nhóm còn lại dùng bộ

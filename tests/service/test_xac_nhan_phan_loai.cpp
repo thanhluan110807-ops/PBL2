@@ -86,6 +86,9 @@ void KiemTraBacSiDanhGiaKhiCho() {
     PhaiTuChoi([&] { delete Visit::TuBanChup(Sai); });
     PhaiTuChoi([&] { Moi.TimLanKham("V1")->BatDauKham(DoctorParticipation("BS1",Luc - 1)); });
     assert(Tai.GoiTiep("BS1").LayMaLanKham() == "V1");
+    const int SoDanhGia = Sau.SoDanhGia();
+    PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",std::time(nullptr),"BS1",2); });
+    assert(Sau.SoDanhGia() == SoDanhGia && Sau.LayTrangThai() == VisitStatus::DangKham);
     PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",Luc,"BS2",2,"Khong phu trach"); });
     Tai.ChuyenCanLamSang("V1","Xet nghiem","BS1");
     PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",Luc,"BS2",2,"Dang cho xet nghiem"); });
@@ -193,9 +196,9 @@ int main() {
     PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",105,"BS1",2,"Truoc luc goi"); });
     const auto LucQuyetDinh = std::time(nullptr);
     Moi->CapNhatHoSo("BN1","","",Gender::ChuaXacDinh,nullptr,NhomTuoi::Tu1Den5);
-    Tai.BacSiXacNhanMuc("V1",LucQuyetDinh,"BS1",2);
+    Tai.BacSiXacNhanMuc("V1",LucQuyetDinh,"BS1",2,"",true);
     const auto& Sau = Moi->TimLanKham("V1")->LayDanhGiaGanNhat();
-    assert(!Sau.CanDanhGiaLai() && !Sau.CanDanhGiaLaiNgay() && Sau.LayMuc() == 2);
+    assert(Sau.CanDanhGiaLai() && Sau.CoYeuCauDanhGiaLai() && !Sau.CanDanhGiaLaiNgay() && Sau.LayMuc() == 2);
     assert(Sau.LayMucNhomChinh() == 2 && Sau.LayMucNhomThuHai() == 1 && !Sau.LayLyDo().empty());
     assert(Sau.LayChiSoLanDo() == 1 && Sau.LayThoiDiemDo() == 103 && Sau.LayThoiDiemDanhGia() == LucQuyetDinh);
     assert(Sau.LaySinhHieu().LayHuyetApTamThu() == 85 && Sau.LayNhomTuoi() == NhomTuoi::Tu13Den64);
@@ -210,8 +213,9 @@ int main() {
     PhaiTuChoi([&] { delete Visit::TuBanChup(DoiSinhHieu); });
     Sai.DanhGia[2] = TriageAssessment(OnDinh, 30, false, std::time(nullptr), "DD");
     PhaiTuChoi([&] { delete Visit::TuBanChup(Sai); });
-    Tai.BacSiXacNhanMuc("V1",LucQuyetDinh,"BS1",3,"Xem tiep",true);
-    assert(Moi->TimLanKham("V1")->LayDanhGiaGanNhat().CanDanhGiaLai());
+    Tai.BacSiXacNhanMuc("V1",LucQuyetDinh,"BS1",3);
+    assert(!Moi->TimLanKham("V1")->LayDanhGiaGanNhat().CanDanhGiaLai());
+    PhaiTuChoi([&] { Tai.BacSiXacNhanMuc("V1",LucQuyetDinh,"BS1",2); });
     L.LuuLanKham(*Moi,Tai,"xac-nhan.csv");
     PatientRegistry TaiLanHai;
     TaiLanHai.ThemBenhNhan("BN1"); TaiLanHai.ThemBenhNhan("BN2");

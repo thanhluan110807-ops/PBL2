@@ -201,16 +201,13 @@ int main(int So,char** Args) {
     assert(R.TimLanKham("LK001")->LayTrangThai() == VisitStatus::DangKham);
     A.processEvents();
     QTimer::singleShot(0,[] {
-        auto* Nut = Hop()->findChild<QPushButton*>("bacSiDanhGiaLai"); assert(Nut);
-        QTimer::singleShot(0,[] {
-            assert(!Hop()->findChild<QLineEdit*>("Mach"));
-            Hop()->findChild<QComboBox*>("MucXacNhan")->setCurrentIndex(2);
-            QTimer::singleShot(0, [] { Hop()->findChild<QPushButton*>("dongHop")->click(); });
-            Hop()->findChild<QPushButton*>("luu")->click();
-        });
-        Nut->click();
+        auto* H = Hop();
+        assert(!H->findChild<QPushButton*>("bacSiDanhGiaLai"));
+        assert(H->findChild<QPushButton*>("chuyenCls") && H->findChild<QPushButton*>("ketThuc"));
+        H->findChild<QPushButton*>("dongHop")->click();
     });
     Bam("moChiTietKham");
+    assert(R.TimLanKham("LK001")->SoDanhGia() == 2);
     assert(R.TimLanKham("LK001")->LayDanhGiaGanNhat().LaBacSiDanhGia());
     assert(!R.TimLanKham("LK001")->LayDanhGiaGanNhat().CanDanhGiaLai());
     Moi=SessionFileManager().DocBoFile(TepPatient,TepVisit,Hang);

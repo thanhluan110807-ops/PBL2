@@ -37,7 +37,7 @@ Với nhóm tuổi dự kiến, model lưu nhóm đã dùng vào mỗi đánh gi
 
 ## Giới hạn hiện tại
 
-- `BacSiXacNhanMuc` dùng lần đo gần nhất để lưu quyết định của bác sĩ ở lượt đang chờ có cờ xem lại hoặc ở lượt đang khám do bác sĩ đó phụ trách. Với lượt chờ, service cập nhật mức trên hàng hiện tại, giữ thời điểm vào hàng, số thứ tự và danh sách bác sĩ tham gia khám. Lịch sử lưu cả gợi ý và mức xác nhận, lý do, vai trò, thời điểm và mã nhân viên. Thiếu ngày sinh không bắt buộc chờ bác sĩ.
+- `BacSiXacNhanMuc` dùng lần đo gần nhất để lưu quyết định của bác sĩ khi lượt đang chờ hoặc đang khám có cờ cần đánh giá lại. Ở lượt đang khám, chỉ bác sĩ phụ trách được xác nhận. Với lượt chờ, service cập nhật mức trên hàng hiện tại, giữ thời điểm vào hàng, số thứ tự và danh sách bác sĩ tham gia khám. Lịch sử lưu cả gợi ý và mức xác nhận, lý do, vai trò, thời điểm và mã nhân viên. Thiếu ngày sinh không bắt buộc chờ bác sĩ.
 - Hàng chờ phục hồi qua `KhoiPhucHangCho` với mức gần nhất và thứ tự đã lưu. Các ngưỡng trong mô hình phục vụ đồ án mô phỏng.
 - Không tính áp lực, xếp lịch hay ghi file. `LayDanhSachCho` tạo bản sao heap để
   dự tính thứ tự; danh sách dài sẽ cần thêm bộ nhớ và thời gian xử lý.

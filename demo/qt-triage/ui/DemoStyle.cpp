@@ -106,6 +106,8 @@ QLabel *Nhan(const QString &Chu, const char *VaiTro, QWidget *Cha) {
 }
 QPushButton *Nut(const QString &Chu, const char *Ma, bool Chinh) {
     auto *NutMoi = new QPushButton(Chu);
+    // Enter trong ô nhập không được tự bấm nút Đóng, Lưu hay Xác nhận.
+    NutMoi->setAutoDefault(false);
     NutMoi->setObjectName(Ma);
     NutMoi->setProperty("primary", Chinh);
     NutMoi->setCursor(Qt::PointingHandCursor);

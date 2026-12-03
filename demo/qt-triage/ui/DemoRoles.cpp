@@ -118,7 +118,6 @@ bool DemoWindow::ChonVaiTro() {
     Chan->addStretch();
     Chan->addWidget(Dong);
     Chan->addWidget(Vao);
-    Vao->setDefault(true);
     connect(Dong, &QPushButton::clicked, &Hop, &QDialog::reject);
     connect(Vao, &QPushButton::clicked, &Hop, [&] { if (Vao->isEnabled()) Hop.accept(); });
 

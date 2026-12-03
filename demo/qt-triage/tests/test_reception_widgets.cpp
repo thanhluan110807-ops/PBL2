@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QLabel>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
@@ -112,6 +113,17 @@ int main(int argc,char** argv) {
     QTimer::singleShot(0,[&] {
         auto* H=Hop(); Tim<QComboBox>(H,"cheDo")->setCurrentIndex(1); Chon(H,"A");
         Nhap(H,"MaLanKham","LK001"); Nhap(H,"TrieuChung","Khám lại");
+        auto* TrieuChung = Tim<QLineEdit>(H, "TrieuChung");
+        H->activateWindow();
+        QApplication::processEvents();
+        TrieuChung->setFocus();
+        assert(TrieuChung->hasFocus());
+        for (const auto Phim : {Qt::Key_Return, Qt::Key_Enter}) {
+            QKeyEvent Enter(QEvent::KeyPress, Phim, Qt::NoModifier);
+            QApplication::sendEvent(TrieuChung, &Enter);
+            assert(H->isVisible() && TrieuChung->text() == "Khám lại");
+            assert(!R.TimLanKham("LK001"));
+        }
         Nhap(H,"NgaySinh","31/02/2000"); Bam(H,"luu");
         assert(!Tim<QLabel>(H,"loiTong")->text().isEmpty() && !Cu->CoNgaySinh());
         Nhap(H,"NgaySinh",""); Nhap(H,"CanCuoc","999"); Nhap(H,"TienSu","Hen"); Bam(H,"luu");

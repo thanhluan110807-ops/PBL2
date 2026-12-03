@@ -75,8 +75,8 @@ Shift GanNgay(const Shift& C, const std::string& Tuan) {
     return Shift::TuThoiDiem(C.LayMaCaTruc(),Moc+C.LayPhutBatDau()*60,Moc+C.LayPhutKetThuc()*60,C.SoBacSi,C.SoDieuDuong,C.CanTruongCa);
 }
 QPushButton* Nut(QLayout* Cot, const QString& Ten, const char* Ma) {
-    auto* N = new QPushButton(Ten); N->setObjectName(Ma);
-    N->setCursor(Qt::PointingHandCursor); N->setMinimumHeight(40);
+    auto* N = DemoUi::Nut(Ten, Ma);
+    N->setMinimumHeight(40);
     Cot->addWidget(N); return N;
 }
 QTableWidget* Bang(QVBoxLayout* Cot, const QStringList& CotTen, const char* Ma) {

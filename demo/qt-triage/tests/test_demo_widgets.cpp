@@ -70,6 +70,13 @@ int main(int SoThamSo, char** ThamSo) {
         assert(!Vao->isEnabled());
         DanhSach->setEditText("ql01");
         assert(Vao->isEnabled());
+        H->activateWindow();
+        QApplication::processEvents();
+        auto* NhapMa = DanhSach->lineEdit();
+        NhapMa->setFocus();
+        QKeyEvent Enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QApplication::sendEvent(NhapMa, &Enter);
+        assert(H->isVisible() && Vao->isEnabled());
         Vao->click();
     });
     assert(W.ChonVaiTro());

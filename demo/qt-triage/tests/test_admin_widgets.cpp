@@ -9,6 +9,7 @@
 #include <QApplication>
 #include <QPushButton>
 #include <QTableWidget>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QComboBox>
 #include <QLabel>
@@ -38,6 +39,16 @@ int main(int argc, char** argv) {
     assert(W.findChild<QLabel*>("adminAssignmentCount")->text()=="0");
     assert(W.findChild<QLabel*>("adminNextStep")->text().contains("nhân sự"));
     auto Click = [&](const char* Id) { auto* N = W.findChild<QPushButton*>(Id); assert(N); N->click(); App.processEvents(); };
+    Click("staffOpenAdd");
+    auto* TenNhap = W.findChild<QLineEdit*>("staffName");
+    assert(TenNhap && TenNhap->isVisible());
+    TenNhap->setText("Đang nhập");
+    TenNhap->setFocus();
+    QKeyEvent Enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QApplication::sendEvent(TenNhap, &Enter);
+    assert(TenNhap->isVisible() && TenNhap->text() == "Đang nhập");
+    assert(W.LayDuLieu().NhanSu->KichThuoc() == 0);
+    Click("staffCancel");
     Click("adminSeed");
     assert(W.findChild<QLabel*>("adminStaffCount")->text()=="4");
     assert(W.findChild<QLabel*>("adminShiftCount")->text()=="2");

@@ -28,6 +28,7 @@
 #include <QPushButton>
 #include <QPixmap>
 #include <QEvent>
+#include <QKeyEvent>
 #include <QTimer>
 #include <QTemporaryDir>
 #include <QMetaObject>
@@ -262,6 +263,13 @@ int main(int So,char** Args) {
         auto* Chon = H->findChild<QComboBox*>("MucXacNhan");
         assert(Chon && Chon->currentIndex() == 2);
         auto* Luu = H->findChild<QPushButton*>("luu");
+        H->activateWindow();
+        QApplication::processEvents();
+        auto* Gcs = H->findChild<QLineEdit*>("GCS");
+        Gcs->setFocus();
+        QKeyEvent Enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+        QApplication::sendEvent(Gcs, &Enter);
+        assert(H->isVisible() && Gcs->text() == "10");
         Chon->setCurrentIndex(3);
         Luu->click();
         assert(H->isVisible() && H->findChild<QLabel*>("loiTong")->text().contains("khác mức gợi ý"));

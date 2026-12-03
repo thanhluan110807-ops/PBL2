@@ -11,6 +11,7 @@
 #include "repository/ScheduleRegistry.h"
 #include "repository/StaffFileManager.h"
 #include <QAction>
+#include <QApplication>
 #include <QInputDialog>
 #include <QTimeZone>
 #include "util/My_stdexcept.h"
@@ -51,6 +52,7 @@
 #include <QPainter>
 #include <QSet>
 #include <QSignalBlocker>
+#include <QStyle>
 #include <QStyledItemDelegate>
 #include <QStringList>
 #include <QTextCharFormat>
@@ -182,6 +184,40 @@ public:
     }
 };
 
+class VeNhanVien : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    void paint(QPainter* But, const QStyleOptionViewItem& Kieu, const QModelIndex& O) const override {
+        const auto Dong = O.data().toString().split('\n');
+        if (Dong.size() != 2) {
+            QStyledItemDelegate::paint(But, Kieu, O);
+            return;
+        }
+        auto Nen = Kieu;
+        initStyleOption(&Nen, O);
+        Nen.text.clear();
+        const auto* KieuVe = Nen.widget ? Nen.widget->style() : QApplication::style();
+        KieuVe->drawControl(QStyle::CE_ItemViewItem, &Nen, But, Nen.widget);
+        But->save();
+        But->setClipRect(Kieu.rect);
+        const bool DaChon = Kieu.state & QStyle::State_Selected;
+        const int Le = Kieu.rect.left() + 9;
+        auto Chu = Kieu.font;
+        Chu.setBold(DaChon);
+        But->setFont(Chu);
+        But->setPen(QColor("#28282B"));
+        But->drawText(QRect(Le, Kieu.rect.top() + 3, Kieu.rect.width() - 16, 19), Qt::AlignVCenter,
+                      But->fontMetrics().elidedText(Dong[0], Qt::ElideRight, Kieu.rect.width() - 16));
+        Chu.setPixelSize(11);
+        Chu.setBold(false);
+        But->setFont(Chu);
+        But->setPen(QColor("#655E75"));
+        But->drawText(QRect(Le, Kieu.rect.top() + 23, Kieu.rect.width() - 16, 15), Qt::AlignVCenter,
+                      But->fontMetrics().elidedText(Dong[1], Qt::ElideRight, Kieu.rect.width() - 16));
+        But->restore();
+    }
+};
+
 QString NhomCa(const Shift& Ca) {
     if (Ca.LaCaDem()) return "Ca đêm";
     return Ca.LayPhutBatDau() % 1440 < 720 ? "Ca sáng" : "Ca chiều";
@@ -204,7 +240,6 @@ QString TrangThaiCa(const Schedule& Lich, const Shift& Ca) {
     return "Đã xác nhận";
 }
 
-const QStringList TenCapBac = {"Điều dưỡng trẻ", "Điều dưỡng chính", "Bác sĩ nội trú", "Bác sĩ chính", "Trưởng khoa"};
 const QStringList TenTrangThaiPhanCong = {"Dự kiến", "Đã xác nhận", "Đã hủy"};
 
 QString KhoangGioCa(const Shift& Ca) {
@@ -334,8 +369,8 @@ QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QCheckBo
     SoCa=ThemSo("adminShiftCount","Ca trực");
     SoPhanCong=ThemSo("adminAssignmentCount","Chờ xác nhận");
     BuocTiep = new QLabel; BuocTiep->setObjectName("adminNextStep"); BuocTiep->setWordWrap(true); CotTongQuan->addWidget(BuocTiep);
-    NutNapMau = Nut(TieuDeTrang,"Nạp mẫu nhân sự + ca","adminSeed");
-    connect(NutNapMau,&QPushButton::clicked,this,[this] { NapMau(); });
+    NutThemNhanSu = Nut(TieuDeTrang, "Thêm nhân viên", "staffOpenAdd");
+    NutThemNhanSu->setProperty("primary", true);
     NutDeXuatLich = Nut(TieuDeTrang, "Đề xuất lịch trực", "scheduleGenerate");
     NutDeXuatLich->setProperty("link", true);
     NutDeXuatLich->setToolTip("Đề xuất phân công cho cả tuần đang xem");
@@ -392,7 +427,7 @@ QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QCheckBo
     ChonTuan->hide();
     if (CacTab) connect(CacTab, &QTabWidget::currentChanged, this, [this](int Trang) {
         ChonTuan->setVisible(Trang != 0);
-        NutNapMau->setVisible(Trang == 0);
+        NutThemNhanSu->setVisible(Trang == 0);
         NutDeXuatLich->setVisible(Trang == 2);
     });
     ThongBao = new QLabel; ThongBao->setObjectName("adminMessage"); ThongBao->setWordWrap(true); Cot->addWidget(ThongBao);
@@ -427,7 +462,7 @@ void AdminPanel::ChonTrang(int ChiSo, const QString& Ten) {
     CacTrang->setCurrentIndex(ChiSo);
     TieuDe->setText(Ten);
     ChonTuan->setVisible(ChiSo != 0);
-    NutNapMau->setVisible(ChiSo == 0);
+    NutThemNhanSu->setVisible(ChiSo == 0);
     NutDeXuatLich->setVisible(ChiSo == 2);
 }
 
@@ -437,38 +472,103 @@ void AdminPanel::DatMaQuanLy(const std::string& Ma) {
 
 void AdminPanel::TaoNhanSu() {
     auto* W = new QWidget;
-    BoCucNhanSu = new QBoxLayout(QBoxLayout::TopToBottom,W);
-    KhungNhapNhanSu = new QWidget;
-    auto* BieuMau = new QVBoxLayout(KhungNhapNhanSu);
-    BieuMau->setContentsMargins(0,0,0,0);
-    auto* DanhSach = new QVBoxLayout;
-    BoCucNhanSu->addWidget(KhungNhapNhanSu,2);
-    BoCucNhanSu->addLayout(DanhSach,3);
+    W->setObjectName("staffPage");
+    W->setStyleSheet(QString::fromUtf8(R"(
+QWidget#staffPage { background:#F6F5FA; }
+QTabBar#staffGroups::tab, QTabBar#staffGroups::tab:last {
+    min-width:124px; padding:9px 8px; border:1px solid #E7E1EF;
+    border-radius:7px; margin-right:4px; background:#FDFCFE;
+}
+QTabBar#staffGroups::tab:selected { background:#EEE9FA; color:#593AB8; border:1px solid #E3D9F8; font-weight:600; }
+QDateEdit#staffWeek {
+    background:white; border:1px solid #DCD7E6; border-radius:7px; padding:5px 8px;
+}
+QDateEdit#staffWeek:focus { border:2px solid #7050F2; }
+QPushButton#staffHistory { background:#EEE9FA; border-color:#E3D9F8; color:#593AB8; font-weight:600; }
+QPushButton#staffHistory:hover { background:#E6DDF7; }
+QPushButton#staffMoreActions::menu-indicator { subcontrol-position:right center; right:13px; }
+QTableWidget#staffTable { background:white; border:0; }
+QTableWidget#staffTable::item { padding:5px 8px; }
+)"));
+    auto* Trang = new QVBoxLayout(W);
+    Trang->setContentsMargins(0,0,0,0);
+    Trang->setSpacing(8);
+    Trang->setSizeConstraint(QLayout::SetMinimumSize);
+    BoLocNhanSu = new QBoxLayout(QBoxLayout::LeftToRight);
+    Trang->addLayout(BoLocNhanSu);
     NhomNhanSu = new QTabBar;
     NhomNhanSu->setObjectName("staffGroups");
     NhomNhanSu->setAccessibleName("Nhóm nhân sự");
+    NhomNhanSu->setDrawBase(false);
     NhomNhanSu->setExpanding(false);
+    NhomNhanSu->setElideMode(Qt::ElideNone);
     NhomNhanSu->addTab("Bác sĩ");
     NhomNhanSu->addTab("Điều dưỡng");
-    DanhSach->addWidget(NhomNhanSu);
+    BoLocNhanSu->addWidget(NhomNhanSu);
     TimNhanSu = new QLineEdit;
     TimNhanSu->setObjectName("staffSearchEmployee");
-    TimNhanSu->setPlaceholderText("Tìm nhân viên theo tên (có dấu hoặc không dấu)");
+    TimNhanSu->setPlaceholderText("Tìm theo họ tên");
     TimNhanSu->setAccessibleName("Tìm nhân viên theo tên");
-    auto* HangTimNhanSu = new QHBoxLayout;
-    HangTimNhanSu->addWidget(TimNhanSu,1);
+    TimNhanSu->setClearButtonEnabled(true);
+    BoLocNhanSu->addWidget(TimNhanSu, 1);
+
+    BoCucNhanSu = new QGridLayout;
+    BoCucNhanSu->setSpacing(10);
+    Trang->addLayout(BoCucNhanSu, 1);
+    auto* KhungDanhSach = new QFrame;
+    KhungDanhSach->setObjectName("card");
+    auto* DanhSach = new QVBoxLayout(KhungDanhSach);
+    DanhSach->setContentsMargins(12,10,12,10);
+    BoCucNhanSu->addWidget(KhungDanhSach, 0, 0);
+    auto* HangTuan = new QHBoxLayout;
+    HangTuan->addWidget(DemoUi::Nhan("Tuần dự báo", "muted"));
+    HangTuan->addStretch();
     TuanNhanSu = new ChonNgayTrongTuan;
     TuanNhanSu->setObjectName("staffWeek");
     TuanNhanSu->setAccessibleName("Tuần dự báo mệt mỏi");
-    TuanNhanSu->setToolTip("Chọn tuần để xem điểm mệt mỏi dự báo theo lịch.");
+    TuanNhanSu->setToolTip("Chọn tuần để xem dự báo mệt mỏi. Màu xanh đánh dấu ngày có phân công.");
+    TuanNhanSu->setMinimumWidth(150);
     TuanNhanSu->setDate(Tuan->date());
-    HangTimNhanSu->addWidget(TuanNhanSu);
+    HangTuan->addWidget(TuanNhanSu);
+    DanhSach->addLayout(HangTuan);
     connect(TuanNhanSu, &QDateEdit::dateChanged, this, [this](QDate Ngay) {
         Tuan->setDate(ThuHai(Ngay));
         const QSignalBlocker Chan(TuanNhanSu);
         TuanNhanSu->setDate(Tuan->date());
     });
-    DanhSach->addLayout(HangTimNhanSu);
+    NhanSuTrong = DemoUi::Nhan({}, "muted");
+    NhanSuTrong->setWordWrap(true);
+    DanhSach->addWidget(NhanSuTrong);
+    NutNapMau = Nut(DanhSach, "Nạp mẫu nhân sự + ca", "adminSeed");
+    connect(NutNapMau, &QPushButton::clicked, this, [this] { NapMau(); });
+    BangNhanSu = Bang(DanhSach, {"Nhân viên", "Giờ đã xếp", "Mệt mỏi cao nhất", "Dự phòng"}, "staffTable");
+    BangNhanSu->setAccessibleName("Danh sách nhân sự theo vai trò");
+    BangNhanSu->horizontalHeaderItem(2)->setToolTip("Điểm cao nhất trong tuần theo lịch và thời gian nghỉ.");
+    BangNhanSu->horizontalHeader()->setMinimumSectionSize(65);
+    BangNhanSu->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
+    BangNhanSu->horizontalHeader()->setDefaultAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+    BangNhanSu->setItemDelegateForColumn(0, new VeNhanVien(BangNhanSu));
+    BangNhanSu->verticalHeader()->setDefaultSectionSize(42);
+    BangNhanSu->setShowGrid(false);
+    BangNhanSu->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+
+    auto* KhungBenPhai = new QWidget;
+    auto* CotHoSo = new QVBoxLayout(KhungBenPhai);
+    CotHoSo->setContentsMargins(0,0,0,0);
+    BoCucNhanSu->addWidget(KhungBenPhai, 0, 1);
+    BoCucNhanSu->setColumnStretch(0, 7);
+    BoCucNhanSu->setColumnStretch(1, 4);
+    QPushButton* Sua = nullptr;
+    QAction* Xoa = nullptr;
+    TaoHoSoNhanSu(CotHoSo, Sua, Xoa);
+
+    KhungNhapNhanSu = new QFrame;
+    KhungNhapNhanSu->setObjectName("card");
+    auto* BieuMau = new QVBoxLayout(KhungNhapNhanSu);
+    BieuMau->setContentsMargins(14,12,14,12);
+    CotHoSo->addWidget(KhungNhapNhanSu);
+    TieuDeBieuMauNhanSu = DemoUi::Nhan({}, "section");
+    BieuMau->addWidget(TieuDeBieuMauNhanSu);
     auto* TruongNhap = new QWidget;
     auto* F = new QFormLayout(TruongNhap); BieuMauNhanSu=F;
     F->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
@@ -490,9 +590,10 @@ void AdminPanel::TaoNhanSu() {
     auto CapNhatCap = [this] {
         CapNV->clear();
         if (LoaiNV->currentIndex() == 0) {
-            for (int I = 2; I < TenCapBac.size(); ++I) CapNV->addItem(TenCapBac[I], I);
+            for (int I = 2; I <= static_cast<int>(CapBac::TruongKhoa); ++I)
+                CapNV->addItem(StaffPresenter::TenCapBac(static_cast<CapBac>(I)), I);
         } else {
-            for (int I = 0; I < 2; ++I) CapNV->addItem(TenCapBac[I], I);
+            for (int I = 0; I < 2; ++I) CapNV->addItem(StaffPresenter::TenCapBac(static_cast<CapBac>(I)), I);
         }
         ChuyenKhoa->setEnabled(LoaiNV->currentIndex() == 0);
     };
@@ -515,17 +616,13 @@ void AdminPanel::TaoNhanSu() {
     auto* Them = Nut(ThaoTacBieuMau,"Thêm vào danh sách","staffAdd");
     Them->setProperty("primary",true);
     connect(Them,&QPushButton::clicked,this,[this] { ThemNhanSu(); });
-    auto* ThaoTacDanhSach = new QHBoxLayout; DanhSach->addLayout(ThaoTacDanhSach);
-    auto* MoThem = Nut(ThaoTacDanhSach,"Thêm nhân viên","staffOpenAdd");
-    MoThem->setProperty("primary",true);
-    auto* Sua = Nut(ThaoTacDanhSach,"Sửa nhân viên","staffEditSelect");
     Sua->setToolTip("Mở biểu mẫu của nhân viên đã chọn.");
     auto* CapNhat = Nut(ThaoTacBieuMau,"Cập nhật theo mã","staffUpdate");
     CapNhat->setProperty("primary",true);
     CapNhat->setToolTip("Cập nhật nhân viên có thể cần xếp lại lịch.");
     auto* Huy = Nut(ThaoTacBieuMau,"Hủy","staffCancel");
-    connect(Huy,&QPushButton::clicked,this,[this] { KhungNhapNhanSu->hide(); });
-    connect(MoThem,&QPushButton::clicked,this,[this, Them, CapNhat] {
+    connect(Huy,&QPushButton::clicked,this,[this] { ChonBieuMauNhanSu(false); });
+    connect(NutThemNhanSu,&QPushButton::clicked,this,[this, Them, CapNhat] {
         if (Them->isVisible()) {
             MaNV->setFocus();
             return;
@@ -545,11 +642,10 @@ void AdminPanel::TaoNhanSu() {
         DangKyDuPhong->setChecked(true);
         Them->show();
         CapNhat->hide();
-        KhungNhapNhanSu->show();
+        ChonBieuMauNhanSu(true);
         MaNV->setFocus();
     });
     BieuMau->addStretch();
-    auto* Xoa = Nut(ThaoTacDanhSach,"Xóa nhân viên","staffDelete");
     Xoa->setToolTip("Xóa nhân viên có thể cần xếp lại lịch.");
     connect(CapNhat,&QPushButton::clicked,this,[this] { ThemNhanSu(true); });
     connect(Sua,&QPushButton::clicked,this,[this, Them, CapNhat] {
@@ -569,10 +665,10 @@ void AdminPanel::TaoNhanSu() {
         ChuyenKhoa->setText(N.LayLoaiNhanVien()==StaffType::BacSi ? QString::fromStdString(static_cast<const BacSi&>(N).LayChuyenKhoa()) : "");
         Them->hide();
         CapNhat->show();
-        KhungNhapNhanSu->show();
+        ChonBieuMauNhanSu(true, true);
         TenNV->setFocus();
     });
-    connect(Xoa,&QPushButton::clicked,this,[this] {
+    connect(Xoa,&QAction::triggered,this,[this] {
         const auto* NhanVien = NhanVienDangChon();
         if (!NhanVien) { BaoLoi("Hay chon nhan vien"); return; }
         if (CoLichSu(DuLieu.Lich)) { BaoLoi("Khong xoa nhan su khi da co lich su phan cong"); return; }
@@ -588,53 +684,18 @@ void AdminPanel::TaoNhanSu() {
         DaSua=true; LamMoi();
         ThongBao->setText("Đã xóa nhân viên.");
     });
-    BangNhanSu = Bang(DanhSach,{"Mã","Họ tên","Giờ đã xếp","Mệt mỏi cao nhất tuần","Dự phòng"},"staffTable");
-    BangNhanSu->horizontalHeaderItem(3)->setToolTip("Dự báo theo lịch, giảm 0,5 điểm mỗi giờ nghỉ. Chọn nhân viên để xem điểm cuối tuần.");
-    BangNhanSu->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);
-    auto* NutLichSu = Nut(HangTimNhanSu,"Lần khám đã tham gia","staffHistory");
-    NutLichSu->setVisible(static_cast<bool>(MoLichSu));
-    NutLichSu->setEnabled(false);
-    if (MoLichSu) {
-        connect(NutLichSu,&QPushButton::clicked,this,[this] {
-            if (const auto* NhanVien = NhanVienDangChon()) MoLichSu(*NhanVien);
-        });
-    }
-    ChiTietNhanSu = new QLabel("Chọn nhân viên để xem thông tin và nguyện vọng.");
-    ChiTietNhanSu->setObjectName("adminStaffDetail"); ChiTietNhanSu->setProperty("adminDetail",true);
-    ChiTietNhanSu->setWordWrap(true); DanhSach->addWidget(ChiTietNhanSu);
-    connect(BangNhanSu,&QTableWidget::currentCellChanged,this,[this, NutLichSu] {
-        const auto* NhanVien = NhanVienDangChon();
-        NutLichSu->setEnabled(NhanVien != nullptr);
-        if (NhanVien) {
-            const auto& N = *NhanVien;
-            const auto& M = N.LayCaMongMuon();
-            const auto* DuBao = BangNhanSu->item(BangNhanSu->currentRow(), 3);
-            ChiTietNhanSu->setText(StaffPresenter::MoTa(N) + QString("\nNguyện vọng: %1:00–%2:00 · %3 (ưu tiên mềm)")
-                .arg(M.GioBatDau,2,10,QChar('0')).arg(M.GioKetThuc,2,10,QChar('0'))
-                .arg(M.MongMuonCuoiTuan?"ưu tiên cuối tuần":"ưu tiên ngày thường") +
-                (DuBao ? " · " + DuBao->toolTip() : QString()));
-        } else ChiTietNhanSu->setText("Chọn nhân viên để xem thông tin và nguyện vọng.");
-    });
-    auto* KhungSangLoc = new QWidget;
-    auto* HangSL = new QHBoxLayout(KhungSangLoc);
-    HangSL->setContentsMargins(0,0,0,0);
-    DanhSach->addWidget(KhungSangLoc);
-    KhungSangLoc->hide();
-    connect(TimNhanSu,&QLineEdit::textChanged,this,&AdminPanel::LamMoiNhanSu);
-    connect(NhomNhanSu,&QTabBar::currentChanged,this,[this, NutLichSu, KhungSangLoc](int Nhom) {
-        KhungNhapNhanSu->hide();
-        KhungSangLoc->setVisible(Nhom == 1);
-        NutLichSu->setText(Nhom == 1 ? "Lịch sử đánh giá sinh hiệu" : "Lần khám đã tham gia");
+    connect(TimNhanSu, &QLineEdit::textChanged, this, &AdminPanel::LamMoiNhanSu);
+    connect(NhomNhanSu, &QTabBar::currentChanged, this, [this] {
+        ChonBieuMauNhanSu(false);
         LamMoiNhanSu();
     });
-    auto* BatDau=Nut(HangSL,"Bắt đầu sàng lọc","staffTriageStart");
-    auto* CapGio=Nut(HangSL,"Cập nhật giờ","staffTriageRefresh");
-    CapGio->setToolTip("Cập nhật thời gian sàng lọc và cảnh báo.");
-    auto* KetThuc=Nut(HangSL,"Kết thúc sàng lọc","staffTriageEnd");
-    connect(BatDau,&QPushButton::clicked,this,[this] { CapNhatSangLoc(0); });
-    connect(CapGio,&QPushButton::clicked,this,[this] { CapNhatSangLoc(1); });
-    connect(KetThuc,&QPushButton::clicked,this,[this] { CapNhatSangLoc(2); });
-    KhungNhapNhanSu->hide();
+    connect(BangNhanSu, &QTableWidget::itemSelectionChanged, this, &AdminPanel::HienHoSoNhanSu);
+    const auto CuonDenHoSo = [this] {
+        if (NhanVienDangChon() && KhungHoSoNhanSu->isVisible()) CuonDenNhanSu(KhungHoSoNhanSu);
+    };
+    connect(BangNhanSu, &QTableWidget::cellClicked, this, CuonDenHoSo);
+    connect(BangNhanSu, &QTableWidget::cellActivated, this, CuonDenHoSo);
+    ChonBieuMauNhanSu(false);
     ThemTrang(W,"Nhân sự");
 }
 void AdminPanel::TaoCa() {
@@ -1277,19 +1338,23 @@ void AdminPanel::LamMoi() {
     if (CacTrang) CacTrang->setEnabled(!LoiTepLienKet);
     else CacTab->setEnabled(!LoiTepLienKet);
     NutNapMau->setEnabled(!LoiTepLienKet);
+    NutThemNhanSu->setEnabled(!LoiTepLienKet);
     NutDeXuatLich->setEnabled(!LoiTepLienKet && !LichTuan.CacCa.Rong());
     TrangThaiTep->setText(LoiTepLienKet ? "Không tải được dữ liệu đã lưu" : DaSua ? "Có thay đổi chưa lưu" :
                          QFileInfo::exists(DuongDan) ? "Đã lưu thay đổi" : "Chưa có thay đổi");
 }
 const NhanVienYTe* AdminPanel::NhanVienDangChon() const {
-
-    const auto* Ma = BangNhanSu->item(BangNhanSu->currentRow(),0);
-    return Ma ? DuLieu.NhanSu->Tim(Ma->text().toStdString()) : nullptr;
+    const auto CacO = BangNhanSu->selectedItems();
+    if (CacO.isEmpty()) return nullptr;
+    const auto* OMa = BangNhanSu->item(CacO.front()->row(), 0);
+    return OMa ? DuLieu.NhanSu->Tim(OMa->data(Qt::UserRole).toString().toStdString()) : nullptr;
 }
 
 void AdminPanel::LamMoiNhanSu() {
     const QSignalBlocker ChanTuan(TuanNhanSu);
     TuanNhanSu->setDate(Tuan->date());
+    DanhDauNgayCoPhanCong(*TuanNhanSu->calendarWidget(), DuLieu.Lich);
+    const QSignalBlocker ChanBang(BangNhanSu);
     const auto Loai = NhomNhanSu->currentIndex() == 0 ? StaffType::BacSi : StaffType::DieuDuong;
     const auto TuKhoa = DemoUi::ChuanHoa(TimNhanSu->text().trimmed());
     const auto* NhanVien = NhanVienDangChon();
@@ -1298,29 +1363,37 @@ void AdminPanel::LamMoiNhanSu() {
     const auto DauTuan = QDateTime(Tuan->date(), QTime(0, 0), MuiGio).toSecsSinceEpoch();
     const auto CuoiTuan = QDateTime(Tuan->date().addDays(7), QTime(0, 0), MuiGio).toSecsSinceEpoch();
     int DongDangChon = -1;
+    std::array<int, 2> SoNhanVien{};
     BangNhanSu->setRowCount(0);
     for (int I = 0; I < DuLieu.NhanSu->KichThuoc(); ++I) {
         const auto& N = DuLieu.NhanSu->Lay(I);
+        ++SoNhanVien[N.LayLoaiNhanVien() == StaffType::BacSi ? 0 : 1];
         if (N.LayLoaiNhanVien() != Loai) continue;
         const auto HoTen = DemoUi::Chu(N.LayHoTen());
         if (!DemoUi::ChuanHoa(HoTen).contains(TuKhoa)) continue;
         const int Dong = BangNhanSu->rowCount();
         BangNhanSu->insertRow(Dong);
         if (N.LayMaDinhDanh() == MaDangChon) DongDangChon = Dong;
-        O(BangNhanSu,Dong,0,DemoUi::Chu(N.LayMaDinhDanh()));
-        O(BangNhanSu,Dong,1,HoTen);
-        BangNhanSu->item(Dong,1)->setToolTip(StaffPresenter::MoTa(N));
-        O(BangNhanSu,Dong,2,QString::number(FatigueService::TinhGio(N.LayMaDinhDanh(),LichTuan)));
+        const auto Ma = DemoUi::Chu(N.LayMaDinhDanh());
+        O(BangNhanSu, Dong, 0, HoTen + "\n" + Ma);
+        BangNhanSu->item(Dong, 0)->setData(Qt::UserRole, Ma);
+        O(BangNhanSu, Dong, 1, QString("%1 giờ").arg(FatigueService::TinhGio(N.LayMaDinhDanh(), LichTuan)));
         const auto DuBao = FatigueService::DuBaoTrongKhoang(N, DuLieu.Lich, DauTuan, CuoiTuan);
         const auto Muc = DuBao.CaoNhat < 30 ? "Mức thấp" : DuBao.CaoNhat < 60 ? "Cần lưu ý" : "Mức cao";
         const auto Mau = DuBao.CaoNhat < 30 ? "#166534" : DuBao.CaoNhat < 60 ? "#8A500A" : "#B42318";
-        O(BangNhanSu, Dong, 3, QString("%1 · %2").arg(DuBao.CaoNhat, 0, 'g', 10).arg(Muc));
-        auto* ODuBao = BangNhanSu->item(Dong, 3);
+        O(BangNhanSu, Dong, 2, QString("%1 · %2").arg(DuBao.CaoNhat, 0, 'g', 10).arg(Muc));
+        auto* ODuBao = BangNhanSu->item(Dong, 2);
         ODuBao->setForeground(QColor(Mau));
-        ODuBao->setToolTip(QString("Dự báo cuối tuần: %1 điểm").arg(DuBao.CuoiKhoang, 0, 'g', 10));
-        O(BangNhanSu,Dong,4,DuLieu.DuPhong.Co(N.LayMaDinhDanh()) ? "Có" : "Không");
+        ODuBao->setData(Qt::UserRole, QString::number(DuBao.CuoiKhoang, 'g', 10));
+        O(BangNhanSu, Dong, 3, DuLieu.DuPhong.Co(N.LayMaDinhDanh()) ? "Có" : "Không");
     }
+    NhomNhanSu->setTabText(0, QString("Bác sĩ · %1").arg(SoNhanVien[0]));
+    NhomNhanSu->setTabText(1, QString("Điều dưỡng · %1").arg(SoNhanVien[1]));
+    NhanSuTrong->setText(TuKhoa.isEmpty() ? "Chưa có nhân viên trong nhóm này." : "Không tìm thấy nhân viên.");
+    NhanSuTrong->setVisible(BangNhanSu->rowCount() == 0);
+    NutNapMau->setVisible(DuLieu.NhanSu->KichThuoc() == 0 && DuLieu.Lich.CacCa.Rong());
     if (DongDangChon >= 0) BangNhanSu->selectRow(DongDangChon);
+    HienHoSoNhanSu();
 }
 
 void AdminPanel::ThemNhanSu(bool CapNhat) {
@@ -1356,7 +1429,7 @@ void AdminPanel::ThemNhanSu(bool CapNhat) {
             GhiNhanVien(N);
         }
         if (DangKyDuPhong->isChecked()) DuLieu.DuPhong.Them(Ma); else DuLieu.DuPhong.Xoa(Ma);
-        KhungNhapNhanSu->hide();
+        ChonBieuMauNhanSu(false);
         NhomNhanSu->setCurrentIndex(LoaiNV->currentIndex());
         DaSua = true; LamMoi();
         ThongBao->setText(CapNhat ? "Đã cập nhật nhân viên." : "Đã thêm nhân viên.");
@@ -1426,7 +1499,7 @@ void AdminPanel::TimThay() {
         for (int J = 0; J < DS.KichThuoc(); ++J) {
             const auto& N = *DS[J];
             auto* O = new QListWidgetItem(QString("%1\n%2 · %3")
-                .arg(DemoUi::Chu(N.LayHoTen()), DemoUi::Chu(N.LayMaDinhDanh()), TenCapBac[static_cast<int>(N.LayCapBac())]),
+                .arg(DemoUi::Chu(N.LayHoTen()), DemoUi::Chu(N.LayMaDinhDanh()), StaffPresenter::TenCapBac(N.LayCapBac())),
                                           ChonNguoiThay);
             O->setData(Qt::UserRole, DemoUi::Chu(N.LayMaDinhDanh()));
             O->setSizeHint(QSize(0, 46));
@@ -1525,7 +1598,28 @@ void AdminPanel::resizeEvent(QResizeEvent* E) {
 
     const auto Huong = width() < 850 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
     DatBoCucTuan();
-    if (TrongTrangChinh && BoCucNhanSu) BoCucNhanSu->setDirection(Huong);
+    if (BoCucNhanSu && (Huong == QBoxLayout::TopToBottom) != NhanSuXepDoc) {
+        auto* Phai = BoCucNhanSu->itemAtPosition(NhanSuXepDoc ? 1 : 0, NhanSuXepDoc ? 0 : 1)->widget();
+        NhanSuXepDoc = Huong == QBoxLayout::TopToBottom;
+        BoCucNhanSu->removeWidget(Phai);
+        BoCucNhanSu->addWidget(Phai, NhanSuXepDoc ? 1 : 0, NhanSuXepDoc ? 0 : 1);
+        BoCucNhanSu->setColumnStretch(1, NhanSuXepDoc ? 0 : 4);
+        BoCucNhanSu->setRowStretch(0, NhanSuXepDoc ? 1 : 0);
+        BoCucNhanSu->setRowStretch(1, NhanSuXepDoc ? 1 : 0);
+    }
+    if (BangNhanSu && (width() < 590) != BangNhanSuGon) {
+        BangNhanSuGon = width() < 590;
+        BangNhanSu->horizontalHeaderItem(1)->setText(BangNhanSuGon ? "Giờ xếp" : "Giờ đã xếp");
+        BangNhanSu->horizontalHeaderItem(2)->setText(BangNhanSuGon ? "Mệt mỏi" : "Mệt mỏi cao nhất");
+        const auto KieuCot = BangNhanSuGon ? QHeaderView::Fixed : QHeaderView::ResizeToContents;
+        for (int Cot = 1; Cot < 4; ++Cot) BangNhanSu->horizontalHeader()->setSectionResizeMode(Cot, KieuCot);
+        if (BangNhanSuGon) {
+            BangNhanSu->setColumnWidth(1, 79);
+            BangNhanSu->setColumnWidth(2, 123);
+            BangNhanSu->setColumnWidth(3, 80);
+        }
+    }
+    if (BoLocNhanSu) BoLocNhanSu->setDirection(width() < 590 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
     DatBoCucLich();
     const auto Kieu = !TrongTrangChinh && width() < 700 ? QFormLayout::WrapAllRows : QFormLayout::WrapLongRows;
     if (BieuMauNhanSu) BieuMauNhanSu->setRowWrapPolicy(Kieu);

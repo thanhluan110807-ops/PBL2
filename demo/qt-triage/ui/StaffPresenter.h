@@ -1,10 +1,8 @@
-
 #pragma once
-#include "model/NhanVienYTe.h"
+#include "model/CapBac.h"
 #include <QString>
-
 
 class StaffPresenter {
 public:
-    static QString MoTa(const NhanVienYTe& NhanVien);
+    static QString TenCapBac(CapBac Cap);
 };

@@ -102,8 +102,9 @@ int main(int SoThamSo, char** ThamSo) {
     Bam(QuanTri,"adminSeed");
     assert(Tim<QTableWidget>(QuanTri,"staffTable")->rowCount()==2);
     auto* CacMucQuanTri=Tim<QStackedWidget>(QuanTri,"adminPages");
-    W.resize(1440,768);
+    W.resize(1440,768); UngDung.processEvents();
     Tim<QTableWidget>(QuanTri,"staffTable")->selectRow(0);
+    UngDung.processEvents();
     const char* NhanTrangQuanTri[] = {"Nhân sự","Ca trực","Lịch và thay ca"};
     const char* BangQuanTri[] = {"staffTable","shiftTable","scheduleTable"};
     for (int I=0; I<3; ++I) {
@@ -126,8 +127,10 @@ int main(int SoThamSo, char** ThamSo) {
     Bam(QuanTri,"staffOpenAdd");
     UngDung.processEvents();
     assert(MaNhanVien->isVisible() && !MaNhanVien->isReadOnly() && MaNhanVien->text().isEmpty());
-    assert(MaNhanVien->mapTo(&W,QPoint()).x()<BangNhanVien->mapTo(&W,QPoint()).x());
+    assert(MaNhanVien->mapTo(&W,QPoint()).x()>BangNhanVien->mapTo(&W,QPoint()).x());
     MaNhanVien->setText("BO-QUA");
+    BangNhanVien->selectRow(1);
+    assert(MaNhanVien->isVisible() && MaNhanVien->text()=="BO-QUA");
     Bam(QuanTri,"staffCancel");
     assert(!MaNhanVien->isVisible() && BangNhanVien->rowCount()==2);
     Bam(QuanTri,"staffOpenAdd");
@@ -454,7 +457,7 @@ int main(int SoThamSo, char** ThamSo) {
     Bam(QuanTri,"staffHistory");
     auto* NhomNhanSu = Tim<QTabBar>(QuanTri,"staffGroups");
     NhomNhanSu->setCurrentIndex(1);
-    assert(BangNhanVien->rowCount()==2 && BangNhanVien->item(0,0)->text()=="DD01");
+    assert(BangNhanVien->rowCount()==2 && BangNhanVien->item(0,0)->data(Qt::UserRole).toString()=="DD01");
     BangNhanVien->selectRow(0);
     QTimer::singleShot(0, [] {
         auto* H = Hop();
@@ -482,12 +485,14 @@ int main(int SoThamSo, char** ThamSo) {
     UngDung.processEvents();
     auto* OMa=Tim<QLineEdit>(QuanTri,"staffId");
     assert(OMa->isVisible());
-    auto* NapMau=Tim<QPushButton>(QuanTri,"adminSeed");
+    assert(!Tim<QPushButton>(QuanTri,"adminSeed")->isVisible());
+    auto* ThemNhanVien=Tim<QPushButton>(QuanTri,"staffOpenAdd");
     if (!qEnvironmentVariable("PBL2_MAIN_ADMIN_NARROW").isEmpty())
         assert(W.grab().save(qEnvironmentVariable("PBL2_MAIN_ADMIN_NARROW")));
     auto* CuonNhanSu=qobject_cast<QScrollArea*>(CacMucQuanTri->currentWidget());
     assert(CuonNhanSu && CuonNhanSu->widget()->width()==CuonNhanSu->viewport()->width());
-    assert(NapMau->mapTo(&W,QPoint(NapMau->width(),0)).x()<=W.width());
+    assert(BangNhanVien->columnWidth(0)>=150 && BangNhanVien->horizontalScrollBar()->maximum()==0);
+    assert(ThemNhanVien->mapTo(&W,QPoint(ThemNhanVien->width(),0)).x()<=W.width());
     Bam(&W,"nav4");
     assert(W.grab().save("demo-core-narrow.png"));
     W.resize(1440, 980); UngDung.processEvents();

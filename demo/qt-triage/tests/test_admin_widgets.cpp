@@ -39,21 +39,49 @@ static int TimUngVien(const QListWidget& DanhSach, const QString& Ma) {
 
 static void KiemTraCanhBaoMetMoi(const QString& Tep) {
     AdminData DuLieu;
+    DuLieu.TuanBatDau = "2026-11-09";
     DuLieu.NhanSu->Them(BacSi("B1", "An", CapBac::BacSiChinh, 5, "Cấp cứu", 29.5));
     DuLieu.NhanSu->Them(BacSi("B2", "Bình", CapBac::BacSiChinh, 5, "Cấp cứu", 30.0));
     DuLieu.NhanSu->Them(BacSi("B3", "Châu", CapBac::BacSiChinh, 5, "Cấp cứu", 60.0));
+    DieuDuong DD("D1", "Lan", CapBac::DieuDuongChinh, 4);
+    DD.BatDauTrucSangLoc(QDateTime::currentSecsSinceEpoch() + 3600);
+    DuLieu.NhanSu->Them(DD);
+    const auto DauCa = QDateTime(QDate(2026, 11, 16), QTime(7, 0), QTimeZone(7 * 3600)).toSecsSinceEpoch();
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CA-001", DauCa, DauCa + 8 * 3600, 1, 0, true));
+    DuLieu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC001", "B1", "CA-001", AssignmentRole::TruongCa));
     AdminFileManager::Luu(Tep.toStdString(), DuLieu);
     AdminPanel W(nullptr, Tep);
+    auto* TuanNhanSu = W.findChild<QDateEdit*>("staffWeek");
+    auto* TuanLich = W.findChild<QDateEdit*>("adminWeek");
+    TuanLich->setDate(QDate(2026, 11, 9));
     auto* Bang = W.findChild<QTableWidget*>("staffTable");
     assert(Bang->rowCount() == 3);
-    assert(Bang->item(0, 3)->text() == "29.5 · Mức thấp");
-    assert(Bang->item(1, 3)->text() == "30 · Cần lưu ý");
-    assert(Bang->item(2, 3)->text() == "60 · Mức cao");
-    assert(Bang->item(0, 3)->foreground().color() == QColor("#166534"));
-    assert(Bang->item(1, 3)->foreground().color() == QColor("#8A500A"));
-    assert(Bang->item(2, 3)->foreground().color() == QColor("#B42318"));
+    assert(Bang->columnCount() == 4);
+    assert(Bang->item(0, 0)->text() == "An\nB1" && Bang->item(0, 0)->toolTip().isEmpty());
+    assert(Bang->item(0, 2)->text() == "29.5 · Mức thấp");
+    assert(Bang->item(1, 2)->text() == "30 · Cần lưu ý");
+    assert(Bang->item(2, 2)->text() == "60 · Mức cao");
+    assert(Bang->item(0, 2)->foreground().color() == QColor("#166534"));
+    assert(Bang->item(1, 2)->foreground().color() == QColor("#8A500A"));
+    assert(Bang->item(2, 2)->foreground().color() == QColor("#B42318"));
+    TuanNhanSu->setDate(QDate(2026, 11, 12));
+    assert(TuanLich->date() == QDate(2026, 11, 9));
+    assert(TuanNhanSu->calendarWidget()->dateTextFormat(QDate(2026, 11, 16))
+               .hasProperty(QTextFormat::BackgroundBrush));
+    auto* CuoiTuan = W.findChild<QLabel*>("staffFatigueForecast");
+    Bang->setCurrentCell(0, 0);
+    assert(Bang->item(0, 1)->text() == "0 giờ");
+    assert(CuoiTuan->text() == "Dự báo cuối tuần: 29.5 điểm");
+    TuanLich->setDate(QDate(2026, 11, 16));
+    assert(TuanNhanSu->date() == TuanLich->date());
+    assert(Bang->item(0, 1)->text() == "8 giờ");
+    assert(Bang->item(0, 2)->text() == "37.5 · Cần lưu ý");
+    assert(CuoiTuan->text() == "Dự báo cuối tuần: 0 điểm");
     Bang->setCurrentCell(1, 0);
-    assert(W.findChild<QLabel*>("adminStaffDetail")->text().contains("Dự báo cuối tuần: 30 điểm"));
+    assert(CuoiTuan->text() == "Dự báo cuối tuần: 30 điểm");
+    W.findChild<QTabBar*>("staffGroups")->setCurrentIndex(1);
+    Bang->selectRow(0);
+    assert(W.findChild<QLabel*>("adminStaffDetail")->text() == "Lan");
 }
 
 static void KiemTraMauCa(const QString& Tep) {
@@ -387,7 +415,7 @@ int main(int argc, char** argv) {
     assert(DDSo && DDSo->LayHoTen()=="Đặng Lan" && DDSo->LayGioLamTuan()==8);
     assert(DDSo->DangSangLoc() && DDSo->CanXoayTuaSangLoc());
     assert(DDSo->LayNgaySinh().Nam==2000);
-    assert(!Sua.findChild<QTableWidget*>("staffTable")->item(0,1)->toolTip().isEmpty());
+    assert(Sua.findChild<QTableWidget*>("staffTable")->item(0,0)->toolTip().isEmpty());
     auto* TimTenSua=Sua.findChild<QLineEdit*>("staffSearchEmployee");
     TimTenSua->setText("khong khop");
     assert(Sua.findChild<QTableWidget*>("staffTable")->rowCount()==0);
@@ -402,16 +430,16 @@ int main(int argc, char** argv) {
     assert(TimNhanVien && TimNhanVien->accessibleName()=="Tìm nhân viên theo tên");
     for (const auto* TuKhoa : {"Nguyễn", "nguyen", "NGUYỄN"}) {
         TimNhanVien->setText(QString::fromUtf8(TuKhoa));
-        assert(BangNV->rowCount()==1 && BangNV->item(0,0)->text()=="BS01");
+        assert(BangNV->rowCount()==1 && BangNV->item(0,0)->data(Qt::UserRole).toString()=="BS01");
     }
     auto* Nhom=DongHo.findChild<QTabBar*>("staffGroups");
     Nhom->setCurrentIndex(1);
     assert(BangNV->rowCount()==0);
     TimNhanVien->setText("LE");
-    assert(BangNV->rowCount()==1 && BangNV->item(0,0)->text()=="DD01");
+    assert(BangNV->rowCount()==1 && BangNV->item(0,0)->data(Qt::UserRole).toString()=="DD01");
     TimNhanVien->clear();
     assert(BangNV->rowCount()==2);
-    assert(BangNV->item(1,0)->text()=="DD02");
+    assert(BangNV->item(1,0)->data(Qt::UserRole).toString()=="DD02");
     BangNV->selectRow(0);
     const auto* DiaChi=DongHo.LayDuLieu().NhanSu->Tim("DD01");
     DongHo.findChild<QPushButton*>("staffTriageStart")->click();
@@ -468,7 +496,7 @@ int main(int argc, char** argv) {
     StaffFileManager::LuuNhanVien(TepNV.toStdString(),Moi);
     assert(MoLai.NapNhanSu(TepNV));
     assert(MoLai.LayDuLieu().NhanSu->Tim("B")->LayHoTen()=="Ten moi");
-    assert(MoLai.findChild<QTableWidget*>("staffTable")->item(0,1)->text()=="Ten moi");
+    assert(MoLai.findChild<QTableWidget*>("staffTable")->item(0,0)->text().startsWith("Ten moi\n"));
     assert(MoLai.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DaXacNhan);
     assert(!MoLai.findChild<QPushButton*>("staffImport"));
     assert(!MoLai.findChild<QPushButton*>("staffExport"));

@@ -89,7 +89,6 @@ Các mã bác sĩ/điều dưỡng trong lịch sử đều có trong danh sách
    BS09/BS10 là bác sĩ dự phòng cùng cấp bậc/chuyên khoa, có thể xác nhận thay.
    Mẫu đã có PC-HUY-001 để xem lịch sử hủy. Bấm nút xanh **Lưu thay đổi**.
 
-Ban đầu 49 bản ghi phân công gồm **8 dự kiến, 36 đã xác nhận, 4 đang trực,
-1 đã hủy**. Nhân viên dự phòng là BS09, BS10, DD09, DD10. Các mốc đang trực
-là trạng thái của kịch bản cố định, không phải chấm công theo ngày mở ứng dụng.
+Ban đầu 49 bản ghi phân công gồm **8 dự kiến, 40 đã xác nhận, 1 đã hủy**.
+Nhân viên dự phòng là BS09, BS10, DD09, DD10.
 Các số lượng và thứ tự trên mô tả dữ liệu ban đầu, sẽ đổi khi bạn thao tác.

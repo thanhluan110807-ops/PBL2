@@ -48,8 +48,6 @@ void ScheduleRegistry::ThemPhanCong(const ShiftAssignment& P, const StaffRegistr
 
     if (P.DangHieuLuc() && !SchedulerService::CoThePhanCong(*NV,*C,P.VaiTro,LayLichHieuLuc(),{}))
         Loi("Phan cong vi pham vai tro, gio nghi, so gio hoac met moi");
-    if (P.LayTrangThai()==AssignmentStatus::DangTruc &&
-        (P.LayThoiDiemBatDau()<C->LayBatDau() || P.LayThoiDiemBatDau()>=C->LayKetThuc())) Loi("Bat dau ngoai ca");
     auto Moi=std::make_unique<ShiftAssignment>(P);
     DanhSachPhanCong.ThemCuoi(Moi.get());
     try { CacPhanCong.Them(P.LayMaPhanCong(),Moi.get()); }
@@ -68,10 +66,4 @@ void ScheduleRegistry::XacNhanPhanCong(const std::string& M, const StaffRegistry
 void ScheduleRegistry::HuyPhanCong(const std::string& M, const std::string& LyDo) {
     auto P=CacPhanCong.Timkiem(M); if (!P) Loi("Khong tim thay phan cong");
     (*P)->Huy(LyDo);
-}
-void ScheduleRegistry::GhiNhanBatDau(const std::string& M, std::time_t T) {
-    auto P=CacPhanCong.Timkiem(M); if (!P) Loi("Khong tim thay phan cong");
-    const auto C=TimCaTruc((*P)->MaCa);
-    if (T<C->LayBatDau() || T>=C->LayKetThuc()) Loi("Thoi diem bat dau phai nam trong ca");
-    (*P)->GhiNhanBatDau(T);
 }

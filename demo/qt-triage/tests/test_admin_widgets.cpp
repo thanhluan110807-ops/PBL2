@@ -193,14 +193,14 @@ int main(int argc, char** argv) {
 
     const QString TepHaiTuan = Tmp.path() + "/lich-hai-tuan.csv";
     Click("shiftOpenAdd");
-    W.findChild<QLineEdit*>("shiftId")->setText("TUAN-SAU");
+    assert(W.findChild<QLineEdit*>("shiftId")->text() == "CA-003");
     Click("shiftAdd");
     assert(NutLuu->isEnabled());
-    assert(W.findChild<QTableWidget*>("shiftTable")->item(0,0)->data(Qt::UserRole).toString() == "TUAN-SAU");
+    assert(W.findChild<QTableWidget*>("shiftTable")->item(0,0)->data(Qt::UserRole).toString() == "CA-003");
     assert(W.LuuTep(TepHaiTuan));
     assert(W.NapTep(TepHaiTuan));
     Click("shiftWeekNext");
-    assert(W.findChild<QTableWidget*>("shiftTable")->item(0,0)->data(Qt::UserRole).toString() == "TUAN-SAU");
+    assert(W.findChild<QTableWidget*>("shiftTable")->item(0,0)->data(Qt::UserRole).toString() == "CA-003");
     Click("shiftWeekPrevious");
     assert(Tuan->date() == NgayCu);
     assert(W.findChild<QTableWidget*>("scheduleTable")->rowCount() == 6);
@@ -211,7 +211,8 @@ int main(int argc, char** argv) {
     assert(Tuan->date() == NgayCu.addDays(7));
     Click("shiftOpenAdd");
     auto* NhapCa = W.findChild<QLineEdit*>("shiftId");
-    NhapCa->setText("DANG-NHAP");
+    auto* NgayCa = W.findChild<QComboBox*>("shiftDay");
+    NgayCa->setCurrentIndex(2);
     const auto HenTraLoi = [&](QMessageBox::StandardButton TraLoi) {
         QTimer::singleShot(0, &W, [TraLoi] {
             auto* XacNhan = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
@@ -221,7 +222,7 @@ int main(int argc, char** argv) {
     };
     HenTraLoi(QMessageBox::No);
     Click("shiftWeekPrevious");
-    assert(Tuan->date() == NgayCu.addDays(7) && NhapCa->isVisible() && NhapCa->text() == "DANG-NHAP");
+    assert(Tuan->date() == NgayCu.addDays(7) && NhapCa->isVisible() && NgayCa->currentIndex() == 2);
     HenTraLoi(QMessageBox::Yes);
     Click("shiftWeekPrevious");
     assert(Tuan->date() == NgayCu && !NhapCa->isVisible() && !NutLuu->isEnabled());
@@ -371,18 +372,17 @@ int main(int argc, char** argv) {
     const auto HomNay = QDateTime::fromSecsSinceEpoch(Dau, QTimeZone(7 * 3600)).date();
     Truc.findChild<QPushButton*>(QString("scheduleDay%1").arg(HomNay.dayOfWeek() - 1))->click();
     BangTruc->selectRow(1);
-    Truc.findChild<QAction*>("assignmentStart")->trigger();
+    assert(!Truc.findChild<QAction*>("assignmentStart"));
+    assert(Truc.findChild<QComboBox*>("scheduleStatusFilter")->count()==4);
     assert(Truc.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DuKien);
     Truc.findChild<QPushButton*>("assignmentConfirm")->click();
     assert(Truc.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DuKien);
     Truc.DatMaQuanLy("QL01");
     Truc.findChild<QPushButton*>("assignmentConfirm")->click();
     assert(Truc.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DaXacNhan);
-    BangTruc->selectRow(1); Truc.findChild<QAction*>("assignmentStart")->trigger();
-    assert(Truc.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DangTruc);
     assert(Truc.LuuTep(TepCa)); Truc.close();
     AdminPanel MoLai(nullptr,TepCa);
-    assert(MoLai.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DangTruc);
+    assert(MoLai.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DaXacNhan);
     MoLai.close();
 
 
@@ -399,7 +399,7 @@ int main(int argc, char** argv) {
     assert(MoLai.NapNhanSu(TepNV));
     assert(MoLai.LayDuLieu().NhanSu->Tim("B")->LayHoTen()=="Ten moi");
     assert(MoLai.findChild<QTableWidget*>("staffTable")->item(0,1)->text()=="Ten moi");
-    assert(MoLai.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DangTruc);
+    assert(MoLai.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DaXacNhan);
     assert(!MoLai.findChild<QPushButton*>("staffImport"));
     assert(!MoLai.findChild<QPushButton*>("staffExport"));
     assert(MoLai.LuuTep(TepCa)); MoLai.close();

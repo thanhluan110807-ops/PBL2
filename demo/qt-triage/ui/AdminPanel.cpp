@@ -188,7 +188,7 @@ QString NhomCa(const Shift& Ca) {
 
 QString TrangThaiCa(const Schedule& Lich, const Shift& Ca) {
     int SoBS = 0, SoDD = 0;
-    bool CoTruongCa = false, ChoXacNhan = false, DangTruc = false;
+    bool CoTruongCa = false, ChoXacNhan = false;
     for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
         const auto& P = Lich.PhanCong[I];
         if (P.MaCa != Ca.LayMaCaTruc() || !P.DangHieuLuc()) continue;
@@ -196,16 +196,15 @@ QString TrangThaiCa(const Schedule& Lich, const Shift& Ca) {
         else ++SoBS;
         CoTruongCa |= P.VaiTro == AssignmentRole::TruongCa;
         ChoXacNhan |= P.LayTrangThai() == AssignmentStatus::DuKien;
-        DangTruc |= P.LayTrangThai() == AssignmentStatus::DangTruc;
     }
     if (SoBS == 0 && SoDD == 0) return "Chưa xếp người";
     if (SoBS < Ca.SoBacSi || SoDD < Ca.SoDieuDuong || (Ca.CanTruongCa && !CoTruongCa)) return "Thiếu người";
     if (ChoXacNhan) return "Chờ xác nhận";
-    return DangTruc ? "Đang trực" : "Đã xác nhận";
+    return "Đã xác nhận";
 }
 
 const QStringList TenCapBac = {"Điều dưỡng trẻ", "Điều dưỡng chính", "Bác sĩ nội trú", "Bác sĩ chính", "Trưởng khoa"};
-const QStringList TenTrangThaiPhanCong = {"Dự kiến", "Đã xác nhận", "Đang trực", "Đã hủy"};
+const QStringList TenTrangThaiPhanCong = {"Dự kiến", "Đã xác nhận", "Đã hủy"};
 
 QString KhoangGioCa(const Shift& Ca) {
     const QTimeZone MuiGio(7 * 3600);
@@ -810,8 +809,7 @@ void AdminPanel::CapNhatLichCa() {
             const auto MaCaHienThi = QString::fromStdString(Ca.LayMaCaTruc());
             O->setData(Qt::UserRole, MaCaHienThi);
             O->setToolTip(MaCaHienThi + "\n" + O->text());
-            O->setForeground(QColor(ThieuNguoi ? "#963B18" : TrangThai == "Chờ xác nhận" ? "#82520C" :
-                                  TrangThai == "Đang trực" ? "#275A99" : "#505860"));
+            O->setForeground(QColor(ThieuNguoi ? "#963B18" : TrangThai == "Chờ xác nhận" ? "#82520C" : "#505860"));
             BangCa->setItem(Hang, Cot, O);
             if (MaCaHienThi == Ma) BangCa->setCurrentItem(O);
         }
@@ -998,16 +996,13 @@ void AdminPanel::TaoChiTietPhanCong() {
     auto* Menu = new QMenu(NutThaoTac);
     MucHuy = Menu->addAction("Hủy phân công…");
     MucHuy->setObjectName("assignmentCancel");
-    MucBatDau = Menu->addAction("Ghi nhận bắt đầu");
-    MucBatDau->setObjectName("assignmentStart");
     auto* TangCuong = Menu->addAction("Đề xuất tăng cường…");
     TangCuong->setObjectName("scheduleReinforce");
     NutThaoTac->setMenu(Menu);
     connect(NutXacNhan, &QPushButton::clicked, this, [this] { ThaoTacPhanCong(0); });
     connect(NutTimThay, &QPushButton::clicked, this, &AdminPanel::TimThay);
     connect(MucHuy, &QAction::triggered, this, [this] { ThaoTacPhanCong(1); });
-    connect(MucBatDau, &QAction::triggered, this, [this] { ThaoTacPhanCong(2); });
-    connect(TangCuong, &QAction::triggered, this, [this] { ThaoTacPhanCong(3); });
+    connect(TangCuong, &QAction::triggered, this, [this] { ThaoTacPhanCong(2); });
     KhungPhanCong->addWidget(ChiTiet);
 
     auto* ThayCa = new QFrame;
@@ -1138,7 +1133,7 @@ void AdminPanel::CapNhatBangPhanCong() {
         return A->LayBatDau() < B->LayBatDau();
     });
     const int TrangThaiLoc = LocPhanCong->currentData().toInt();
-    const QColor MauTrangThai[] = {QColor("#82520C"), QColor("#23634E"), QColor("#275A99"), QColor("#655E75")};
+    const QColor MauTrangThai[] = {QColor("#82520C"), QColor("#23634E"), QColor("#655E75")};
     for (const auto* Ca : CaTrongNgay) {
         std::vector<const ShiftAssignment*> CacPhanCong;
         for (int I = 0; I < LichTuan.PhanCong.KichThuoc(); ++I) {
@@ -1195,12 +1190,11 @@ void AdminPanel::HienChiTietPhanCong() {
     NutXacNhanThay->setEnabled(false);
     const auto* P = PhanCongDangChon();
     const auto TrangThai = P ? P->LayTrangThai() : AssignmentStatus::DaHuy;
-    const bool CoTheThay = P && P->DangHieuLuc() && TrangThai != AssignmentStatus::DangTruc;
+    const bool CoTheThay = P && P->DangHieuLuc();
     NutXacNhan->setVisible(P && TrangThai == AssignmentStatus::DuKien);
     NutTimThay->setVisible(CoTheThay);
     NutThaoTac->setVisible(P != nullptr);
     MucHuy->setEnabled(CoTheThay);
-    MucBatDau->setEnabled(P && TrangThai == AssignmentStatus::DaXacNhan);
     TenNguoiPhanCong->setVisible(P != nullptr);
     VaiTroVaTrangThai->setVisible(P != nullptr);
     if (!P) {
@@ -1529,8 +1523,7 @@ void AdminPanel::ThaoTacPhanCong(int Lenh) {
             bool OK=false; const auto LyDo=QInputDialog::getText(this,"Hủy phân công","Lý do:",QLineEdit::Normal,{},&OK);
             if (!OK) return;
             R->HuyPhanCong(P.LayMaPhanCong(),LyDo.trimmed().toStdString());
-        } else if (Lenh==2) R->GhiNhanBatDau(P.LayMaPhanCong(),QDateTime::currentSecsSinceEpoch());
-        else {
+        } else {
             bool OK=false;
             const int BS=QInputDialog::getInt(this,"Tăng cường","Số bác sĩ bổ sung:",0,0,10,1,&OK); if (!OK) return;
             const int DD=QInputDialog::getInt(this,"Tăng cường","Số điều dưỡng bổ sung:",0,0,10,1,&OK); if (!OK) return;

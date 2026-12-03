@@ -62,7 +62,7 @@ class AdminPanel : public QDialog {
     QListWidget *ChonNguoiThay;
     QLabel *LichNgayTrong, *TenNguoiPhanCong, *VaiTroVaTrangThai, *CaCanThay, *SoNguoiThay;
     QPushButton *NutXacNhan, *NutTimThay, *NutXacNhanThay, *NutThaoTac;
-    QAction *MucHuy, *MucBatDau;
+    QAction* MucHuy;
     QLabel *TrangThaiTep;
     QLabel *SoNhanSu, *SoCa, *SoPhanCong, *BuocTiep;
     QLabel *ChiTietNhanSu, *ChiTietCa, *ChiTietPhanCong;

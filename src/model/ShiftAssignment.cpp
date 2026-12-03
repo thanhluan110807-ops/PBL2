@@ -22,12 +22,7 @@ void ShiftAssignment::XacNhan(const std::string& MaQuanLy) {
 }
 void ShiftAssignment::Huy(const std::string& LyDo) {
 
-    if (LyDo.find_first_not_of(" \t\r\n") == std::string::npos || TrangThai == AssignmentStatus::DangTruc || TrangThai == AssignmentStatus::DaHuy) Loi();
+    if (LyDo.find_first_not_of(" \t\r\n") == std::string::npos || TrangThai == AssignmentStatus::DaHuy) Loi();
     LyDoHuy = LyDo;
     TrangThai = AssignmentStatus::DaHuy;
-}
-void ShiftAssignment::GhiNhanBatDau(std::time_t T) {
-    if (TrangThai != AssignmentStatus::DaXacNhan || T < 0) Loi();
-    ThoiDiemBatDau = T;
-    TrangThai = AssignmentStatus::DangTruc;
 }

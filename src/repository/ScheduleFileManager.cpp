@@ -36,8 +36,10 @@ Shift ScheduleFileManager::DocCa(std::istream& S) {
 void ScheduleFileManager::GhiPhanCong(std::ostream& S, const ShiftAssignment& P) {
     Chuoi(P.LayMaPhanCong()); Chuoi(P.MaNhanVien); Chuoi(P.MaCa); Chuoi(P.LayLyDoHuy());
     Chuoi(P.LayMaQuanLyXacNhan());
+    // Giữ mã trạng thái và cột giờ cũ để bản trước vẫn đọc được file.
+    const int TrangThai = P.LayTrangThai() == AssignmentStatus::DaHuy ? 3 : static_cast<int>(P.LayTrangThai());
     S<<"PC "<<std::quoted(P.LayMaPhanCong())<<' '<<std::quoted(P.MaNhanVien)<<' '<<std::quoted(P.MaCa)<<' '
-     <<static_cast<int>(P.VaiTro)<<' '<<static_cast<int>(P.LayTrangThai())<<' '<<P.LayThoiDiemBatDau()<<' '
+     <<static_cast<int>(P.VaiTro)<<' '<<TrangThai<<" 0 "
      <<std::quoted(P.LayLyDoHuy())<<' '<<std::quoted(P.LayMaQuanLyXacNhan())<<'\n';
 }
 ShiftAssignment ScheduleFileManager::DocPhanCong(std::istream& S, std::optional<bool> CoCotMaQuanLy) {
@@ -59,8 +61,8 @@ ShiftAssignment ScheduleFileManager::DocPhanCong(std::istream& S, std::optional<
         P.Huy(LyDo);
     } else {
         if (!LyDo.empty() || (TrangThai!=2 && Dau!=0)) Loi("Trang thai va du lieu khong khop");
+        // Trạng thái 2 trong file cũ là phân công đã xác nhận và từng ghi giờ bắt đầu.
         if (TrangThai>=1) P.XacNhan(MaQuanLy);
-        if (TrangThai==2) P.GhiNhanBatDau(Dau);
     }
     return P;
 }

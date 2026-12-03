@@ -165,8 +165,8 @@ Vector<std::string> SchedulerService::TimNguoiThay(const StaffRegistry& NhanSu, 
     if (!LichHopLe(NhanSu, Lich, Luat))
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Lich goc khong hop le");
     const auto P = Lich.PhanCong[ViTri];
-    if (!P.DangHieuLuc() || P.LayTrangThai()==AssignmentStatus::DangTruc)
-        throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Chi thay phan cong hieu luc chua bat dau");
+    if (!P.DangHieuLuc())
+        throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Chi thay phan cong hieu luc");
     Schedule Tam; Tam.CacCa = Lich.CacCa;
     for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) if (I != ViTri) Tam.PhanCong.ThemCuoi(Lich.PhanCong[I]);
     const Shift& Ca = *TimCa(Lich, P.MaCa);
@@ -253,8 +253,8 @@ Vector<const NhanVienYTe*> SchedulerService::TimNguoiThayCa(const std::string& M
     if (!NhanSu || !Lich || !Lich->TimPhanCong(M))
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Khong tim thay phan cong");
     const auto& P=*Lich->TimPhanCong(M);
-    if (P.LayTrangThai()==AssignmentStatus::DangTruc || !P.DangHieuLuc())
-        throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Chi thay phan cong chua bat dau");
+    if (!P.DangHieuLuc())
+        throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Chi thay phan cong hieu luc");
     const auto Cu=NhanSu->Tim(P.MaNhanVien);
     if (!Cu) throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Nhan vien cu khong con ton tai");
     Schedule Tam=Lich->LayLichHieuLuc(); Tam.PhanCong.XoaHet();

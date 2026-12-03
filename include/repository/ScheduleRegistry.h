@@ -27,5 +27,4 @@ public:
     Schedule LayLichHieuLuc() const;
     void XacNhanPhanCong(const std::string& Ma, const StaffRegistry& NhanSu, const std::string& MaQuanLy = {});
     void HuyPhanCong(const std::string& Ma, const std::string& LyDo);
-    void GhiNhanBatDau(const std::string& Ma, std::time_t ThoiDiem);
 };

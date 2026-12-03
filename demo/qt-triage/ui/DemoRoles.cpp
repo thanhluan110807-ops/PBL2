@@ -312,7 +312,7 @@ void DemoWindow::DoLichCaNhan(QVBoxLayout* NoiDung, const QDate& DauTuan) {
     const qint64 MocCuoi = MocDau + 7 * 24 * 3600;
     ThemNhan(NoiDung, DauTuan.toString("dd/MM/yyyy") + " – " +
              DauTuan.addDays(6).toString("dd/MM/yyyy") + " · UTC+7", "muted", "tuanLichCaNhan");
-    const QString TrangThai[] = {"Dự kiến", "Đã xác nhận", "Đang trực", "Đã hủy"};
+    const QString TrangThai[] = {"Dự kiến", "Đã xác nhận", "Đã hủy"};
     int SoCa = 0;
     for (int I = 0; I < DuLieu.Lich.CacCa.KichThuoc(); ++I) {
         const auto& Ca = DuLieu.Lich.CacCa[I];

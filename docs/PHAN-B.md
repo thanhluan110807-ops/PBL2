@@ -54,7 +54,10 @@ cũ vào một ô. Dòng `END` kết thúc file; dữ liệu sau đó bị từ 
 | `QL` | mã quản lý, họ tên |
 | `NV` | loại nhân viên, mã, họ tên, cấp bậc, kinh nghiệm, điểm nền, chuyên khoa, giờ mong muốn đầu/cuối, mong cuối tuần, điểm hiện tại, giờ làm tuần, số ca đêm/cuối tuần tháng, vừa trực đêm, nội trú, đang sàng lọc, giờ sàng lọc liên tục, giới tính, có ngày sinh, ngày/tháng/năm sinh, theo đồng hồ, bắt đầu sàng lọc, mốc đồng hồ |
 | `CA` | mã ca, bắt đầu/kết thúc Unix giây, số bác sĩ, số điều dưỡng, cần trưởng ca |
-| `PC` | mã phân công, mã nhân viên, mã ca, vai trò, trạng thái, thời điểm bắt đầu, lý do hủy, mã quản lý xác nhận |
+| `PC` | mã phân công, mã nhân viên, mã ca, vai trò, trạng thái, cột giờ bắt đầu cũ (ghi `0`), lý do hủy, mã quản lý xác nhận |
+
+Trạng thái phân công gồm `0` (Dự kiến), `1` (Đã xác nhận) và `3` (Đã hủy).
+Khi đọc dữ liệu cũ, chương trình chuyển trạng thái `2` (Đang trực) thành `1`.
 | `DP` | mã nhân viên dự phòng |
 
 Snapshot có ca của nhiều tuần dùng `PBL2_ADMIN_CSV,3,YYYY-MM-DD` hoặc

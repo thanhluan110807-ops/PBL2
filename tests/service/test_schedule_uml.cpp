@@ -34,10 +34,8 @@ int main() {
     PhaiLoi([&] { Shift::TuThoiDiem("X",Tuan,Tuan+86460,1,0,false); });
     PhaiLoi([&] { Shift::TuThoiDiem("X",Tuan+1,Tuan+3600,1,0,false); });
     ShiftAssignment P("P","B1","S",AssignmentRole::TruongCa);
-    PhaiLoi([&] { P.GhiNhanBatDau(C.LayBatDau()); });
-    P.XacNhan(); P.XacNhan(); P.GhiNhanBatDau(C.LayBatDau());
-    PhaiLoi([&] { P.Huy("nghi"); });
-    PhaiLoi([&] { P.GhiNhanBatDau(C.LayBatDau()); });
+    P.XacNhan(); P.XacNhan(); P.Huy("nghi");
+    assert(P.LayTrangThai() == AssignmentStatus::DaHuy);
     ShiftAssignment H("H","B2","S",AssignmentRole::BacSi);
     PhaiLoi([&] { H.Huy("  "); }); H.Huy("Nghi om");
     PhaiLoi([&] { H.XacNhan(); });
@@ -66,7 +64,6 @@ int main() {
     R.XacNhanPhanCong(Ma,N,"QL01"); assert(R.TimPhanCong(Ma)==DiaChi);
     R.XacNhanPhanCong(Ma,N,"QL02");
     assert(DiaChi->LayMaQuanLyXacNhan()=="QL01");
-    PhaiLoi([&] { R.GhiNhanBatDau(Ma,C.LayBatDau()-1); });
     auto Tang=SchedulerService(N,R).DeXuatTangCuong("S",1,0);
     assert(Tang.KichThuoc()==1 && Tang[0].MaNhanVien!="B1" && R.SoPhanCong()==2);
     PhaiLoi([&] { SchedulerService(N,R).DeXuatTangCuong("S",0,1); });
@@ -76,8 +73,8 @@ int main() {
     auto Bu=SchedulerService(N,R).LapLichDuKien();
     assert(Bu.KichThuoc()==1 && Bu[0].LayMaPhanCong()!=Ma);
     R.ThemPhanCong(Bu[0],N); R.XacNhanPhanCong(Bu[0].LayMaPhanCong(),N,"QL02");
-    R.GhiNhanBatDau(Bu[0].LayMaPhanCong(),C.LayBatDau());
-    PhaiLoi([&] { SchedulerService(N,R).TimNguoiThayCa(Bu[0].LayMaPhanCong()); });
+    PhaiLoi([&] { SchedulerService(N,R).TimNguoiThayCa(Ma); });
+    assert(!SchedulerService(N,R).TimNguoiThayCa(Bu[0].LayMaPhanCong()).Rong());
     const auto ThuMuc=std::filesystem::temp_directory_path()/("pbl2-uml-"+std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     std::filesystem::create_directory(ThuMuc); const auto Tep=(ThuMuc/"lich.txt").string();
     ScheduleFileManager::LuuLichTruc(Tep,R); ScheduleFileManager::LuuLichTruc(Tep,R);
@@ -86,7 +83,7 @@ int main() {
     assert(Doc->TimPhanCong(Ma)->LayLyDoHuy()=="Nghi dot xuat");
     assert(Doc->TimPhanCong(Ma)->LayMaQuanLyXacNhan()=="QL01");
     assert(Doc->TimPhanCong(Bu[0].LayMaPhanCong())->LayMaQuanLyXacNhan()=="QL02");
-    assert(Doc->TimPhanCong(Bu[0].LayMaPhanCong())->LayThoiDiemBatDau()==C.LayBatDau());
+    assert(Doc->TimPhanCong(Bu[0].LayMaPhanCong())->LayTrangThai()==AssignmentStatus::DaXacNhan);
     std::stringstream DongPhanCong;
     ScheduleFileManager::GhiPhanCong(DongPhanCong, *Doc->TimPhanCong(Ma));
     std::string LoaiDong; DongPhanCong >> LoaiDong;
@@ -101,6 +98,13 @@ int main() {
     PhaiLoi([&] { ScheduleFileManager::DocLichTruc(Tep,N); });
     std::istringstream Sai("\"P\" \"B1\" \"S\" 0 0 10 \"\"");
     PhaiLoi([&] { ScheduleFileManager::DocPhanCong(Sai); });
+    std::istringstream BanCu("\"P-CU\" \"B1\" \"S\" 1 2 1793577600 \"\" \"QL01\"");
+    const auto DaChuyen = ScheduleFileManager::DocPhanCong(BanCu, true);
+    assert(DaChuyen.LayTrangThai() == AssignmentStatus::DaXacNhan);
+    assert(DaChuyen.LayMaPhanCong() == "P-CU" && DaChuyen.LayMaQuanLyXacNhan() == "QL01");
+    std::ostringstream DongDaChuyen;
+    ScheduleFileManager::GhiPhanCong(DongDaChuyen, DaChuyen);
+    assert(DongDaChuyen.str() == "PC \"P-CU\" \"B1\" \"S\" 1 1 0 \"\" \"QL01\"\n");
 
     AdminData A;
     A.DanhSachQuanLy.ThemCuoi(QuanLy("QL02", "Nguyễn, \"Bình\""));
@@ -109,7 +113,7 @@ int main() {
     for (int I=0; I<R.SoPhanCong(); ++I) A.Lich.PhanCong.ThemCuoi(R.LayPhanCong(I));
     AdminFileManager::Luu(Tep,A); auto AD=AdminFileManager::Doc(Tep);
     assert(AD.Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DaHuy);
-    assert(AD.Lich.PhanCong[2].LayTrangThai()==AssignmentStatus::DangTruc);
+    assert(AD.Lich.PhanCong[2].LayTrangThai()==AssignmentStatus::DaXacNhan);
     assert(AD.Lich.PhanCong[0].LayMaQuanLyXacNhan()=="QL01");
     assert(AD.Lich.PhanCong[2].LayMaQuanLyXacNhan()=="QL02");
     assert(AD.TimQuanLy("QL02") && AD.TimQuanLy("QL02")->LayHoTen()=="Nguyễn, \"Bình\"");

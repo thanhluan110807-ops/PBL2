@@ -100,7 +100,35 @@ void KiemTraBacSiDanhGiaKhiCho() {
     std::remove("bac-si-xem-lai.csv");
 }
 
+void KiemTraLyDoDieuDuong() {
+    PatientRegistry R;
+    Patient P("P1");
+    P.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
+    R.ThemBenhNhan(P);
+    TriageService T(R);
+    const auto& V = T.TiepNhan("V1", "P1", 100, "Kham");
+    const VitalSigns S(80, 120, 18, 98, 10);
+    T.XacNhanDanhGia("V1", S, 101, "DD1", 3, "Muc khac goi y", true);
+    // Với lần đánh giá lại, chỉ cần lý do khi chọn khác gợi ý mới.
+    PhaiTuChoi([&] { T.XacNhanDanhGia("V1", S, 102, "DD1", 3, " \t"); });
+    assert(V.SoDanhGia() == 1 && V.LayDanhGiaGanNhat().CanDanhGiaLai());
+    T.XacNhanDanhGia("V1", S, 102, "DD1", 2, "");
+    assert(V.SoDanhGia() == 2 && !V.LayDanhGiaGanNhat().CanDanhGiaLai());
+    T.XacNhanDanhGia("V1", S, 103, "DD1", 2, "", true);
+    assert(V.LayDanhGiaGanNhat().CanDanhGiaLai());
+
+    VisitFileManager F;
+    F.LuuLanKham(R, T, "ly-do-dieu-duong.csv");
+    PatientRegistry Moi; Moi.ThemBenhNhan(P);
+    F.DocLanKham(Moi, "ly-do-dieu-duong.csv");
+    const auto& Sau = *Moi.TimLanKham("V1");
+    assert(Sau.SoDanhGia() == 3 && Sau.LayDanhGiaTai(1).LayMuc() == 2);
+    assert(Sau.LayDanhGiaTai(1).LayLyDo().empty() && Sau.LayDanhGiaGanNhat().CanDanhGiaLai());
+    std::remove("ly-do-dieu-duong.csv");
+}
+
 int main() {
+    KiemTraLyDoDieuDuong();
     KiemTraBacSiDanhGiaKhiCho();
     PatientRegistry R;
     Patient P("BN1");
@@ -118,11 +146,10 @@ int main() {
     const auto XacNhan = [&](int Muc, const char* LyDo) {
         T.XacNhanDanhGia("V1", KhacMuc, 101, "DD1", Muc, LyDo);
     };
-    PhaiTuChoi([&] { XacNhan(2, " "); });
     PhaiTuChoi([&] { XacNhan(6, "Ly do"); });
     PhaiTuChoi([&] { T.DanhGia("V1", KhacMuc,101,"DD1"); });
     assert(V.SoDanhGia() == 0 && T.SoDangCho() == 0);
-    XacNhan(2, "Da doi chieu hai nhom");
+    XacNhan(2, "");
     // Khi đã rõ ngày sinh, lần đo mới dùng tuổi thật, không phụ thuộc hai nhóm cũ.
     Patient CoNgaySinh("BN3", "", Gender::ChuaXacDinh, Date{1,1,1940});
     CoNgaySinh.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64, NhomTuoi::Tu65TroLen);
@@ -134,13 +161,10 @@ int main() {
     const auto& A = V.LayDanhGiaGanNhat();
     assert(A.LayMuc() == 2 && A.LayMucNhomChinh() == 2 && A.LayMucNhomThuHai() == 1);
     assert(A.CanDanhGiaLaiNgay() && A.CanDanhGiaLai());
-    PhaiTuChoi([&] { T.XacNhanDanhGia("V1", OnDinh,102,"DD2",5,""); });
     // Khi đã làm rõ tuổi, API cũ cũng không được xóa cảnh báo chỉ bằng phép tính lại.
     R.CapNhatHoSo("BN1","","",Gender::ChuaXacDinh,nullptr,NhomTuoi::Tu13Den64);
     PhaiTuChoi([&] { T.DanhGia("V1", OnDinh,102,"DD2"); });
-    PhaiTuChoi([&] { T.XacNhanDanhGia("V1", OnDinh,102,"DD2",5,"\t"); });
     R.CapNhatHoSo("BN1","","",Gender::ChuaXacDinh,nullptr,NhomTuoi::Tu13Den64,NhomTuoi::Tu65TroLen);
-    PhaiTuChoi([&] { T.XacNhanDanhGia("V2", OnDinh,101,"DD1",2,""); });
     for (const auto& NguyCap : {VitalSigns(80,120,18,89,15), VitalSigns(80,120,18,99,8)})
     {
         const auto ChuaBiet = TriageAssessment::DuKien(*R.TimBenhNhan("BN2"), NguyCap,101,"DD1");
@@ -148,7 +172,7 @@ int main() {
         PhaiTuChoi([&] { T.XacNhanDanhGia("V2", NguyCap,101,"DD1",2,"Da xem"); });
     }
     assert(U.SoDanhGia() == 0 && V.SoDanhGia() == 1 && T.SoDangCho() == 1);
-    T.XacNhanDanhGia("V2", OnDinh,101,"DD2",2,"Chua ro tuoi");
+    T.XacNhanDanhGia("V2", OnDinh,101,"DD2",2,"");
     assert(U.LayDanhGiaGanNhat().LayMucDeXuat() == 0 && !U.LayDanhGiaGanNhat().CanDanhGiaLai());
     T.XacNhanDanhGia("V1", KhacMuc,103,"DD1",2,"Da doi chieu hai nhom");
     assert(T.LayDanhSachCho()[0]->LayMaLanKham() == "V1");

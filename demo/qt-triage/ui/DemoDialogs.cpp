@@ -453,14 +453,15 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
     auto *Gcs = K.Truong("GCS", "GCS (3–15)", "", "Hợp lệ: 3–15 điểm, số nguyên.");
     const Patient *P = Registry.TimBenhNhan(V->LayMaBenhNhan());
     if (V->SoDanhGia() && V->LayDanhGiaGanNhat().CanDanhGiaLai())
-        K.VanBan("Lượt này cần đánh giá lại. Ghi số đo mới và lý do để lưu kết quả.");
+        K.VanBan("Lượt này cần đánh giá lại. Ghi số đo mới và xác nhận mức.");
     auto* GoiY = Nhan("", "notice");
     GoiY->setWordWrap(true); GoiY->setObjectName("goiYPhanLoai"); K.Form->addRow(GoiY);
     auto* ChonMuc = new QComboBox;
     ChonMuc->setObjectName("MucXacNhan"); ChonMuc->addItem("Chọn mức");
     for (int I = 1; I <= 5; ++I) ChonMuc->addItem(QString("Mức %1").arg(I));
     K.Form->addRow("Mức xác nhận", ChonMuc);
-    auto* LyDo = K.Truong("LyDoXacNhan", "Lý do xác nhận / kết quả đánh giá lại");
+    auto* LyDo = K.Truong("LyDoXacNhan", "Lý do xác nhận / kết quả đánh giá lại", "",
+                          "Chỉ bắt buộc khi mức xác nhận khác mức hệ thống gợi ý.");
     auto* XemLai = new QCheckBox("Yêu cầu nhân viên có kinh nghiệm đánh giá lại");
     K.Form->addRow(XemLai);
     const auto DocSinhHieu = [&] {

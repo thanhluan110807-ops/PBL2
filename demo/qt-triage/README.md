@@ -82,7 +82,7 @@ giữ mã đó cùng lịch trực khi mở lại.
    chứng nhập riêng cho lần mới. Chữ nội dung 18px, tiêu đề 24px.
    Hồ sơ cùng tên không tự gộp. Mã hoặc CCCD trùng bị từ chối; mỗi Patient chỉ
    có một Visit đang mở. Patient mới có thể chưa rõ tên/tuổi.
-3. Điều dưỡng mở chi tiết lượt ở **Tiếp nhận**, nhập đủ sinh hiệu, đối chiếu gợi ý và bấm **Xác nhận mức**. Có thể xác nhận ngay khi chưa biết tuổi bằng cách chọn mức và ghi lý do. Hai nhóm dự kiến hiển thị hai kết quả riêng. Nếu đổi mức, chưa chắc chắn hoặc yêu cầu đánh giá lại, ghi nhận xét đi kèm. Dấu hiệu nguy cấp chung hiển thị cảnh báo xử trí ngay.
+3. Điều dưỡng mở chi tiết lượt ở **Tiếp nhận**, nhập sinh hiệu, đối chiếu gợi ý và bấm **Xác nhận mức**. Chỉ bắt buộc ghi lý do khi chọn khác mức gợi ý của hệ thống. Nếu chưa có mức gợi ý chung, điều dưỡng tự chọn mức. Hai nhóm dự kiến hiển thị hai kết quả riêng. Có thể đánh dấu yêu cầu xem lại khi cần. Dấu hiệu nguy cấp chung hiển thị cảnh báo xử trí ngay.
 4. Gọi khám: chọn vai trò **Bác sĩ**, vào **Hàng chờ** và bấm **Gọi lượt tiếp theo**.
    Tab **Khám** hiện bệnh nhân vừa gọi. Xử lý lượt đang khám trước khi gọi lượt
    khác. Bộ lọc chỉ ảnh hưởng hiển thị. Mức cao hơn luôn đi trước; khi hai đầu

@@ -78,9 +78,9 @@ void KiemTraDanhGiaKeTiep(const TriageAssessment& A, std::time_t LucNhan, const 
         BaoLoi("Cần xác nhận mức phân loại");
     if (A.LaDanhGiaBacSiKhiCho() && (!Truoc || !Truoc->CanDanhGiaLai()))
         BaoLoi("Đánh giá của bác sĩ tại hàng chờ phải theo sau một lượt cần đánh giá lại");
-    if (Truoc && Truoc->CanDanhGiaLai() &&
-        (!A.DaXacNhanMuc() || A.LayLyDo().find_first_not_of(" \t\r\n") == std::string::npos))
-        BaoLoi("Ghi nhận kết quả đánh giá lại và lý do");
+    // Sau khi có cờ xem lại, cần xác nhận mức mới. Lý do được kiểm tra khi chọn mức.
+    if (Truoc && Truoc->CanDanhGiaLai() && !A.DaXacNhanMuc())
+        BaoLoi("Cần xác nhận mức sau khi đánh giá lại");
 }
 
 bool LaBacSiPhuTrachLucDanhGia(const Vector<DoctorParticipation>& LichSu, const TriageAssessment& A) {
@@ -292,9 +292,13 @@ void TriageAssessment::XacNhan(int MucChon, const std::string& GhiChu, bool YeuC
     if (MucChon < 1 || MucChon > 5) BaoLoi("Chọn mức xác nhận từ 1 đến 5");
     if (MaNguoiDanhGia.find_first_not_of(" \t\r\n") == std::string::npos) BaoLoi("Thiếu người xác nhận");
     if (SinhHieu.CoDauHieuNguyCap() && MucChon != 1) BaoLoi("Có dấu hiệu nguy cấp, cần xử trí ngay ở mức 1");
-    if ((MucChon != LayMucDeXuat() || !MucNhomChinh || MucNhomThuHai || YeuCauXemLai || LaBacSi) &&
-        GhiChu.find_first_not_of(" \t\r\n") == std::string::npos)
-        BaoLoi("Ghi lý do xác nhận mức hoặc yêu cầu đánh giá lại");
+    const int MucGoiY = LayMucDeXuat();
+    // Mức 0 biểu thị chưa có một gợi ý chung để so sánh.
+    if (GhiChu.find_first_not_of(" \t\r\n") == std::string::npos) {
+        if (LaBacSi) BaoLoi("Thiếu nội dung xác nhận của bác sĩ");
+        if (MucGoiY > 0 && MucChon != MucGoiY)
+            BaoLoi("Nhập lý do khi mức xác nhận khác mức gợi ý");
+    }
     LyDo = GhiChu;
     Muc = MucChon;
     DaXacNhan = true;

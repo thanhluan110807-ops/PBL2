@@ -24,6 +24,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QComboBox>
+#include <QCheckBox>
 #include <QPushButton>
 #include <QPixmap>
 #include <QEvent>
@@ -113,10 +114,9 @@ int main(int So,char** Args) {
         auto* LuaChon = H->findChild<QComboBox*>("MucXacNhan"); assert(LuaChon && LuaChon->currentIndex() == 0);
         auto* GoiY = H->findChild<QLabel*>("goiYPhanLoai");
         assert(GoiY && GoiY->text().contains("mức 1") && GoiY->text().contains("mức 2"));
-        LuaChon->setCurrentIndex(2);
         H->findChild<QPushButton*>("luu")->click();
         assert(H->isVisible() && !H->findChild<QLabel*>("loiTong")->text().isEmpty());
-        Nhap("LyDoXacNhan","Đã đối chiếu hai nhóm");
+        LuaChon->setCurrentIndex(2);
         Nhap("HuyetApTamTruong","86");
         H->findChild<QPushButton*>("luu")->click();
         assert(H->isVisible() && H->findChild<QLabel*>("loiTong")->text().contains("tâm trương"));
@@ -242,11 +242,35 @@ int main(int So,char** Args) {
         assert(Chon && !Chon->isEnabled() && Chon->currentIndex() == 1 && GoiY->text().contains("xử trí ngay"));
         Nhap("GCS","15"); Nhap("Mach","80"); Nhap("HuyetAp","120"); Nhap("NhipTho","18"); Nhap("SpO2","98");
         assert(Chon->currentIndex() == 0 && GoiY->text().contains("Chưa rõ tuổi"));
-        Chon->setCurrentIndex(3); Nhap("LyDoXacNhan","Điều dưỡng đã đánh giá ban đầu");
-        Hop()->findChild<QPushButton*>("luu")->click();
+        Chon->setCurrentIndex(3);
+        auto* H = Hop();
+        auto* XemLai = H->findChild<QCheckBox*>();
+        assert(XemLai);
+        XemLai->setChecked(true);
+        H->findChild<QPushButton*>("luu")->click();
+        assert(!H->isVisible());
     });
     W.MoDanhGia("LK002");
     assert(T.SoDangCho() == 1 && R.TimLanKham("LK002")->LayDanhGiaGanNhat().LayMucDeXuat() == 0);
+    const auto& V = *R.TimLanKham("LK002");
+    assert(V.LayDanhGiaGanNhat().CanDanhGiaLai());
+    R.CapNhatHoSo(V.LayMaBenhNhan(), "", "", Gender::ChuaXacDinh, nullptr, NhomTuoi::Tu13Den64);
+    QTimer::singleShot(0, [] {
+        Nhap("Mach", "80"); Nhap("HuyetAp", "120"); Nhap("NhipTho", "18");
+        Nhap("SpO2", "95"); Nhap("GCS", "10");
+        auto* H = Hop();
+        auto* Chon = H->findChild<QComboBox*>("MucXacNhan");
+        assert(Chon && Chon->currentIndex() == 2);
+        auto* Luu = H->findChild<QPushButton*>("luu");
+        Chon->setCurrentIndex(3);
+        Luu->click();
+        assert(H->isVisible() && H->findChild<QLabel*>("loiTong")->text().contains("khác mức gợi ý"));
+        Chon->setCurrentIndex(2);
+        Luu->click();
+        assert(!H->isVisible());
+    });
+    W.MoDanhGia("LK002");
+    assert(V.SoDanhGia() == 2 && V.LayDanhGiaGanNhat().LayMuc() == 2 && !V.LayDanhGiaGanNhat().CanDanhGiaLai());
     HenChonVaiTro("vaiTroBacSi","BS1"); Bam("doiVaiTro");
     for (const QString SoDo : {"89.99999", "94.99999", "96.99999", "98"}) {
         const double SpO2 = SoDo.toDouble();

@@ -12,9 +12,13 @@ file chưa commit sẽ không xuất hiện trong một checkout khác chỉ t�
 Người dùng yêu cầu làm việc, commit và push trực tiếp trên `dev`. Quyết định
 này ưu tiên hơn các chỉ dẫn dùng nhánh `work` trong tài liệu lịch sử.
 
+## Thời điểm kết thúc lần khám — 03/12/2026
+
+Chi tiết lượt đã kết thúc hiển thị giờ bác sĩ xác nhận kết thúc theo UTC+7. Visit CSV v8 lưu mốc này và đọc được v1–v7. Lượt cũ thiếu giờ hiển thị **Chưa ghi nhận**.
+
 ## Huyết áp tâm trương — 01/12/2026
 
-Điều dưỡng có thể nhập tâm trương khi ghi sinh hiệu. Bác sĩ xem cặp huyết áp đã lưu khi xác nhận mức. Visit CSV v7 lưu thêm tâm trương, đọc v1–v6 với trạng thái chưa ghi nhận. Ngưỡng phân loại theo huyết áp áp dụng cho tâm thu. Xem [định dạng](../repository/visit-files.md#visit-csv-v7-và-đọc-tương-thích-v1v6).
+Điều dưỡng có thể nhập tâm trương khi ghi sinh hiệu. Bác sĩ xem cặp huyết áp đã lưu khi xác nhận mức. Visit CSV từ v7 lưu thêm tâm trương, đọc v1–v6 với trạng thái chưa ghi nhận. Ngưỡng phân loại theo huyết áp áp dụng cho tâm thu. Xem [định dạng](../repository/visit-files.md#visit-csv-v8-và-đọc-tương-thích-v1v7).
 
 ## Xác nhận phân loại — 29/11/2026
 

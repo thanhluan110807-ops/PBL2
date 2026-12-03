@@ -176,12 +176,14 @@ void VisitFileManager::LuuLanKham(const PatientRegistry& R,const TriageService& 
     for (int I=0;I<CacDong.KichThuoc();++I) CacLan.ThemCuoi(CacDong[I].LanKham->LayBanChup());
     const auto Hang = T.LayTrangThaiHangCho(); KiemTra(R,CacLan,Hang);
     std::ostringstream Ra; Ra.imbue(std::locale::classic());
-    Ghi(Ra,{"PBL2_VISIT","7"});
+    Ghi(Ra,{"PBL2_VISIT","8"});
     Ghi(Ra,{"META",std::to_string(Hang.ThuTu),Hang.UuTienQuayLai ? "1":"0"});
     int SoBanGhi=1;
     for (int I=0;I<CacLan.KichThuoc();++I) {
         const auto& V=CacLan[I];
-        Ghi(Ra,{"VISIT",V.MaLanKham,V.MaBenhNhan,std::to_string(V.ThoiDiemTiepNhan),TenTrangThai(V.TrangThai),V.TrieuChungChinh}); ++SoBanGhi;
+        const auto LucKetThuc = V.ThoiDiemKetThuc ? std::to_string(V.ThoiDiemKetThuc) : "";
+        Ghi(Ra,{"VISIT",V.MaLanKham,V.MaBenhNhan,std::to_string(V.ThoiDiemTiepNhan),
+                TenTrangThai(V.TrangThai),V.TrieuChungChinh,LucKetThuc}); ++SoBanGhi;
         for (int J=0;J<V.DanhGia.KichThuoc();++J) {
             const auto& A=V.DanhGia[J]; const auto& S=A.LaySinhHieu();
             const auto TamTruong = S.CoHuyetApTamTruong() ? std::to_string(S.LayHuyetApTamTruong()) : "";
@@ -238,7 +240,7 @@ TrangThaiHangCho VisitFileManager::DocLanKham(PatientRegistry& R,const std::stri
     int Dong=1,Dau=1; Vector<std::string> D;
     if (!CsvFile::DocBanGhi(Vao,D,Dong,Dau)) Loi("Thieu tieu de Visit");
     SoCot(D,2);
-    if (D[0] != "PBL2_VISIT" || D[1].size() != 1 || D[1][0] < '1' || D[1][0] > '7')
+    if (D[0] != "PBL2_VISIT" || D[1].size() != 1 || D[1][0] < '1' || D[1][0] > '8')
         Loi("Khong ho tro luoc do Visit nay");
     const int PhienBan = DocInt(D[1]);
     Vector<BanChupLanKham> CacLan; TrangThaiHangCho Hang;
@@ -256,9 +258,14 @@ TrangThaiHangCho VisitFileManager::DocLanKham(PatientRegistry& R,const std::stri
             } else {
                 if (!CoMeta) Loi("Thieu META");
                 if (D[0]=="VISIT") {
-                    SoCot(D,6); BanChupLanKham V;
+                    SoCot(D, PhienBan >= 8 ? 7 : 6); BanChupLanKham V;
                     V.MaLanKham=D[1]; V.MaBenhNhan=D[2]; V.ThoiDiemTiepNhan=DocLuc(D[3]);
                     V.TrangThai=DocTrangThai(D[4]); V.TrieuChungChinh=D[5];
+                    // Các file cũ và ô trống trong v8 không có mốc kết thúc.
+                    if (PhienBan >= 8 && !D[6].empty()) {
+                        V.ThoiDiemKetThuc = DocLuc(D[6]);
+                        if (V.ThoiDiemKetThuc <= 0) Loi("Thoi diem ket thuc khong hop le");
+                    }
                     CacLan.ThemCuoi(V); ChiSo=CacLan.KichThuoc()-1;
                 } else if (D[0]=="HANGCHO") {
                     SoCot(D,4); Hang.CacMuc.ThemCuoi({D[1],DocLuc(D[2]),DocThuTu(D[3])}); ChiSo=-1;

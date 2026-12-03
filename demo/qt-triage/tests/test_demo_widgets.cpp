@@ -384,11 +384,22 @@ int main(int SoThamSo, char** ThamSo) {
     DoiVaiTro("vaiTroBacSi", "BS01");
     QTimer::singleShot(0, [&] {
         assert(!Hop()->findChild<QPushButton*>("danhGia"));
+        assert(!Hop()->findChild<QLabel*>("chiTietKetThuc"));
         assert(Hop()->findChild<QPushButton*>("chuyenCls")); Bam(Hop(), "dongHop");
     });
     W.MoChiTiet("LK001");
+    const auto TruocKetThuc = std::time(nullptr);
     QTimer::singleShot(0, [] { Bam(Hop(), "xacNhanDong"); }); W.XacNhanDong("LK001", false);
     assert(R.TimLanKham("LK001")->LayTrangThai() == VisitStatus::DaKetThuc);
+    const auto SauKetThuc = std::time(nullptr);
+    const auto LucKetThuc = R.TimLanKham("LK001")->LayThoiDiemKetThuc();
+    assert(TruocKetThuc <= LucKetThuc && LucKetThuc <= SauKetThuc);
+    QTimer::singleShot(0, [=] {
+        const auto HienThi = Tim<QLabel>(Hop(), "chiTietKetThuc")->text();
+        assert(HienThi == "Thời điểm kết thúc: " + DemoUi::ThoiDiem(LucKetThuc) + " (UTC+7)");
+        Bam(Hop(), "dongHop");
+    });
+    W.MoChiTiet("LK001");
     Bam(&W, "nav9");
     UngDung.processEvents();
     assert(Tim<QLabel>(&W, "chuaGoiKham")->isVisible());
@@ -404,6 +415,7 @@ int main(int SoThamSo, char** ThamSo) {
     assert(BangDong->rowCount() == 1 && !BangDong->item(0,5)->text().contains("Đánh giá lại ngay"));
     QTimer::singleShot(0, [] {
         assert(!Hop()->findChild<QLabel*>("canhBaoDanhGia"));
+        assert(!Hop()->findChild<QLabel*>("chiTietKetThuc"));
         bool CoLichSu = false;
         for (auto* N : Hop()->findChildren<QLabel*>())
             if (N->text().contains("Đánh giá lại ngay")) CoLichSu = true;

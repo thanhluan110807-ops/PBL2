@@ -203,7 +203,24 @@ void KiemTraLichSuCanLamSang(const BanChupLanKham& BanChup) {
     }
 }
 
+// Mốc kết thúc phải từ lúc tiếp nhận trở đi và không trước diễn biến đã ghi.
+void KiemTraMocKetThuc(std::time_t Luc, std::time_t LucNhan,
+                       const Vector<TriageAssessment>& DanhGia,
+                       const Vector<DoctorParticipation>& BacSi) {
+    if (Luc <= 0 || Luc < LucNhan ||
+        (!DanhGia.Rong() && Luc < DanhGia[DanhGia.KichThuoc() - 1].LayThoiDiemDanhGia()))
+        BaoLoi("Thời điểm kết thúc lần khám không hợp lệ");
+    for (int I = 0; I < BacSi.KichThuoc(); ++I)
+        if (Luc < BacSi[I].LayThoiDiemThamGia())
+            BaoLoi("Không thể kết thúc trước khi bác sĩ tham gia khám");
+}
+
 void KiemTraTrangThaiBanChup(const BanChupLanKham& BanChup) {
+    if (BanChup.ThoiDiemKetThuc != 0) {
+        if (BanChup.TrangThai != VisitStatus::DaKetThuc) SaiTrangThai();
+        KiemTraMocKetThuc(BanChup.ThoiDiemKetThuc, BanChup.ThoiDiemTiepNhan,
+                          BanChup.DanhGia, BanChup.BacSiThamGiaChiTiet);
+    }
     const bool DaKham = !BanChup.DanhGia.Rong() && !BanChup.BacSiThamGia.Rong();
     const bool CoCls = !BanChup.CanLamSang.Rong();
     const bool CoKetQuaCuoi = CoCls &&
@@ -374,6 +391,7 @@ BanChupLanKham Visit::LayBanChup() const {
     BanChup.MaBenhNhan = MaBenhNhan;
     BanChup.TrieuChungChinh = TrieuChungChinh;
     BanChup.ThoiDiemTiepNhan = ThoiDiemTiepNhan;
+    BanChup.ThoiDiemKetThuc = ThoiDiemKetThuc;
     BanChup.TrangThai = TrangThaiLanKham;
     BanChup.DanhGia = LichSuDanhGia;
     BanChup.CanLamSang = LichSuCanLamSang;
@@ -405,6 +423,7 @@ Visit* Visit::TuBanChup(const BanChupLanKham& BanChup) {
                 Moi->LichSuBacSiThamGiaKham.ThemCuoi(DoctorParticipation(BanChup.BacSiThamGia[I], 0));
         }
         Moi->TrangThaiLanKham = BanChup.TrangThai;
+        Moi->ThoiDiemKetThuc = BanChup.ThoiDiemKetThuc;
     } catch (...) {
         delete Moi;
         throw;
@@ -510,6 +529,9 @@ void Visit::DanhDauQuayLai() {
 }
 void Visit::KetThucLanKham() {
     if (TrangThaiLanKham != VisitStatus::DangKham || LichSuBacSiThamGiaKham.Rong()) SaiTrangThai();
+    const auto Luc = std::time(nullptr);
+    KiemTraMocKetThuc(Luc, ThoiDiemTiepNhan, LichSuDanhGia, LichSuBacSiThamGiaKham);
+    ThoiDiemKetThuc = Luc;
     TrangThaiLanKham = VisitStatus::DaKetThuc;
 }
 void Visit::HuyLanKham() { KiemTraDangMo(); TrangThaiLanKham = VisitStatus::DaHuy; }

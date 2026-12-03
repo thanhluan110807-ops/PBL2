@@ -121,6 +121,7 @@ struct BanChupLanKham {
 
 
     Vector<DoctorParticipation> BacSiThamGiaChiTiet;
+    std::time_t ThoiDiemKetThuc = 0; // 0 khi chưa có mốc kết thúc, kể cả trong hồ sơ cũ.
 };
 
 class Visit {
@@ -129,6 +130,7 @@ class Visit {
     const std::string MaLanKham, MaBenhNhan;
     std::string TrieuChungChinh;
     std::time_t ThoiDiemTiepNhan;
+    std::time_t ThoiDiemKetThuc = 0;
     VisitStatus TrangThaiLanKham;
     Vector<TriageAssessment> LichSuDanhGia;
     Vector<BanGhiCanLamSang> LichSuCanLamSang;
@@ -151,6 +153,7 @@ public:
     const std::string& LayTrieuChungChinh() const { return TrieuChungChinh; }
     std::string LayKetQuaCanLamSang() const;
     std::time_t LayThoiDiemTiepNhan() const { return ThoiDiemTiepNhan; }
+    std::time_t LayThoiDiemKetThuc() const { return ThoiDiemKetThuc; }
     VisitStatus LayTrangThai() const { return TrangThaiLanKham; }
     // Kiểm tra cờ xem lại mới nhất và quyền của bác sĩ theo trạng thái lượt khám.
     bool ChoPhepBacSiDanhGiaLai(const std::string& MaBacSi) const;

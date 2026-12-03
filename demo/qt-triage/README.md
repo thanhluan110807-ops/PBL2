@@ -88,7 +88,9 @@ giữ mã đó cùng lịch trực khi mở lại.
    khác. Bộ lọc chỉ ảnh hưởng hiển thị. Mức cao hơn luôn đi trước; khi hai đầu
    hàng cùng mức, luân phiên quay lại/lần đầu, lần hòa đầu tiên ưu tiên quay lại.
 5. Chi tiết: bác sĩ phụ trách có thể chỉ định cận lâm sàng, ghi kết quả và
-   đưa Visit vào hàng quay lại. Bác sĩ có thể kết thúc lượt mình đang khám.
+   đưa Visit vào hàng quay lại. Khi bác sĩ xác nhận kết thúc lượt đang khám,
+   **Chi tiết lần khám** hiển thị giờ kết thúc theo UTC+7. Lượt cũ thiếu mốc
+   này hiển thị **Chưa ghi nhận**.
    Điều dưỡng có thể đánh giá lại và hủy lượt đang chờ từ trang **Lượt khám**. Lịch sử đánh giá, bác sĩ
    tham gia và cận lâm sàng đọc từ Visit thật. Thông tin được xếp thành từng
    dòng nhãn/giá trị từ trên xuống; nội dung dài cuộn trong hộp thoại.
@@ -138,7 +140,7 @@ Nhóm 1–5 tuổi lấy mức khẩn cấp cao nhất theo các tuổi trong nh
 ngưỡng HA tâm thu 80 mmHg với công thức hiện tại. Các nhóm còn lại dùng bộ
 ngưỡng hiện có. Tuổi ước lượng trong Patient CSV cũ được đổi sang nhóm khi
 đọc; đánh giá lịch sử cũ giữ tuổi số và kết quả. File mới ghi Patient có cột
-`NhomTuoiDuKien`, `NhomTuoiThuHai` và Visit v7. Xem định dạng trong `docs/repository/visit-files.md`.
+`NhomTuoiDuKien`, `NhomTuoiThuHai` và Visit v8. Xem định dạng trong `docs/repository/visit-files.md`.
 
 Khi đánh giá sinh hiệu, điều dưỡng ghi tâm thu và có thể bổ sung tâm trương nếu đã đo được. Bác sĩ thấy cả hai chỉ số trong hộp xác nhận mức và lịch sử. Lần đo thiếu tâm trương hiển thị **Chưa ghi nhận**. Tiêu chí huyết áp dùng để gợi ý mức là tâm thu.
 

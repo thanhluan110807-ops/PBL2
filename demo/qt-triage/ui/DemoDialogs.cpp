@@ -591,6 +591,11 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
         ThemThongTin(K.NoiDung,"Trạng thái",TenTrangThai(*V),"chiTietTrangThai");
         ThemThongTin(K.NoiDung,"Triệu chứng",Chu(V->LayTrieuChungChinh()),"chiTietTrieuChung");
         ThemThongTin(K.NoiDung,"Tiếp nhận",ThoiDiem(V->LayThoiDiemTiepNhan())+" (UTC+7)","chiTietTiepNhan");
+        if (V->LayTrangThai() == VisitStatus::DaKetThuc) {
+            const auto Luc = V->LayThoiDiemKetThuc();
+            ThemThongTin(K.NoiDung, "Thời điểm kết thúc",
+                         Luc ? ThoiDiem(Luc) + " (UTC+7)" : "Chưa ghi nhận", "chiTietKetThuc");
+        }
         if (V->SoDanhGia()) {
             const auto Chuoi = CanhBaoHienTai(*V);
             if (!Chuoi.isEmpty()) ThemVanBan(K.NoiDung, Chuoi, "canhBaoDanhGia");

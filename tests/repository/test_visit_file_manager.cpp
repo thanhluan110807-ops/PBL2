@@ -35,6 +35,8 @@ void KiemTraKhoiPhuc() {
     T.DanhGia("V1",VitalSigns(80,120,18,98.25,15,80),104,"DD2");
     VaoHang(T,"V3","P3"); T.DanhGia("V3",VitalSigns(80,120,18,89,15),105,"DD1");
     assert(T.GoiTiep("BS3").LayMaLanKham()=="V3"); T.KetThuc("V3");
+    const auto LucKetThuc = R.TimLanKham("V3")->LayThoiDiemKetThuc();
+    assert(LucKetThuc > 0 && LucKetThuc >= R.TimLanKham("V3")->LayThamGiaTai(0).LayThoiDiemThamGia());
     T.TiepNhan("V4","P4",100,"Chờ đánh giá");
     T.TiepNhan("V5","P5",100,"Hủy"); T.Huy("V5");
     VaoHang(T,"V6","P6"); T.DanhGia("V6",VitalSigns(80,120,18,89,15),105,"DD1");
@@ -51,8 +53,10 @@ void KiemTraKhoiPhuc() {
     assert(Moi.TimLanKham("V1")->LayDanhGiaGanNhat().LaySinhHieu().LayHuyetApTamTruong() == 80);
     assert(!Moi.TimLanKham("V1")->LayDanhGiaTai(0).LaySinhHieu().CoHuyetApTamTruong());
     assert(Moi.TimLanKham("V3")->LayTrangThai()==VisitStatus::DaKetThuc);
+    assert(Moi.TimLanKham("V3")->LayThoiDiemKetThuc() == LucKetThuc);
     assert(Moi.TimLanKham("V4")->SoDanhGia()==0);
     assert(Moi.TimLanKham("V5")->LayTrangThai()==VisitStatus::DaHuy);
+    assert(Moi.TimLanKham("V5")->LayThoiDiemKetThuc() == 0);
     assert(Moi.TimLanKham("V6")->LayTrangThai()==VisitStatus::ChoCanLamSang);
     assert(KhoiPhuc.GoiTiep("BS5").LayMaLanKham()=="V2");
     assert(KhoiPhuc.GoiTiep("BS6").LayMaLanKham()=="V1");
@@ -97,7 +101,7 @@ void KiemTraThamGiaDayDu() {
     }
     std::ifstream Vao(Tep, std::ios::binary);
     const std::string DayDu((std::istreambuf_iterator<char>(Vao)), {});
-    assert(DayDu.find("PBL2_VISIT,7\n") == 0);
+    assert(DayDu.find("PBL2_VISIT,8\n") == 0);
     const auto TuChoi = [&](const std::string& Cu, const std::string& Moi) {
         std::string Sai = DayDu;
         const auto ViTri = Sai.find(Cu); assert(ViTri != std::string::npos);
@@ -208,6 +212,33 @@ void KiemTraDocV1() {
     assert(Moi.TimLanKham("V1")->LayThamGiaTai(2).LayThoiDiemThamGia() == 102);
     assert(Moi.TimLanKham("V1")->LayThamGiaTai(2).LayVaiTro() == DoctorRole::ThayThe);
 }
+
+void KiemTraMocKetThuc() {
+    const auto Thu = [](int PhienBan, const char* TrangThai, const char* CotCuoi, bool HopLe) {
+        {
+            std::ofstream Ra(Tep);
+            Ra << "PBL2_VISIT," << PhienBan << "\nMETA,0,1\nVISIT,V1,P1,100," << TrangThai << ",Dau" << CotCuoi
+               << "\nDANHGIA,V1,101,30,0,DD,80,120,18,98,15,5,80\nTHAMGIA,V1,BS1,102,KhamChinh,\nKETTHUC,4\n";
+        }
+        PatientRegistry R; Them(R, "P1");
+        VisitFileManager F;
+        try { F.DocLanKham(R, Tep); }
+        catch (const My_stdexcept&) { assert(!HopLe && R.SoLanKham() == 0); return; }
+        assert(HopLe);
+        TriageService T(R);
+        F.LuuLanKham(R, T, Tep);
+        PatientRegistry Moi; Them(Moi, "P1");
+        F.DocLanKham(Moi, Tep);
+        assert(Moi.TimLanKham("V1")->LayTrangThai() == VisitStatus::DaKetThuc);
+        assert(Moi.TimLanKham("V1")->LayThoiDiemKetThuc() == (PhienBan == 7 ? 0 : 102));
+    };
+    Thu(7, "DaKetThuc", "", true);
+    Thu(8, "DaKetThuc", ",102", true);
+    Thu(8, "DaKetThuc", ",101", false);
+    Thu(8, "DaKetThuc", ",0", false);
+    Thu(8, "DangKham", ",103", false);
+    Thu(8, "DaHuy", ",103", false);
+}
 void KiemTraNhomVaLichSuCu() {
     // Tuổi 1 với HA 75 từng cho mức 5. Đọc file cũ phải giữ kết quả đó.
     for (const char* PhienBan : {"1", "2", "3"}) {
@@ -245,7 +276,7 @@ void KiemTraLoi() {
     };
     ThuLoi(DayDu.substr(0,DayDu.rfind("KETTHUC,")));
     ThuLoi(DayDu + "LA,DU,LIEU\n");
-    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,7"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
+    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,8"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
     Sai=DayDu; auto ViTri=Sai.find("HANGCHO,"); assert(ViTri!=std::string::npos);
     Sai.replace(ViTri,7,"KHONGBIET"); ThuLoi(Sai);
     Sai=DayDu; ViTri=Sai.find("META,"); auto Cuoi=Sai.find('\n',ViTri);
@@ -263,6 +294,7 @@ int main() {
     KiemTraMocDanhGiaTaiHangCho();
     KiemTraThamChieuLanDoV6();
     KiemTraDocV1();
+    KiemTraMocKetThuc();
     KiemTraFifo();
     KiemTraKhoiPhuc();
     KiemTraLoi();

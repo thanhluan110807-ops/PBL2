@@ -36,7 +36,7 @@ void ThemDanhGia(BanChupLanKham& BanChup, std::time_t ThoiDiem = 101) {
 
 void KiemTraGiongNhau(const BanChupLanKham& Truoc, const BanChupLanKham& Sau) {
     assert(Truoc.MaLanKham == Sau.MaLanKham && Truoc.MaBenhNhan == Sau.MaBenhNhan);
-    assert(Truoc.ThoiDiemTiepNhan == Sau.ThoiDiemTiepNhan);
+    assert(Truoc.ThoiDiemTiepNhan == Sau.ThoiDiemTiepNhan && Truoc.ThoiDiemKetThuc == Sau.ThoiDiemKetThuc);
     assert(Truoc.TrieuChungChinh == Sau.TrieuChungChinh && Truoc.TrangThai == Sau.TrangThai);
     assert(Truoc.DanhGia.KichThuoc() == Sau.DanhGia.KichThuoc());
     for (int I = 0; I < Truoc.DanhGia.KichThuoc(); ++I) {
@@ -109,6 +109,7 @@ void KiemTraVongDoi() {
     delete BanHuySom;
     BanChupLanKham HuyCls = LanKham.LayBanChup();
     HuyCls.TrangThai = VisitStatus::DaHuy;
+    HuyCls.ThoiDiemKetThuc = 0;
     HuyCls.CanLamSang.ThemCuoi(BanGhiCanLamSang("CT", "BS2", false, ""));
     Visit* BanHuyCls = Visit::TuBanChup(HuyCls);
     delete BanHuyCls;

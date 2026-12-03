@@ -43,10 +43,13 @@
 #include <QFrame>
 #include <QGridLayout>
 #include <QResizeEvent>
+#include <QPalette>
 #include <QPainter>
+#include <QSet>
 #include <QSignalBlocker>
 #include <QStyledItemDelegate>
 #include <QStringList>
+#include <QTextCharFormat>
 #include <algorithm>
 #include <array>
 #include <vector>
@@ -72,16 +75,62 @@ QDate NgayCaTruc(const Shift& Ca) {
 }
 QDate TuanCaTruc(const Shift& Ca) { return ThuHai(NgayCaTruc(Ca)); }
 
+class LichChonTuan : public QCalendarWidget {
+protected:
+    void paintCell(QPainter* But, const QRect& O, const QDate& Ngay) const override {
+        QCalendarWidget::paintCell(But, O, Ngay);
+        if (Ngay != selectedDate() || !dateTextFormat(Ngay).hasProperty(QTextFormat::BackgroundBrush)) return;
+
+        // Ô đang chọn có nền riêng của Qt. Chấm xanh giữ dấu phân công trên ô này.
+        But->save();
+        But->setPen(Qt::white);
+        But->setBrush(QColor("#36A269"));
+        But->drawEllipse(QPoint(O.right() - 6, O.top() + 6), 3, 3);
+        But->restore();
+    }
+};
+
+void DanhDauNgayCoPhanCong(QCalendarWidget& Lich, const Schedule& DuLieu) {
+    QSet<QString> CacMaCa;
+    for (int I = 0; I < DuLieu.PhanCong.KichThuoc(); ++I) {
+        const auto& PhanCong = DuLieu.PhanCong[I];
+        if (PhanCong.DangHieuLuc()) CacMaCa.insert(DemoUi::Chu(PhanCong.MaCa));
+    }
+    QSet<QDate> CacNgay;
+    for (int I = 0; I < DuLieu.CacCa.KichThuoc(); ++I) {
+        const auto& Ca = DuLieu.CacCa[I];
+        if (CacMaCa.contains(DemoUi::Chu(Ca.LayMaCaTruc()))) CacNgay.insert(NgayCaTruc(Ca));
+    }
+
+    const auto DinhDangCu = Lich.dateTextFormat();
+    for (auto O = DinhDangCu.cbegin(); O != DinhDangCu.cend(); ++O)
+        if (!CacNgay.contains(O.key()) && !O.value().isEmpty()) Lich.setDateTextFormat(O.key(), {});
+
+    QTextCharFormat Xanh;
+    Xanh.setForeground(QColor("#166534"));
+    Xanh.setBackground(QColor("#DCF5E5"));
+    Xanh.setFontWeight(QFont::DemiBold);
+    for (const auto& Ngay : CacNgay)
+        if (DinhDangCu.value(Ngay) != Xanh) Lich.setDateTextFormat(Ngay, Xanh);
+}
+
 class ChonNgayTrongTuan : public QDateEdit {
 public:
     ChonNgayTrongTuan() {
         setCalendarPopup(true);
-        calendarWidget()->setFirstDayOfWeek(Qt::Monday);
+        auto* Lich = new LichChonTuan;
+        setCalendarWidget(Lich);
+        Lich->setFirstDayOfWeek(Qt::Monday);
+        Lich->setVerticalHeaderFormat(QCalendarWidget::NoVerticalHeader);
+        QTextCharFormat NgayCuoiTuan;
+        NgayCuoiTuan.setForeground(Lich->palette().brush(QPalette::Text));
+        Lich->setWeekdayTextFormat(Qt::Saturday, NgayCuoiTuan);
+        Lich->setWeekdayTextFormat(Qt::Sunday, NgayCuoiTuan);
         setDateRange(TuanSomNhat, TuanMuonNhat.addDays(6));
         setDisplayFormat("dd/MM/yyyy");
         lineEdit()->setReadOnly(true);
         setAccessibleName("Chọn tuần");
-        setToolTip("Chọn một ngày bất kỳ trong tuần muốn xem");
+        setToolTip("Chọn một ngày trong tuần muốn xem. Màu xanh đánh dấu ngày có phân công.");
     }
 protected:
     QString textFromDateTime(const QDateTime& Luc) const override {
@@ -846,6 +895,7 @@ void AdminPanel::TaoLich() {
 void AdminPanel::BaoLoi(const char* Loi) { ThongBao->setText("Lỗi: " + QString::fromUtf8(Loi)); }
 void AdminPanel::LamMoi() {
     if (!TrangThaiTep) return;
+    DanhDauNgayCoPhanCong(*Tuan->calendarWidget(), DuLieu.Lich);
     LamMoiLichTuan();
     SoNhanSu->setText(QString::number(DuLieu.NhanSu->KichThuoc()));
     SoCa->setText(QString::number(LichTuan.CacCa.KichThuoc()));

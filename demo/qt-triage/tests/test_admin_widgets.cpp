@@ -4,8 +4,11 @@
 #include "model/QuanLy.h"
 #include "repository/AdminFileManager.h"
 #include "repository/StaffFileManager.h"
+#include <QCalendarWidget>
 #include <QDateEdit>
 #include <QDateTime>
+#include <QPalette>
+#include <QTextCharFormat>
 #include "service/SchedulerService.h"
 #include <QApplication>
 #include <QPushButton>
@@ -37,6 +40,14 @@ static void KiemTraPhanCongGiapTuan(const QString& Tep) {
     AdminFileManager::Luu(Tep.toStdString(), DuLieu);
 
     AdminPanel W(nullptr, Tep);
+    auto* Lich = W.findChild<QDateEdit*>("adminWeek")->calendarWidget();
+    const QDate ChuNhat(2026, 11, 15), ThuHaiSau(2026, 11, 16);
+    const auto CoDanhDau = [Lich](QDate Ngay) { return Lich->dateTextFormat(Ngay).hasProperty(QTextFormat::BackgroundBrush); };
+    const auto MauNgayThuong = Lich->palette().brush(QPalette::Text);
+    assert(Lich->weekdayTextFormat(Qt::Saturday).foreground() == MauNgayThuong);
+    assert(Lich->weekdayTextFormat(Qt::Sunday).foreground() == MauNgayThuong);
+    assert(CoDanhDau(ChuNhat));
+    assert(!CoDanhDau(ThuHaiSau));
     auto Bam = [&](const char* Ma) {
         auto* Nut = W.findChild<QPushButton*>(Ma);
         assert(Nut);
@@ -44,6 +55,7 @@ static void KiemTraPhanCongGiapTuan(const QString& Tep) {
     };
     Bam("shiftWeekNext");
     Bam("scheduleGenerate");
+    assert(CoDanhDau(ThuHaiSau) && CoDanhDau(ChuNhat));
     auto* BangLich = W.findChild<QTableWidget*>("scheduleTable");
     assert(BangLich->rowCount() == 1 && BangLich->item(0,2)->text() == "B");
     BangLich->selectRow(0);
@@ -62,6 +74,15 @@ static void KiemTraPhanCongGiapTuan(const QString& Tep) {
     Bam("staffUpdate");
     assert(W.LayDuLieu().NhanSu->Tim("C")->LayHoTen() == "Tên mới");
     assert(W.LayDuLieu().Lich.PhanCong.KichThuoc() == 2);
+
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("T7", 1794614400, 1794643200, 1, 0, true));
+    ShiftAssignment DaHuy("PC-T7", "C", "T7", AssignmentRole::TruongCa);
+    DaHuy.Huy("Đã hủy ca mẫu");
+    DuLieu.Lich.PhanCong.ThemCuoi(DaHuy);
+    AdminFileManager::Luu(Tep.toStdString(), DuLieu);
+    assert(W.NapTep(Tep));
+    assert(!CoDanhDau(QDate(2026, 11, 14)));
+    assert(!CoDanhDau(ThuHaiSau) && CoDanhDau(ChuNhat));
 }
 
 int main(int argc, char** argv) {

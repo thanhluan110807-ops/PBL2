@@ -7,6 +7,7 @@
 #include "service/SchedulerService.h"
 #include "model/Date.h"
 #include "model/QuanLy.h"
+#include "model/Shift.h"
 #include "util/My_stdexcept.h"
 #include "util/CsvFile.h"
 #include "dsa/Vector.h"
@@ -64,6 +65,28 @@ void KiemTra(const AdminData& D) {
     }
     for (int I = 0; I < D.Lich.CacCa.KichThuoc(); ++I) KiemTraChuoi(D.Lich.CacCa[I].LayMaCaTruc());
     D.DuPhong.Duyet([&](const std::string& Ma) { if (!D.NhanSu->Tim(Ma)) Loi("Ma du phong khong ton tai"); });
+}
+
+void DoiMaCaChuNhat(Schedule& Lich) {
+    const auto CoMaCa = [&](const std::string& Ma) {
+        for (int I = 0; I < Lich.CacCa.KichThuoc(); ++I)
+            if (Lich.CacCa[I].LayMaCaTruc() == Ma) return true;
+        return false;
+    };
+    for (int I = 0; I < Lich.CacCa.KichThuoc(); ++I) {
+        auto& Ca = Lich.CacCa[I];
+        const auto MaCu = Ca.LayMaCaTruc();
+        // Mã T8 của bộ mẫu cũ chỉ đổi khi ca bắt đầu vào Chủ nhật.
+        if ((MaCu != "T8-SANG" && MaCu != "T8-DEM") || Ca.LayPhutBatDau() / 1440 != 6) continue;
+        const std::string MaGoc = "CN" + MaCu.substr(2);
+        std::string MaMoi = MaGoc;
+        for (int So = 2; CoMaCa(MaMoi); ++So)
+            MaMoi = MaGoc + "-" + std::to_string(So);
+        Ca = Shift::TuThoiDiem(MaMoi, Ca.LayBatDau(), Ca.LayKetThuc(), Ca.SoBacSi, Ca.SoDieuDuong, Ca.CanTruongCa);
+        // Giữ nguyên bản ghi phân công, chỉ chuyển tham chiếu sang mã mới.
+        for (int J = 0; J < Lich.PhanCong.KichThuoc(); ++J)
+            if (Lich.PhanCong[J].MaCa == MaCu) Lich.PhanCong[J].MaCa = MaMoi;
+    }
 }
 
 bool LaTepCsv(const std::string& DuongDan) {
@@ -258,6 +281,7 @@ AdminData AdminFileManager::Doc(const std::string& DuongDan) {
         }
     }
     KiemTra(D);
+    DoiMaCaChuNhat(D.Lich);
     return D;
     } catch (const My_stdexcept& E) {
         const std::string ThongBao="Dong " + std::to_string(DongHienTai) + ": " + E.LayThongBao() + " | File: " + DuongDan;

@@ -55,6 +55,8 @@ Không chạy đồng thời nhiều chương trình cùng sửa một bộ file
 Patient/Visit phải được nạp cùng nhau. Giao diện tự liên kết `nhan-su-lich.csv`
 nằm cạnh Patient CSV. File nhân sự/lịch là CSV thật với từng cột riêng, tiêu đề
 `PBL2_ADMIN_CSV,1,2026-11-09`; xem [định dạng](../docs/PHAN-B.md#csv-nhân-sự-và-lịch-trực).
+Hai ca Chủ nhật có mã `CN-SANG` và `CN-DEM`. Khi mở lịch cũ, chương trình
+đổi hai mã `T8` tương ứng và cập nhật mã ca trong các phân công đã lưu.
 Các mã bác sĩ/điều dưỡng trong lịch sử đều có trong danh sách nhân sự;
 đánh giá mới ghi mã điều dưỡng được chọn trong phiên mô phỏng.
 

@@ -3,6 +3,8 @@
 #include "repository/ScheduleFileManager.h"
 #include "repository/AdminFileManager.h"
 #include "model/BacSi.h"
+#include "model/Shift.h"
+#include "model/ShiftAssignment.h"
 #include "util/My_stdexcept.h"
 #include <cassert>
 #include <fstream>
@@ -21,6 +23,31 @@ template<class F> void PhaiLoiTai(F Ham, int Dong) {
         assert(std::string(E.LayThongBao()).find("File:")!=std::string::npos);
     }
     assert(Loi);
+}
+
+void KiemTraMaCaChuNhat(const std::string& Tep) {
+    AdminData DuLieu;
+    DuLieu.TuanBatDau = "2026-11-09";
+    DuLieu.NhanSu->Them(BacSi("BS1", "An", CapBac::BacSiChinh, 5, "Cấp cứu"));
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("T8-SANG", 1794700800, 1794729600, 1, 0, true));
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("T8-DEM", 1794754800, 1794783600, 1, 0, true));
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CN-DEM", 1794754800, 1794783600, 1, 0, true));
+    ShiftAssignment PhanCong("PC1", "BS1", "T8-SANG", AssignmentRole::TruongCa);
+    PhanCong.XacNhan("QL01");
+    DuLieu.Lich.PhanCong.ThemCuoi(PhanCong);
+    AdminFileManager::Luu(Tep, DuLieu);
+
+    const auto Doc = AdminFileManager::Doc(Tep);
+    assert(Doc.Lich.CacCa.KichThuoc() == 3 && Doc.Lich.PhanCong.KichThuoc() == 1);
+    assert(Doc.Lich.CacCa[0].LayMaCaTruc() == "CN-SANG");
+    assert(Doc.Lich.CacCa[0].LayBatDau() == 1794700800 && Doc.Lich.CacCa[0].LayKetThuc() == 1794729600);
+    assert(Doc.Lich.CacCa[1].LayMaCaTruc() == "CN-DEM-2" && Doc.Lich.CacCa[2].LayMaCaTruc() == "CN-DEM");
+    const auto& P = Doc.Lich.PhanCong[0];
+    assert(P.MaCa == "CN-SANG" && P.LayMaPhanCong() == "PC1" && P.MaNhanVien == "BS1");
+    assert(P.LayTrangThai() == AssignmentStatus::DaXacNhan && P.LayMaQuanLyXacNhan() == "QL01");
+    AdminFileManager::Luu(Tep, Doc);
+    const auto DocLai = AdminFileManager::Doc(Tep);
+    assert(DocLai.Lich.PhanCong[0].MaCa == "CN-SANG" && DocLai.Lich.CacCa[1].LayMaCaTruc() == "CN-DEM-2");
 }
 }
 int main() {
@@ -58,6 +85,9 @@ int main() {
     PhaiLoiTai([&] { AdminFileManager::Doc(Tep); },2);
     Ghi(Tep,"PBL2_ADMIN 4 2026-11-02\nEND\nCA hong\n");
     PhaiLoiTai([&] { AdminFileManager::Doc(Tep); },3);
+
+    KiemTraMaCaChuNhat((ThuMuc / "lich-cu.csv").string());
+    KiemTraMaCaChuNhat(Tep);
 
     for (const auto& Muc:std::filesystem::directory_iterator(ThuMuc))
         assert(Muc.path().filename().string().find(".tmp-")==std::string::npos);

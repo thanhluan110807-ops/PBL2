@@ -645,7 +645,9 @@ void AdminPanel::TaoCa() {
     auto* BieuMau = new QVBoxLayout(KhungNhapCa);
     BieuMau->setContentsMargins(0,0,0,0);
     auto* F = new QFormLayout; BieuMauCa=F; BieuMau->addLayout(F);
-    MaCa = new QLineEdit; MaCa->setObjectName("shiftId"); MaCa->setReadOnly(true); F->addRow("Mã ca (tự động)",MaCa);
+    NhanMaCa = new QLabel;
+    NhanMaCa->setObjectName("shiftId");
+    F->addRow("Mã ca (tự động)", NhanMaCa);
     NgayCa = new QComboBox; NgayCa->setObjectName("shiftDay");
     NgayCa->addItems({"Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy","Chủ nhật"});
     F->addRow("Ngày bắt đầu",NgayCa);
@@ -678,7 +680,7 @@ void AdminPanel::TaoCa() {
             NgayCa->setFocus();
             return;
         }
-        MaCa->setText(QString::fromStdString(AdminFileManager::TaoMaCa(DuLieu.Lich)));
+        NhanMaCa->setText(QString::fromStdString(AdminFileManager::TaoMaCa(DuLieu.Lich)));
         NgayCa->setCurrentIndex(0);
         GioDau->setTime(QTime(7,0));
         ThoiLuongCa->setCurrentIndex(0);

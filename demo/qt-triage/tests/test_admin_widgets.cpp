@@ -48,6 +48,7 @@ static void KiemTraMauCa(const QString& Tep) {
     auto* ThoiLuong = W.findChild<QComboBox*>("shiftDuration");
     auto* Dau = W.findChild<QTimeEdit*>("shiftStartTime");
     auto* Cuoi = W.findChild<QLabel*>("shiftEndTime");
+    auto* MaCa = W.findChild<QLabel*>("shiftId");
     assert(ThoiLuong && Dau && Cuoi && ThoiLuong->count() == 4);
 
     const int SoGio[] = {8, 12, 16, 24};
@@ -55,6 +56,9 @@ static void KiemTraMauCa(const QString& Tep) {
     const char* HienThiKetThuc[] = {"15:00", "07:30 (hôm sau)", "07:00 (hôm sau)", "07:00 (hôm sau)"};
     for (int I = 0; I < 4; ++I) {
         MoThem->click();
+        assert(!W.findChild<QLineEdit*>("shiftId"));
+        const auto MaDuKien = QString("CA-00%1").arg(I + 1);
+        assert(MaCa && MaCa->text() == MaDuKien);
         assert(ThoiLuong->currentData().toInt() == 8 && Cuoi->text() == "15:00");
         Ngay->setCurrentIndex(I * 2);
         Dau->setTime(GioBatDau[I]);
@@ -64,6 +68,7 @@ static void KiemTraMauCa(const QString& Tep) {
         assert(Cuoi->text() == QString::fromUtf8(HienThiKetThuc[I]));
         Them->click();
         assert(W.LayDuLieu().Lich.CacCa.KichThuoc() == I + 1);
+        assert(W.LayDuLieu().Lich.CacCa[I].LayMaCaTruc() == MaDuKien.toStdString());
         assert(W.LayDuLieu().Lich.CacCa[I].TinhSoGio() == SoGio[I]);
     }
     assert(W.LuuTep(Tep));
@@ -235,7 +240,7 @@ int main(int argc, char** argv) {
 
     const QString TepHaiTuan = Tmp.path() + "/lich-hai-tuan.csv";
     Click("shiftOpenAdd");
-    assert(W.findChild<QLineEdit*>("shiftId")->text() == "CA-003");
+    assert(W.findChild<QLabel*>("shiftId")->text() == "CA-003");
     Click("shiftAdd");
     assert(NutLuu->isEnabled());
     assert(W.findChild<QTableWidget*>("shiftTable")->item(0,0)->data(Qt::UserRole).toString() == "CA-003");
@@ -252,7 +257,7 @@ int main(int argc, char** argv) {
     Tuan->setDate(NgayCu.addDays(10));
     assert(Tuan->date() == NgayCu.addDays(7));
     Click("shiftOpenAdd");
-    auto* NhapCa = W.findChild<QLineEdit*>("shiftId");
+    auto* NhanMaCa = W.findChild<QLabel*>("shiftId");
     auto* NgayCa = W.findChild<QComboBox*>("shiftDay");
     NgayCa->setCurrentIndex(2);
     auto* ThoiLuongNhapCa = W.findChild<QComboBox*>("shiftDuration");
@@ -266,11 +271,11 @@ int main(int argc, char** argv) {
     };
     HenTraLoi(QMessageBox::No);
     Click("shiftWeekPrevious");
-    assert(Tuan->date() == NgayCu.addDays(7) && NhapCa->isVisible() && NgayCa->currentIndex() == 2);
+    assert(Tuan->date() == NgayCu.addDays(7) && NhanMaCa->isVisible() && NgayCa->currentIndex() == 2);
     assert(ThoiLuongNhapCa->currentData().toInt() == 16);
     HenTraLoi(QMessageBox::Yes);
     Click("shiftWeekPrevious");
-    assert(Tuan->date() == NgayCu && !NhapCa->isVisible() && !NutLuu->isEnabled());
+    assert(Tuan->date() == NgayCu && !NhanMaCa->isVisible() && !NutLuu->isEnabled());
     W.findChild<QTabWidget*>()->setCurrentIndex(0);
     auto DuLieuHaiQuanLy = AdminFileManager::Doc(Tep.toStdString());
     DuLieuHaiQuanLy.DanhSachQuanLy.ThemCuoi(QuanLy("QL02", "Quản lý thay ca"));

@@ -140,11 +140,11 @@ int main(int SoThamSo, char** ThamSo) {
     Bam(QuanTri,"staffCancel");
 
     Bam(&W,"nav6");
-    auto* MaCaMoi=Tim<QLineEdit>(QuanTri,"shiftId");
+    auto* MaCaMoi=Tim<QLabel>(QuanTri,"shiftId");
     auto* BangCaTruc=Tim<QTableWidget>(QuanTri,"shiftTable");
     assert(!MaCaMoi->isVisible() && BangCaTruc->rowCount()==2);
     Bam(QuanTri,"shiftOpenAdd");
-    assert(MaCaMoi->isVisible() && MaCaMoi->isReadOnly() && MaCaMoi->text()=="CA-003");
+    assert(MaCaMoi->isVisible() && MaCaMoi->text()=="CA-003");
     Bam(QuanTri,"shiftCancel");
     assert(!MaCaMoi->isVisible() && BangCaTruc->rowCount()==2);
     Bam(QuanTri,"shiftOpenAdd");

@@ -72,12 +72,12 @@ class AdminPanel : public QDialog {
     QTableWidget *BangNhanSu, *BangCa, *BangLich;
     QTabBar *NhomNhanSu;
     QLineEdit *TimNhanSu;
-    QLineEdit *MaNV, *TenNV, *ChuyenKhoa, *MaCa;
+    QLineEdit *MaNV, *TenNV, *ChuyenKhoa;
     QComboBox *LoaiNV, *CapNV, *NgayCa, *ThoiLuongCa;
     QSpinBox *KinhNghiem, *SoBS, *SoDD, *GioMongDau, *GioMongCuoi;
     QDoubleSpinBox *DiemNen;
     QTimeEdit* GioDau;
-    QLabel* GioCuoi;
+    QLabel *GioCuoi, *NhanMaCa;
     QCheckBox *TruongCa, *MongCuoiTuan, *DangKyDuPhong;
     QFormLayout *BieuMauNhanSu = nullptr, *BieuMauCa = nullptr;
     void ThemTrang(QWidget* NoiDung, const QString& Ten);

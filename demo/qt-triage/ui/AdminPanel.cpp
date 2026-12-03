@@ -645,14 +645,24 @@ void AdminPanel::TaoCa() {
     auto* BieuMau = new QVBoxLayout(KhungNhapCa);
     BieuMau->setContentsMargins(0,0,0,0);
     auto* F = new QFormLayout; BieuMauCa=F; BieuMau->addLayout(F);
-    auto* MoTaCa=new QLabel("Tạo ca theo nhu cầu của bệnh viện. Nếu giờ kết thúc sớm hơn giờ bắt đầu, ca kéo dài sang ngày hôm sau.");
-    MoTaCa->setWordWrap(true); BieuMau->insertWidget(0,MoTaCa);
     MaCa = new QLineEdit; MaCa->setObjectName("shiftId"); MaCa->setReadOnly(true); F->addRow("Mã ca (tự động)",MaCa);
     NgayCa = new QComboBox; NgayCa->setObjectName("shiftDay");
     NgayCa->addItems({"Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy","Chủ nhật"});
     F->addRow("Ngày bắt đầu",NgayCa);
-    GioDau = new QTimeEdit(QTime(7,0)); GioCuoi = new QTimeEdit(QTime(15,0));
-    F->addRow("Giờ bắt đầu",GioDau); F->addRow("Giờ kết thúc",GioCuoi);
+    GioDau = new QTimeEdit(QTime(7,0));
+    GioDau->setObjectName("shiftStartTime");
+    GioDau->setDisplayFormat("HH:mm");
+    F->addRow("Giờ bắt đầu",GioDau);
+    ThoiLuongCa = new QComboBox;
+    ThoiLuongCa->setObjectName("shiftDuration");
+    for (int SoGio : {8, 12, 16, 24}) ThoiLuongCa->addItem(QString("%1 giờ").arg(SoGio), SoGio);
+    F->addRow("Thời lượng ca",ThoiLuongCa);
+    GioCuoi = new QLabel;
+    GioCuoi->setObjectName("shiftEndTime");
+    F->addRow("Giờ kết thúc",GioCuoi);
+    connect(GioDau,&QTimeEdit::timeChanged,this,&AdminPanel::HienGioKetThucCa);
+    connect(ThoiLuongCa,qOverload<int>(&QComboBox::currentIndexChanged),this,&AdminPanel::HienGioKetThucCa);
+    HienGioKetThucCa();
     SoBS = new QSpinBox; SoBS->setRange(0,10); SoBS->setValue(1); F->addRow("Số bác sĩ",SoBS);
     SoDD = new QSpinBox; SoDD->setRange(0,10); SoDD->setValue(1); F->addRow("Số điều dưỡng",SoDD);
     TruongCa = new QCheckBox("Cần một bác sĩ chính/trưởng khoa làm trưởng ca"); TruongCa->setChecked(true); F->addRow(TruongCa);
@@ -671,7 +681,7 @@ void AdminPanel::TaoCa() {
         MaCa->setText(QString::fromStdString(AdminFileManager::TaoMaCa(DuLieu.Lich)));
         NgayCa->setCurrentIndex(0);
         GioDau->setTime(QTime(7,0));
-        GioCuoi->setTime(QTime(15,0));
+        ThoiLuongCa->setCurrentIndex(0);
         SoBS->setValue(1);
         SoDD->setValue(1);
         TruongCa->setChecked(true);
@@ -837,10 +847,10 @@ void AdminPanel::HienChiTietCa() {
         ChiTietCa->setText("Chọn ca để xem thời gian và nhu cầu nhân sự.");
         return;
     }
-    ChiTietCa->setText(QString("%1 · %2 · %3\n%4 → %5\nCần %6 bác sĩ, %7 điều dưỡng%8")
+    ChiTietCa->setText(QString("%1 · %2 · %3\n%4 → %5 · %6 giờ\nCần %7 bác sĩ, %8 điều dưỡng%9")
         .arg(TenNgay[NgayCaTruc(*Ca).dayOfWeek() - 1], NhomCa(*Ca),
              QString::fromStdString(Ca->LayMaCaTruc()), ThoiDiem(Ca->LayBatDau()), ThoiDiem(Ca->LayKetThuc()))
-        .arg(Ca->SoBacSi).arg(Ca->SoDieuDuong).arg(Ca->CanTruongCa ? " · cần trưởng ca" : ""));
+        .arg(Ca->TinhSoGio()).arg(Ca->SoBacSi).arg(Ca->SoDieuDuong).arg(Ca->CanTruongCa ? " · cần trưởng ca" : ""));
 }
 
 void AdminPanel::XemPhanCong() {
@@ -1325,15 +1335,22 @@ void AdminPanel::ThemNhanSu(bool CapNhat) {
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
       catch (const std::exception& E) { BaoLoi(E.what()); }
 }
+void AdminPanel::HienGioKetThucCa() {
+    const QTime BatDau = GioDau->time();
+    const int SoGio = ThoiLuongCa->currentData().toInt();
+    const bool SangNgaySau = BatDau.hour() + SoGio >= 24;
+    GioCuoi->setText(BatDau.addSecs(SoGio * 3600).toString("HH:mm") +
+                     (SangNgaySau ? QString(" (hôm sau)") : QString()));
+}
+
 void AdminPanel::ThemCa() {
     try {
         if (CoLichSu(LichTuan)) { BaoLoi("Khong thay doi ca khi da co lich su phan cong"); return; }
         if (LichTuan.CacCa.KichThuoc() >= 32) { BaoLoi("Toi da 32 ca"); return; }
-        const int Dau = GioDau->time().hour()*60 + GioDau->time().minute();
-        int Cuoi = GioCuoi->time().hour()*60 + GioCuoi->time().minute();
-        if (Cuoi == Dau) { BaoLoi("Gio dau va cuoi phai khac nhau"); return; }
-        if (Cuoi < Dau) Cuoi += 1440;
-        Shift C{AdminFileManager::TaoMaCa(DuLieu.Lich),NgayCa->currentIndex()*1440+Dau,NgayCa->currentIndex()*1440+Cuoi,SoBS->value(),SoDD->value(),TruongCa->isChecked()};
+        const int Dau = NgayCa->currentIndex() * 1440 + GioDau->time().hour() * 60 + GioDau->time().minute();
+        // Cộng thời lượng vào mốc phút trong tuần để giữ ngày kết thúc của ca qua đêm.
+        const int Cuoi = Dau + ThoiLuongCa->currentData().toInt() * 60;
+        Shift C{AdminFileManager::TaoMaCa(DuLieu.Lich),Dau,Cuoi,SoBS->value(),SoDD->value(),TruongCa->isChecked()};
         if (!C.HopLe()) { BaoLoi("Ca khong hop le"); return; }
         for (int I=0;I<DuLieu.Lich.CacCa.KichThuoc();++I) if (DuLieu.Lich.CacCa[I].LayMaCaTruc()==C.LayMaCaTruc()) { BaoLoi("Trung ma ca"); return; }
         if (!LichTuan.PhanCong.Rong() && QMessageBox::question(this,"Xếp lại lịch","Thêm ca sẽ xóa các phân công dự kiến của tuần này. Tiếp tục?",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;

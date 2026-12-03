@@ -73,10 +73,11 @@ class AdminPanel : public QDialog {
     QTabBar *NhomNhanSu;
     QLineEdit *TimNhanSu;
     QLineEdit *MaNV, *TenNV, *ChuyenKhoa, *MaCa;
-    QComboBox *LoaiNV, *CapNV, *NgayCa;
+    QComboBox *LoaiNV, *CapNV, *NgayCa, *ThoiLuongCa;
     QSpinBox *KinhNghiem, *SoBS, *SoDD, *GioMongDau, *GioMongCuoi;
     QDoubleSpinBox *DiemNen;
-    QTimeEdit *GioDau, *GioCuoi;
+    QTimeEdit* GioDau;
+    QLabel* GioCuoi;
     QCheckBox *TruongCa, *MongCuoiTuan, *DangKyDuPhong;
     QFormLayout *BieuMauNhanSu = nullptr, *BieuMauCa = nullptr;
     void ThemTrang(QWidget* NoiDung, const QString& Ten);
@@ -97,6 +98,7 @@ class AdminPanel : public QDialog {
     void LamMoiLichTuan();
     void CapNhatLichCa();
     void HienChiTietCa();
+    void HienGioKetThucCa();
     void XoaCa();
     void XemPhanCong();
     const Shift* CaDangChon() const;

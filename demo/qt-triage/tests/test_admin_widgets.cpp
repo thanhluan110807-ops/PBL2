@@ -8,6 +8,7 @@
 #include <QColor>
 #include <QDateEdit>
 #include <QDateTime>
+#include <QTimeEdit>
 #include <QTextCharFormat>
 #include "service/SchedulerService.h"
 #include <QAction>
@@ -34,6 +35,46 @@ static int TimUngVien(const QListWidget& DanhSach, const QString& Ma) {
     for (int I = 0; I < DanhSach.count(); ++I)
         if (DanhSach.item(I)->data(Qt::UserRole).toString() == Ma) return I;
     return -1;
+}
+
+static void KiemTraMauCa(const QString& Tep) {
+    AdminPanel W(nullptr, Tep);
+    auto* Tuan = W.findChild<QDateEdit*>("adminWeek");
+    Tuan->setDate(QDate(2026, 11, 9));
+    W.findChild<QTabWidget*>()->setCurrentIndex(1);
+    auto* MoThem = W.findChild<QPushButton*>("shiftOpenAdd");
+    auto* Them = W.findChild<QPushButton*>("shiftAdd");
+    auto* Ngay = W.findChild<QComboBox*>("shiftDay");
+    auto* ThoiLuong = W.findChild<QComboBox*>("shiftDuration");
+    auto* Dau = W.findChild<QTimeEdit*>("shiftStartTime");
+    auto* Cuoi = W.findChild<QLabel*>("shiftEndTime");
+    assert(ThoiLuong && Dau && Cuoi && ThoiLuong->count() == 4);
+
+    const int SoGio[] = {8, 12, 16, 24};
+    const QTime GioBatDau[] = {QTime(7,0), QTime(19,30), QTime(15,0), QTime(7,0)};
+    const char* HienThiKetThuc[] = {"15:00", "07:30 (hôm sau)", "07:00 (hôm sau)", "07:00 (hôm sau)"};
+    for (int I = 0; I < 4; ++I) {
+        MoThem->click();
+        assert(ThoiLuong->currentData().toInt() == 8 && Cuoi->text() == "15:00");
+        Ngay->setCurrentIndex(I * 2);
+        Dau->setTime(GioBatDau[I]);
+        const int Mau = ThoiLuong->findData(SoGio[I]);
+        assert(Mau >= 0);
+        ThoiLuong->setCurrentIndex(Mau);
+        assert(Cuoi->text() == QString::fromUtf8(HienThiKetThuc[I]));
+        Them->click();
+        assert(W.LayDuLieu().Lich.CacCa.KichThuoc() == I + 1);
+        assert(W.LayDuLieu().Lich.CacCa[I].TinhSoGio() == SoGio[I]);
+    }
+    assert(W.LuuTep(Tep));
+    AdminPanel Doc(nullptr, Tep);
+    assert(Doc.LayDuLieu().Lich.CacCa.KichThuoc() == 4);
+    const auto& Ca24 = Doc.LayDuLieu().Lich.CacCa[3];
+    const QTimeZone MuiGio(7 * 3600);
+    assert(QDateTime::fromSecsSinceEpoch(Ca24.LayBatDau(), MuiGio) ==
+           QDateTime(QDate(2026, 11, 15), QTime(7,0), MuiGio));
+    assert(QDateTime::fromSecsSinceEpoch(Ca24.LayKetThuc(), MuiGio) ==
+           QDateTime(QDate(2026, 11, 16), QTime(7,0), MuiGio));
 }
 
 static void KiemTraPhanCongGiapTuan(const QString& Tep) {
@@ -128,6 +169,7 @@ int main(int argc, char** argv) {
     QApplication App(argc,argv);
     QTemporaryDir Tmp;
     assert(Tmp.isValid());
+    KiemTraMauCa(Tmp.filePath("mau-ca.csv"));
     KiemTraPhanCongGiapTuan(Tmp.filePath("lich-giap-tuan.csv"));
     qputenv("XDG_DATA_HOME",Tmp.path().toUtf8());
     const QString Tep = Tmp.path()+"/du-lieu/nhan-su-lich.csv";
@@ -213,6 +255,8 @@ int main(int argc, char** argv) {
     auto* NhapCa = W.findChild<QLineEdit*>("shiftId");
     auto* NgayCa = W.findChild<QComboBox*>("shiftDay");
     NgayCa->setCurrentIndex(2);
+    auto* ThoiLuongNhapCa = W.findChild<QComboBox*>("shiftDuration");
+    ThoiLuongNhapCa->setCurrentIndex(ThoiLuongNhapCa->findData(16));
     const auto HenTraLoi = [&](QMessageBox::StandardButton TraLoi) {
         QTimer::singleShot(0, &W, [TraLoi] {
             auto* XacNhan = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
@@ -223,6 +267,7 @@ int main(int argc, char** argv) {
     HenTraLoi(QMessageBox::No);
     Click("shiftWeekPrevious");
     assert(Tuan->date() == NgayCu.addDays(7) && NhapCa->isVisible() && NgayCa->currentIndex() == 2);
+    assert(ThoiLuongNhapCa->currentData().toInt() == 16);
     HenTraLoi(QMessageBox::Yes);
     Click("shiftWeekPrevious");
     assert(Tuan->date() == NgayCu && !NhapCa->isVisible() && !NutLuu->isEnabled());

@@ -12,6 +12,7 @@
 #include "model/NhanVienYTe.h"
 #include "service/VisitSearchService.h"
 #include "model/Visit.h"
+#include "dsa/HashTable.h"
 #include "dsa/Vector.h"
 #include "util/My_stdexcept.h"
 #include <ctime>
@@ -543,35 +544,50 @@ void DemoWindow::MoLichSuNhanVien(const NhanVienYTe &NhanVien) {
     K.Hop.setObjectName("staffHistoryDialog");
 
 
-    const auto ThemKetQua = [&](const KetQuaTraCuuLanKham &HoSo) {
-        const auto MaLanKham = HoSo.LanKham->LayMaLanKham();
-        auto *The = ThemThe(K.NoiDung);
-        ThemThongTin(The, "Mã lần khám", Chu(MaLanKham), "staffHistoryVisit");
-        ThemThongTin(The, "Bệnh nhân", Chu(HoSo.BenhNhan->LayHoTen()) + " · " + Chu(HoSo.BenhNhan->LayMaDinhDanh()));
-        auto *Xem = Nut("Xem chi tiết lần khám", "staffHistoryDetails");
-        The->addWidget(Xem);
+    const auto TaoNutChiTiet = [&](const std::string& MaLanKham, const QString& Ten) {
+        auto *Xem = Nut(Ten, "staffHistoryDetails");
+        Xem->setAccessibleName("Xem chi tiết lần khám " + Chu(MaLanKham));
         connect(Xem, &QPushButton::clicked, &K.Hop, [this, MaLanKham] { MoChiTiet(MaLanKham, true); });
-        return The;
+        return Xem;
     };
 
     if (LaBacSi) {
         const auto KetQua = TraCuu.TimTheoBacSi(Ma);
         if (KetQua.Rong()) K.VanBan("Chưa có lần khám nào ghi nhận bác sĩ này tham gia.");
         for (int I = 0; I < KetQua.KichThuoc(); ++I) {
-            auto *The = ThemKetQua(KetQua[I]);
-            const auto &LanKham = *KetQua[I].LanKham;
+            const auto& HoSo = KetQua[I];
+            const auto &LanKham = *HoSo.LanKham;
+            const auto& MaLanKham = LanKham.LayMaLanKham();
+            auto *The = ThemThe(K.NoiDung);
+            ThemThongTin(The, "Mã lần khám", Chu(MaLanKham), "staffHistoryVisit");
+            ThemThongTin(The, "Bệnh nhân", Chu(HoSo.BenhNhan->LayHoTen()) + " · " + Chu(HoSo.BenhNhan->LayMaDinhDanh()));
+            The->addWidget(TaoNutChiTiet(MaLanKham, "Xem chi tiết lần khám"));
             ThemThongTin(The, "Tiếp nhận", ThoiDiem(LanKham.LayThoiDiemTiepNhan()) + " (UTC+7)");
             ThemThongTin(The, "Trạng thái", TenTrangThai(LanKham));
         }
     } else {
         const auto KetQua = TraCuu.TimDanhGiaTheoDieuDuong(Ma);
         if (KetQua.Rong()) K.VanBan("Chưa có đánh giá sinh hiệu nào lưu mã điều dưỡng này.");
+        HashTable<std::string, bool> DaHien;
         for (int I = 0; I < KetQua.KichThuoc(); ++I) {
-            auto *The = ThemKetQua(KetQua[I].HoSo);
-            const auto &DanhGia = *KetQua[I].DanhGia;
-            ThemThongTin(The, "Thời điểm đánh giá", ThoiDiem(DanhGia.LayThoiDiemDanhGia()) + " (UTC+7)");
-            ThemKetQuaDanhGia(The, DanhGia);
-            ThemSinhHieu(The, DanhGia.LaySinhHieu());
+            const auto& Kq = KetQua[I];
+            const auto& MaLanKham = Kq.HoSo.LanKham->LayMaLanKham();
+            // Kết quả của mỗi lượt xếp từ lần đo mới nhất đến cũ nhất.
+            if (!DaHien.Them(MaLanKham, true)) continue;
+
+            const auto& BenhNhan = *Kq.HoSo.BenhNhan;
+            QString TomTat = Chu(MaLanKham) + " · " + Chu(BenhNhan.LayMaDinhDanh());
+            if (!BenhNhan.LayHoTen().empty()) TomTat += " · " + Chu(BenhNhan.LayHoTen());
+            auto* The = ThemThe(K.NoiDung);
+            The->setContentsMargins(12, 8, 12, 8);
+            auto* Hang = new QHBoxLayout;
+            auto* ThongTin = new QVBoxLayout;
+            ThongTin->setSpacing(2);
+            ThemVanBan(ThongTin, TomTat, "staffHistoryVisit");
+            ThemVanBan(ThongTin, "Đánh giá gần nhất: " + ThoiDiem(Kq.DanhGia->LayThoiDiemDanhGia()) + " (UTC+7)");
+            Hang->addLayout(ThongTin, 1);
+            Hang->addWidget(TaoNutChiTiet(MaLanKham, "Xem chi tiết"), 0, Qt::AlignVCenter);
+            The->addLayout(Hang);
         }
     }
     K.Hop.exec();
@@ -609,6 +625,7 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
             };
             Them("Hồ sơ bệnh nhân", "suaHoSo", 1);
             const VisitStatus T = V->LayTrangThai();
+            if (CoTheSuaLanKham(*V)) Them("Chỉnh sửa lần khám", "suaLanKham", 7);
             if (LaDieuDuongThaoTac() && (T == VisitStatus::ChoKhamLanDau || T == VisitStatus::ChoKhamQuayLai))
                 Them(V->SoDanhGia() ? "Đánh giá lại" : "Đánh giá ban đầu", "danhGia", 2);
             if (VaiTroHienTai == VaiTro::BacSi && V->ChoPhepBacSiDanhGiaLai(MaNguoiDung))
@@ -647,8 +664,42 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
         else if (HanhDong == 2) MoDanhGia(MaLanKham);
         else if (HanhDong == 3 || HanhDong == 4) MoCanLamSang(MaLanKham, HanhDong == 4);
         else if (HanhDong == 5 || HanhDong == 6) XacNhanDong(MaLanKham, HanhDong == 6);
+        else if (HanhDong == 7) MoSuaLanKham(MaLanKham);
         else break;
     }
+}
+
+bool DemoWindow::CoTheSuaLanKham(const Visit& LanKham) const {
+    const auto TrangThai = LanKham.LayTrangThai();
+    if (TrangThai == VisitStatus::ChoKhamLanDau || TrangThai == VisitStatus::ChoKhamQuayLai)
+        return LaDieuDuongThaoTac() || VaiTroHienTai == VaiTro::BacSi;
+    return (TrangThai == VisitStatus::DangKham || TrangThai == VisitStatus::ChoCanLamSang) &&
+           LaBacSiPhuTrach(LanKham);
+}
+
+void DemoWindow::MoSuaLanKham(const std::string& MaLanKham) {
+    auto* LanKham = Registry.TimLanKham(MaLanKham);
+    if (!LanKham || !CoTheSuaLanKham(*LanKham) || !CoTheThayDoi()) return;
+
+    KhungHop K(this, "Chỉnh sửa lần khám", "Mã lần khám: " + Chu(MaLanKham));
+    auto* TrieuChung = K.Truong("TrieuChung", "Triệu chứng / lý do khám *", Chu(LanKham->LayTrieuChungChinh()));
+    auto* Luu = K.Luu("Lưu thay đổi");
+    K.Hop.findChild<QPushButton*>("dongHop")->setText("Hủy chỉnh sửa");
+    connect(Luu, &QPushButton::clicked, &K.Hop, [&] {
+        if (!CoTheSuaLanKham(*LanKham) || !CoTheThayDoi()) return;
+        try {
+            const auto NoiDungMoi = Doc(TrieuChung);
+            if (NoiDungMoi != LanKham->LayTrieuChungChinh() || NoiDungMoi.empty()) {
+                LanKham->CapNhatTrieuChungChinh(NoiDungMoi);
+                const bool DaLuu = DanhDauThayDoi();
+                LamMoi();
+                if (DaLuu) statusBar()->showMessage("Đã cập nhật lần khám " + Chu(MaLanKham), 10000);
+            }
+            K.Hop.accept();
+        } catch (const My_stdexcept& E) { K.BaoLoi(E); }
+    });
+    TrieuChung->setFocus();
+    K.Hop.exec();
 }
 
 void DemoWindow::MoHoSo(const std::string &MaBenhNhan) {

@@ -433,6 +433,13 @@ Visit* Visit::TuBanChup(const BanChupLanKham& BanChup) {
 void Visit::KiemTraDangMo() const {
     if (TrangThaiLanKham == VisitStatus::DaKetThuc || TrangThaiLanKham == VisitStatus::DaHuy) SaiTrangThai();
 }
+
+void Visit::CapNhatTrieuChungChinh(const std::string& TrieuChungMoi) {
+    KiemTraDangMo();
+    if (TrieuChungMoi.find_first_not_of(" \t\n\r\f\v") == std::string::npos)
+        BaoLoi("Hãy nhập triệu chứng hoặc lý do khám.");
+    TrieuChungChinh = TrieuChungMoi;
+}
 const TriageAssessment& Visit::LayDanhGiaGanNhat() const {
     if (LichSuDanhGia.Rong()) SaiTrangThai();
     return LichSuDanhGia.Lay(LichSuDanhGia.KichThuoc() - 1);

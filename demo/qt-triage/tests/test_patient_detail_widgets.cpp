@@ -178,6 +178,50 @@ int main(int argc, char** argv) {
     });
     W.MoChiTiet("V1");
     T.DanhGia("V1",VitalSigns(80,120,18,98,15),std::time(nullptr),"DD1");
+    const auto ThoiDiemTiepNhan = R.TimLanKham("V1")->LayThoiDiemTiepNhan();
+    QTimer::singleShot(0, [] {
+        auto* ChiTiet = Hop();
+        QTimer::singleShot(0, [] {
+            auto* Sua = Hop();
+            assert(Tim<QLineEdit>(Sua,"TrieuChung")->text() == "Đau đầu và chóng mặt");
+            Nhap(Sua,"TrieuChung","   ");
+            Bam(Sua,"luu");
+            assert(Tim<QLabel>(Sua,"loiTong")->isVisible());
+            Nhap(Sua,"TrieuChung","Bản nháp");
+            QTimer::singleShot(0, [] {
+                auto* ChiTietMoLai = Hop();
+                assert(Tim<QLabel>(ChiTietMoLai,"chiTietTrieuChung")->text() == "Triệu chứng: Đau đầu và chóng mặt");
+                QTimer::singleShot(0, [] {
+                    auto* SuaLanHai = Hop();
+                    Nhap(SuaLanHai,"TrieuChung","  Đau đầu, chóng mặt khi đứng  ");
+                    QTimer::singleShot(0, [] {
+                        auto* ChiTietDaSua = Hop();
+                        assert(Tim<QLabel>(ChiTietDaSua,"chiTietTrieuChung")->text() == "Triệu chứng: Đau đầu, chóng mặt khi đứng");
+                        Bam(ChiTietDaSua,"dongHop");
+                    });
+                    Bam(SuaLanHai,"luu");
+                });
+                Bam(ChiTietMoLai,"suaLanKham");
+            });
+            Bam(Sua,"dongHop");
+        });
+        Bam(ChiTiet,"suaLanKham");
+    });
+    W.MoChiTiet("V1");
+    auto* SauKhiSua = SessionFileManager().DocBoFile(TepPatient,TepVisit,Hang);
+    const auto* LanKhamDaSua = SauKhiSua->TimLanKham("V1");
+    assert(LanKhamDaSua->LayTrieuChungChinh() == "Đau đầu, chóng mặt khi đứng");
+    assert(LanKhamDaSua->LayThoiDiemTiepNhan() == ThoiDiemTiepNhan);
+    assert(LanKhamDaSua->SoDanhGia() == 1 && LanKhamDaSua->LayTrangThai() == VisitStatus::ChoKhamLanDau);
+    delete SauKhiSua;
+    for (const bool ChiDoc : {false, true}) {
+        QTimer::singleShot(0, [] {
+            auto* H = Hop();
+            assert(!H->findChild<QPushButton*>("suaLanKham"));
+            Bam(H,"dongHop");
+        });
+        W.MoChiTiet(ChiDoc ? "V1" : "V2", ChiDoc);
+    }
     assert(T.GoiTiep("BS1").LayMaLanKham()=="V1");
     T.ChuyenCanLamSang("V1","Xét nghiệm máu","BS1");
     assert(W.DanhDauThayDoi());

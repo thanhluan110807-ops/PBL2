@@ -275,6 +275,7 @@ int main(int SoThamSo, char** ThamSo) {
     assert(T.SoDangCho() == 1);
     assert(R.TimLanKham("LK001")->LayDanhGiaGanNhat().LayMuc() == 5);
     assert(R.TimLanKham("LK001")->LayDanhGiaGanNhat().LayMaDieuDuong()=="DD01");
+    T.DanhGia("LK001", VitalSigns(81,120,18,98,15), std::time(nullptr), "DD01");
     Bam(&W, "nav2");
     assert(Tim<QTableWidget>(&W, "hangCho")->rowCount() == 1);
     assert(!Tim<QPushButton>(&W, "goiTiep")->isVisible());
@@ -386,7 +387,7 @@ int main(int SoThamSo, char** ThamSo) {
         Bam(H,"dongHop");
     });
     W.MoHoSo("BN001"); assert(R.TimBenhNhan("BN001") == Cu);
-    assert(Cu->LayHoTen() == "Nguyễn An mới" && R.TimLanKham("LK001")->SoDanhGia() == 1);
+    assert(Cu->LayHoTen() == "Nguyễn An mới" && R.TimLanKham("LK001")->SoDanhGia() == 2);
     Bam(&W, "nav3"); Nhap(&W, "timHang", "an mới");
     const QString Ngay = QDateTime::fromSecsSinceEpoch(R.TimLanKham("LK001")->LayThoiDiemTiepNhan(), QTimeZone(0))
         .addSecs(7*3600).toString("dd/MM/yyyy");
@@ -463,7 +464,16 @@ int main(int SoThamSo, char** ThamSo) {
         auto* H = Hop();
         auto CacLuot=H->findChildren<QLabel*>("staffHistoryVisit");
         assert(CacLuot.size()==1 && CacLuot[0]->text().contains("LK001"));
-        assert(Tim<QLabel>(H,"danhGiaNhipTim")->text().contains("80"));
+        assert(!H->findChild<QLabel*>("danhGiaNhipTim"));
+        QTimer::singleShot(0, [] {
+            auto* ChiTiet = Hop();
+            assert(Tim<QLabel>(ChiTiet,"chiTietMaLanKham")->text().contains("LK001"));
+            const auto CacMuc = ChiTiet->findChildren<QLabel*>("danhGiaNhipTim");
+            assert(CacMuc.size() == 2);
+            assert(CacMuc[0]->text().contains("81") && CacMuc[1]->text().contains("80"));
+            Bam(ChiTiet,"dongHop");
+        });
+        Bam(H,"staffHistoryDetails");
         Bam(H,"dongHop");
     });
     Bam(QuanTri,"staffHistory");

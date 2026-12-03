@@ -151,6 +151,7 @@ public:
     const std::string& LayMaLanKham() const { return MaLanKham; }
     const std::string& LayMaBenhNhan() const { return MaBenhNhan; }
     const std::string& LayTrieuChungChinh() const { return TrieuChungChinh; }
+    void CapNhatTrieuChungChinh(const std::string& TrieuChungMoi);
     std::string LayKetQuaCanLamSang() const;
     std::time_t LayThoiDiemTiepNhan() const { return ThoiDiemTiepNhan; }
     std::time_t LayThoiDiemKetThuc() const { return ThoiDiemKetThuc; }

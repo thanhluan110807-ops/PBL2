@@ -81,6 +81,8 @@ class DemoWindow : public QMainWindow {
     bool LaDieuDuongThaoTac() const;
     bool LaBacSiPhuTrach(const Visit& LanKham) const;
     bool CoTheHuyLuot(const Visit& LanKham) const;
+    bool CoTheSuaLanKham(const Visit& LanKham) const;
+    void MoSuaLanKham(const std::string& MaLanKham);
     const Visit* TimLuotDangKham() const;
     void DoDuLieu();
     void ChuyenTrang(int ChiSo);

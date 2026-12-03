@@ -67,7 +67,7 @@ class AdminPanel : public QDialog {
     QLabel *SoNhanSu, *SoCa, *SoPhanCong, *BuocTiep;
     QLabel *ChiTietNhanSu, *ChiTietCa, *ChiTietPhanCong;
     QLabel *TomTatCa, *CaChuaXep, *LichTuanTrong, *ChuThichCaDem;
-    QDateEdit *Tuan;
+    QDateEdit *Tuan, *TuanNhanSu;
     QDate TuanDangXem;
     QTableWidget *BangNhanSu, *BangCa, *BangLich;
     QTabBar *NhomNhanSu;

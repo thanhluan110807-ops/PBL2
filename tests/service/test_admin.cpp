@@ -1,6 +1,7 @@
 #include "model/BacSi.h"
 #include "model/DieuDuong.h"
 #include "repository/AdminFileManager.h"
+#include "service/FatigueService.h"
 #include "service/SchedulerService.h"
 #include "util/My_stdexcept.h"
 #include <cassert>
@@ -9,6 +10,7 @@
 #include <fstream>
 #include <limits>
 #include <chrono>
+#include <ctime>
 #include <string>
 
 template<class F> void PhaiLoi(F Ham) {
@@ -16,7 +18,32 @@ template<class F> void PhaiLoi(F Ham) {
     try { Ham(); } catch (const My_stdexcept&) { Loi = true; }
     assert(Loi);
 }
+static void KiemTraDuBaoMetMoi() {
+    const BacSi Bac("B1", "An", CapBac::BacSiChinh, 5, "Cấp cứu", 30.0);
+    Schedule Lich;
+    // Thêm ca thứ Hai trước để kiểm tra dự báo sắp ca theo thời gian.
+    const Shift ThuHai("T2", 7*1440+420, 7*1440+900, 1, 0, true);
+    const Shift ChuNhat("CN", 6*1440+420, 6*1440+900, 1, 0, true);
+    Lich.CacCa.ThemCuoi(ThuHai);
+    Lich.CacCa.ThemCuoi(ChuNhat);
+    Lich.PhanCong.ThemCuoi({"B1", "T2", AssignmentRole::TruongCa});
+    Lich.PhanCong.ThemCuoi({"B1", "CN", AssignmentRole::TruongCa});
+    const auto BatDauTuan = ThuHai.LayBatDau() - 7*3600;
+    const auto SauCa = ThuHai.LayKetThuc();
+    const auto TruocCa = FatigueService::DuBaoTrongKhoang(Bac, Lich, ThuHai.LayBatDau(), ThuHai.LayBatDau());
+    assert(TruocCa.CuoiKhoang == 32.0); // 30 + 10 điểm ca Chủ nhật - 8 điểm cho 16 giờ nghỉ.
+    const auto GiuaCa = ThuHai.LayBatDau() + 4*3600;
+    assert(FatigueService::DuBaoTrongKhoang(Bac, Lich, GiuaCa, GiuaCa).CuoiKhoang == 32.0);
+    const auto DuBao = FatigueService::DuBaoTrongKhoang(Bac, Lich, BatDauTuan, SauCa + 90*60);
+    assert(DuBao.CaoNhat == 40.0 && DuBao.CuoiKhoang == 39.25);
+    assert(FatigueService::DuBaoTrongKhoang(Bac, Lich, BatDauTuan, SauCa + 100*3600).CuoiKhoang == 0.0);
+    Lich.PhanCong[0].Huy("Đổi lịch");
+    assert(FatigueService::DuBaoTrongKhoang(Bac, Lich, BatDauTuan, SauCa).CuoiKhoang == 28.0);
+    assert(Bac.LayDiemMetMoi() == 30.0);
+}
+
 int main() {
+    KiemTraDuBaoMetMoi();
     Schedule LichCu;
     LichCu.CacCa.ThemCuoi({"T3-SANG", 1860, 2340, 1, 0, true});
     LichCu.CacCa.ThemCuoi({"CA-001", 420, 900, 1, 0, true});

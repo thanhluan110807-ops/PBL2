@@ -6,6 +6,7 @@
 #include "ui/AdminPanel.h"
 #include "ui/StaffPresenter.h"
 #include "ui/DemoStyle.h"
+#include "service/FatigueService.h"
 #include "service/SchedulerService.h"
 #include "repository/ScheduleRegistry.h"
 #include "repository/StaffFileManager.h"
@@ -456,6 +457,17 @@ void AdminPanel::TaoNhanSu() {
     TimNhanSu->setAccessibleName("Tìm nhân viên theo tên");
     auto* HangTimNhanSu = new QHBoxLayout;
     HangTimNhanSu->addWidget(TimNhanSu,1);
+    TuanNhanSu = new ChonNgayTrongTuan;
+    TuanNhanSu->setObjectName("staffWeek");
+    TuanNhanSu->setAccessibleName("Tuần dự báo mệt mỏi");
+    TuanNhanSu->setToolTip("Chọn tuần để xem điểm mệt mỏi dự báo theo lịch.");
+    TuanNhanSu->setDate(Tuan->date());
+    HangTimNhanSu->addWidget(TuanNhanSu);
+    connect(TuanNhanSu, &QDateEdit::dateChanged, this, [this](QDate Ngay) {
+        Tuan->setDate(ThuHai(Ngay));
+        const QSignalBlocker Chan(TuanNhanSu);
+        TuanNhanSu->setDate(Tuan->date());
+    });
     DanhSach->addLayout(HangTimNhanSu);
     auto* TruongNhap = new QWidget;
     auto* F = new QFormLayout(TruongNhap); BieuMauNhanSu=F;
@@ -576,7 +588,8 @@ void AdminPanel::TaoNhanSu() {
         DaSua=true; LamMoi();
         ThongBao->setText("Đã xóa nhân viên.");
     });
-    BangNhanSu = Bang(DanhSach,{"Mã","Họ tên","Giờ đã xếp","Điểm dự kiến","Dự phòng"},"staffTable");
+    BangNhanSu = Bang(DanhSach,{"Mã","Họ tên","Giờ đã xếp","Mệt mỏi cao nhất tuần","Dự phòng"},"staffTable");
+    BangNhanSu->horizontalHeaderItem(3)->setToolTip("Dự báo theo lịch, giảm 0,5 điểm mỗi giờ nghỉ. Chọn nhân viên để xem điểm cuối tuần.");
     BangNhanSu->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);
     auto* NutLichSu = Nut(HangTimNhanSu,"Lần khám đã tham gia","staffHistory");
     NutLichSu->setVisible(static_cast<bool>(MoLichSu));
@@ -595,9 +608,11 @@ void AdminPanel::TaoNhanSu() {
         if (NhanVien) {
             const auto& N = *NhanVien;
             const auto& M = N.LayCaMongMuon();
+            const auto* DuBao = BangNhanSu->item(BangNhanSu->currentRow(), 3);
             ChiTietNhanSu->setText(StaffPresenter::MoTa(N) + QString("\nNguyện vọng: %1:00–%2:00 · %3 (ưu tiên mềm)")
                 .arg(M.GioBatDau,2,10,QChar('0')).arg(M.GioKetThuc,2,10,QChar('0'))
-                .arg(M.MongMuonCuoiTuan?"ưu tiên cuối tuần":"ưu tiên ngày thường"));
+                .arg(M.MongMuonCuoiTuan?"ưu tiên cuối tuần":"ưu tiên ngày thường") +
+                (DuBao ? " · " + DuBao->toolTip() : QString()));
         } else ChiTietNhanSu->setText("Chọn nhân viên để xem thông tin và nguyện vọng.");
     });
     auto* KhungSangLoc = new QWidget;
@@ -1273,10 +1288,15 @@ const NhanVienYTe* AdminPanel::NhanVienDangChon() const {
 }
 
 void AdminPanel::LamMoiNhanSu() {
+    const QSignalBlocker ChanTuan(TuanNhanSu);
+    TuanNhanSu->setDate(Tuan->date());
     const auto Loai = NhomNhanSu->currentIndex() == 0 ? StaffType::BacSi : StaffType::DieuDuong;
     const auto TuKhoa = DemoUi::ChuanHoa(TimNhanSu->text().trimmed());
     const auto* NhanVien = NhanVienDangChon();
     const std::string MaDangChon = NhanVien ? NhanVien->LayMaDinhDanh() : "";
+    const QTimeZone MuiGio(7 * 3600);
+    const auto DauTuan = QDateTime(Tuan->date(), QTime(0, 0), MuiGio).toSecsSinceEpoch();
+    const auto CuoiTuan = QDateTime(Tuan->date().addDays(7), QTime(0, 0), MuiGio).toSecsSinceEpoch();
     int DongDangChon = -1;
     BangNhanSu->setRowCount(0);
     for (int I = 0; I < DuLieu.NhanSu->KichThuoc(); ++I) {
@@ -1291,7 +1311,13 @@ void AdminPanel::LamMoiNhanSu() {
         O(BangNhanSu,Dong,1,HoTen);
         BangNhanSu->item(Dong,1)->setToolTip(StaffPresenter::MoTa(N));
         O(BangNhanSu,Dong,2,QString::number(FatigueService::TinhGio(N.LayMaDinhDanh(),LichTuan)));
-        O(BangNhanSu,Dong,3,QString::number(FatigueService::TinhDiem(N,LichTuan)));
+        const auto DuBao = FatigueService::DuBaoTrongKhoang(N, DuLieu.Lich, DauTuan, CuoiTuan);
+        const auto Muc = DuBao.CaoNhat < 30 ? "Mức thấp" : DuBao.CaoNhat < 60 ? "Cần lưu ý" : "Mức cao";
+        const auto Mau = DuBao.CaoNhat < 30 ? "#166534" : DuBao.CaoNhat < 60 ? "#8A500A" : "#B42318";
+        O(BangNhanSu, Dong, 3, QString("%1 · %2").arg(DuBao.CaoNhat, 0, 'g', 10).arg(Muc));
+        auto* ODuBao = BangNhanSu->item(Dong, 3);
+        ODuBao->setForeground(QColor(Mau));
+        ODuBao->setToolTip(QString("Dự báo cuối tuần: %1 điểm").arg(DuBao.CuoiKhoang, 0, 'g', 10));
         O(BangNhanSu,Dong,4,DuLieu.DuPhong.Co(N.LayMaDinhDanh()) ? "Có" : "Không");
     }
     if (DongDangChon >= 0) BangNhanSu->selectRow(DongDangChon);

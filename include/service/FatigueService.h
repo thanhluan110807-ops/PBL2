@@ -2,12 +2,20 @@
 #pragma once
 #include "model/NhanVienYTe.h"
 #include "model/Shift.h"
+#include <ctime>
+
+struct DuBaoMetMoi {
+    double CaoNhat;
+    double CuoiKhoang;
+};
 
 class FatigueService {
 public:
 
     static double DiemCa(const Shift& Ca);
     static double TinhDiem(const NhanVienYTe& NV, const Schedule& Lich);
+    static DuBaoMetMoi DuBaoTrongKhoang(const NhanVienYTe& NV, const Schedule& Lich,
+                                        std::time_t Tu, std::time_t Den);
     static double TinhGio(const std::string& Ma, const Schedule& Lich);
 
 

@@ -37,6 +37,25 @@ static int TimUngVien(const QListWidget& DanhSach, const QString& Ma) {
     return -1;
 }
 
+static void KiemTraCanhBaoMetMoi(const QString& Tep) {
+    AdminData DuLieu;
+    DuLieu.NhanSu->Them(BacSi("B1", "An", CapBac::BacSiChinh, 5, "Cấp cứu", 29.5));
+    DuLieu.NhanSu->Them(BacSi("B2", "Bình", CapBac::BacSiChinh, 5, "Cấp cứu", 30.0));
+    DuLieu.NhanSu->Them(BacSi("B3", "Châu", CapBac::BacSiChinh, 5, "Cấp cứu", 60.0));
+    AdminFileManager::Luu(Tep.toStdString(), DuLieu);
+    AdminPanel W(nullptr, Tep);
+    auto* Bang = W.findChild<QTableWidget*>("staffTable");
+    assert(Bang->rowCount() == 3);
+    assert(Bang->item(0, 3)->text() == "29.5 · Mức thấp");
+    assert(Bang->item(1, 3)->text() == "30 · Cần lưu ý");
+    assert(Bang->item(2, 3)->text() == "60 · Mức cao");
+    assert(Bang->item(0, 3)->foreground().color() == QColor("#166534"));
+    assert(Bang->item(1, 3)->foreground().color() == QColor("#8A500A"));
+    assert(Bang->item(2, 3)->foreground().color() == QColor("#B42318"));
+    Bang->setCurrentCell(1, 0);
+    assert(W.findChild<QLabel*>("adminStaffDetail")->text().contains("Dự báo cuối tuần: 30 điểm"));
+}
+
 static void KiemTraMauCa(const QString& Tep) {
     AdminPanel W(nullptr, Tep);
     auto* Tuan = W.findChild<QDateEdit*>("adminWeek");
@@ -174,6 +193,7 @@ int main(int argc, char** argv) {
     QApplication App(argc,argv);
     QTemporaryDir Tmp;
     assert(Tmp.isValid());
+    KiemTraCanhBaoMetMoi(Tmp.filePath("canh-bao-met-moi.csv"));
     KiemTraMauCa(Tmp.filePath("mau-ca.csv"));
     KiemTraPhanCongGiapTuan(Tmp.filePath("lich-giap-tuan.csv"));
     qputenv("XDG_DATA_HOME",Tmp.path().toUtf8());

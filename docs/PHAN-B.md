@@ -41,6 +41,18 @@ Lỗi parse được ghi số dòng vật lý (header là dòng 1) và đường
 
 Mỗi API đọc file cần đúng loại header tương ứng. Các file nhân viên/lịch riêng vẫn dùng định dạng văn bản cũ; snapshot chung `AdminFileManager` hỗ trợ thêm CSV bên dưới. Không bỏ qua bản ghi lỗi. Tệp dùng UTF-8; ca dùng thời điểm Unix, giờ Việt Nam UTC+7. Các module tương ứng hai lớp StaffFileManager và ScheduleFileManager trong UML.
 
+## Dự báo mệt mỏi theo lịch
+
+Ở **Nhân sự**, chọn tuần để xem điểm cao nhất của bác sĩ và điều dưỡng trong
+tuần đó. Màu xanh dành cho điểm dưới 30, vàng từ 30 đến dưới 60, đỏ từ 60.
+Chọn một nhân viên để xem thêm điểm dự báo cuối tuần.
+
+Dự báo bắt đầu với điểm nhân viên đang lưu. Mỗi ca theo thứ tự thời gian cộng
+điểm khi kết thúc. Từ sau ca đầu tiên trong dữ liệu, mỗi giờ trống theo lịch
+giảm 0,5 điểm, tối thiểu bằng 0. Ca dự kiến và ca đã xác nhận được tính, kể cả
+ca tuần trước. Phân công đã hủy được bỏ qua. Điểm dự báo dùng để theo dõi lịch
+và các ngưỡng màu dùng để cảnh báo.
+
 ## CSV nhân sự và lịch trực
 
 `AdminFileManager` đọc/ghi đường dẫn có đuôi `.csv` bằng CSV UTF-8; các đường dẫn

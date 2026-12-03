@@ -80,7 +80,11 @@ QDate TuanCaTruc(const Shift& Ca) { return ThuHai(NgayCaTruc(Ca)); }
 
 class LichChonTuan : public QCalendarWidget {
 protected:
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    void paintCell(QPainter* But, const QRect& O, QDate Ngay) const override {
+#else
     void paintCell(QPainter* But, const QRect& O, const QDate& Ngay) const override {
+#endif
         QCalendarWidget::paintCell(But, O, Ngay);
         if (Ngay != selectedDate() || !dateTextFormat(Ngay).hasProperty(QTextFormat::BackgroundBrush)) return;
 

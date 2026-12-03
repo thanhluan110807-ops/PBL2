@@ -46,7 +46,7 @@ void ScheduleRegistry::ThemPhanCong(const ShiftAssignment& P, const StaffRegistr
                 Loi("Mot ca chi co mot truong ca");
     }
 
-    if (P.DangHieuLuc() && !SchedulerService::CoThePhanCong(*NV,*C,P.VaiTro,LayLichHieuLuc(),{}))
+    if (P.DangHieuLuc() && !SchedulerService::PhanCongHienCoHopLe(*NV,*C,P,LayLichHieuLuc(),{}))
         Loi("Phan cong vi pham vai tro, gio nghi, so gio hoac met moi");
     if (P.LayTrangThai()==AssignmentStatus::DangTruc &&
         (P.LayThoiDiemBatDau()<C->LayBatDau() || P.LayThoiDiemBatDau()>=C->LayKetThuc())) Loi("Bat dau ngoai ca");

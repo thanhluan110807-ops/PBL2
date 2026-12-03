@@ -188,6 +188,7 @@ int main(int argc, char** argv) {
 
     AdminData CaDangDienRa;
     CaDangDienRa.NhanSu->Them(BacSi("B","An",CapBac::BacSiChinh,5,"Cap cuu"));
+    CaDangDienRa.DuPhong.Them("B");
     const auto BayGio=QDateTime::currentSecsSinceEpoch();
     const auto Dau=BayGio-BayGio%60;
     CaDangDienRa.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("NOW",Dau,Dau+3600,1,0,true));
@@ -203,11 +204,36 @@ int main(int argc, char** argv) {
     Truc.DatMaQuanLy("QL01");
     Truc.findChild<QPushButton*>("assignmentConfirm")->click();
     assert(Truc.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DaXacNhan);
+    auto* BangNhanVienTruc = Truc.findChild<QTableWidget*>("staffTable");
+    BangNhanVienTruc->selectRow(0);
+    Truc.findChild<QPushButton*>("staffEditSelect")->click();
+    auto* CapBacMoi = Truc.findChild<QComboBox*>("staffRank");
+    CapBacMoi->setCurrentIndex(CapBacMoi->findData(static_cast<int>(CapBac::BacSiNoiTru)));
+    Truc.findChild<QPushButton*>("staffUpdate")->click();
+    assert(Truc.LayDuLieu().NhanSu->Tim("B")->LayCapBac()==CapBac::BacSiChinh);
+    assert(Truc.findChild<QLabel*>("adminMessage")->text().contains("NOW"));
+    assert(Truc.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DaXacNhan);
+    auto* DoiDuPhong = Truc.findChild<QPushButton*>("staffToggleStandby");
+    assert(DoiDuPhong);
+    DoiDuPhong->click();
+    assert(!Truc.LayDuLieu().DuPhong.Co("B"));
+    DoiDuPhong->click();
+    assert(Truc.LayDuLieu().DuPhong.Co("B"));
+
     BangTruc->selectRow(0); Truc.findChild<QPushButton*>("assignmentStart")->click();
     assert(Truc.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DangTruc);
+    Truc.findChild<QPushButton*>("staffUpdate")->click();
+    assert(Truc.LayDuLieu().NhanSu->Tim("B")->LayCapBac()==CapBac::BacSiNoiTru);
+    BangNhanVienTruc->selectRow(0);
+    DoiDuPhong->click();
+    assert(!Truc.LayDuLieu().DuPhong.Co("B"));
+    assert(Truc.LayDuLieu().Lich.PhanCong.KichThuoc()==1);
     assert(Truc.LuuTep(TepCa)); Truc.close();
     AdminPanel MoLai(nullptr,TepCa);
     assert(MoLai.LayDuLieu().Lich.PhanCong[0].LayTrangThai()==AssignmentStatus::DangTruc);
+    assert(MoLai.LayDuLieu().Lich.PhanCong[0].VaiTro==AssignmentRole::TruongCa);
+    assert(MoLai.LayDuLieu().NhanSu->Tim("B")->LayCapBac()==CapBac::BacSiNoiTru);
+    assert(!MoLai.LayDuLieu().DuPhong.Co("B"));
     MoLai.close();
 
 

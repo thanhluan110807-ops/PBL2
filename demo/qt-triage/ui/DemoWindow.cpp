@@ -171,7 +171,8 @@ void DemoWindow::TaoGiaoDien() {
     const QString CsvNhanSu = QFileInfo(Chu(TepPatientTuDong)).absoluteDir().filePath("nhan-su-lich.csv");
     const QString TepNhanSu = QFileInfo::exists(CsvNhanSu) ? CsvNhanSu : ThuMuc + "/nhan-su-lich.pbl2";
     QuanTri = new AdminPanel(CacTrang, TepNhanSu, true,
-        [this](const NhanVienYTe &NhanVien) { MoLichSuNhanVien(NhanVien); });
+        [this](const NhanVienYTe &NhanVien) { MoLichSuNhanVien(NhanVien); },
+        [this] { ChuyenTrang(TrangQuanLyLich); });
     CacTrang->addWidget(QuanTri);
     TaoTrangCaNhan();
     Cot->addWidget(CacTrang, 1);

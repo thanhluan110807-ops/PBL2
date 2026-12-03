@@ -23,7 +23,7 @@ Giữ nguyên tên class và cấu trúc dự án; chú thích đầu file ghi *
 |---|---|---|
 | `StaffFileManager` | Đọc/lưu nhân viên ↔ `StaffRegistry` | `PBL2_STAFF 3`, đọc được bản 1/2/3 |
 | `ScheduleFileManager` | Đọc/lưu lịch ↔ `ScheduleRegistry` | `PBL2_SCHEDULE 2`, đọc được bản 1/2 |
-| `AdminFileManager` | Lưu/nạp đồng bộ cho GUI, bổ trợ tích hợp | `PBL2_ADMIN 5`, đọc được bản 1 đến 5 |
+| `AdminFileManager` | Lưu/nạp đồng bộ cho GUI, bổ trợ tích hợp | `PBL2_ADMIN 5/6`, đọc được bản 1 đến 6 |
 
 `PatientFileManager` thuộc điểm phối hợp hồ sơ bệnh nhân, không được tự nhận là đã hoàn thành trong phần B. Không khôi phục `staff.h`, `Staff.cpp`, `DocFile.h`, `DocFile.cpp` cũ.
 
@@ -56,6 +56,11 @@ cũ vào một ô. Dòng `END` kết thúc file; dữ liệu sau đó bị từ 
 | `CA` | mã ca, bắt đầu/kết thúc Unix giây, số bác sĩ, số điều dưỡng, cần trưởng ca |
 | `PC` | mã phân công, mã nhân viên, mã ca, vai trò, trạng thái, thời điểm bắt đầu, lý do hủy, mã quản lý xác nhận |
 | `DP` | mã nhân viên dự phòng |
+
+Snapshot có ca của nhiều tuần dùng `PBL2_ADMIN_CSV,3,YYYY-MM-DD` hoặc
+`PBL2_ADMIN 6 YYYY-MM-DD` với cùng các cột. Tuần của ca được xác định theo
+ngày bắt đầu (UTC+7). Mốc thứ Hai trong tiêu đề là tuần mở ban đầu. Giới hạn
+32 ca và 512 bản ghi phân công tính riêng cho từng tuần.
 
 CSV v1 và snapshot văn bản cũ vẫn đọc được. Khi mở dữ liệu cũ, ứng dụng cung
 cấp quản lý mẫu `QL01` để chọn vai trò. Mã người xác nhận của phân công cũ vẫn

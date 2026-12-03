@@ -153,7 +153,7 @@ int main(int SoThamSo, char** ThamSo) {
     MaCaMoi->setText("T4-THEM");
     Tim<QComboBox>(QuanTri,"shiftDay")->setCurrentIndex(2);
     Bam(QuanTri,"shiftAdd");
-    assert(!MaCaMoi->isVisible() && BangCaTruc->rowCount()==3);
+    assert(!MaCaMoi->isVisible() && BangCaTruc->item(0,2)->data(Qt::UserRole).toString()=="T4-THEM");
     Bam(&W,"nav7");
     Bam(QuanTri,"scheduleGenerate");
     auto* BangLich = Tim<QTableWidget>(QuanTri,"scheduleTable");

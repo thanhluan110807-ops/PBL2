@@ -66,6 +66,8 @@ int main(int So,char** Args) {
     ShiftAssignment DaHuy("PC-HUY","DD01","CA-HUY",AssignmentRole::DieuDuong);
     DaHuy.Huy("Ca đã đổi");
     NhanSu.Lich.PhanCong.ThemCuoi(DaHuy);
+    NhanSu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CA-DD-SAU",DauTuan+175*3600,DauTuan+183*3600,0,1,false));
+    NhanSu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC-DD-SAU","DD01","CA-DD-SAU",AssignmentRole::DieuDuong));
     const std::string TepNhanSu=Goc+"/nhan-su-lich.csv";
     AdminFileManager::Luu(TepNhanSu,NhanSu);
     DemoWindow W(R,T,S,TepPatient,TepVisit);
@@ -85,6 +87,12 @@ int main(int So,char** Args) {
         assert(W.findChild<QLabel*>("tuanLichCaNhan")->text().contains("09/11/2026 – 15/11/2026"));
         assert(!W.findChild<QPushButton*>("adminSave")->isVisible());
     };
+    KiemTraLich("CA-DD");
+    Bam("personalWeekNext");
+    A.processEvents();
+    assert(W.findChild<QLabel*>("caTrucCaNhan")->text() == "CA-DD-SAU");
+    Bam("personalWeekPrevious");
+    A.processEvents();
     KiemTraLich("CA-DD");
     W.resize(520,800); A.processEvents();
     assert(W.width()==520);

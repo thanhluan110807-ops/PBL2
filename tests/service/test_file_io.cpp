@@ -25,6 +25,32 @@ template<class F> void PhaiLoiTai(F Ham, int Dong) {
     assert(Loi);
 }
 
+void KiemTraLuuHaiTuan(const std::string& Tep) {
+    AdminData DuLieu;
+    DuLieu.TuanBatDau = "2026-11-09";
+    DuLieu.NhanSu->Them(BacSi("BS1", "An", CapBac::BacSiChinh, 5, "Cấp cứu"));
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CN-DEM", 1794754800, 1794783600, 1, 0, true));
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("T2-SANG", 1794787200, 1794816000, 1, 0, true));
+    ShiftAssignment CaCu("PC-CN", "BS1", "CN-DEM", AssignmentRole::TruongCa);
+    CaCu.XacNhan("QL01");
+    DuLieu.Lich.PhanCong.ThemCuoi(CaCu);
+    AdminFileManager::Luu(Tep, DuLieu);
+
+    const auto Doc = AdminFileManager::Doc(Tep);
+    assert(Doc.Lich.CacCa.KichThuoc() == 2);
+    assert(Doc.Lich.CacCa[0].LayKetThuc() == 1794783600);
+    assert(Doc.Lich.CacCa[1].LayBatDau() == 1794787200);
+    assert(Doc.Lich.PhanCong.KichThuoc() == 1);
+    assert(Doc.Lich.PhanCong[0].LayMaQuanLyXacNhan() == "QL01");
+
+    DuLieu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC-T2", "BS1", "T2-SANG", AssignmentRole::TruongCa));
+    bool BiChan = false;
+    try { AdminFileManager::Luu(Tep, DuLieu); }
+    catch (const My_stdexcept&) { BiChan = true; }
+    assert(BiChan);
+    assert(AdminFileManager::Doc(Tep).Lich.PhanCong.KichThuoc() == 1);
+}
+
 void KiemTraMaCaChuNhat(const std::string& Tep) {
     AdminData DuLieu;
     DuLieu.TuanBatDau = "2026-11-09";
@@ -88,6 +114,8 @@ int main() {
 
     KiemTraMaCaChuNhat((ThuMuc / "lich-cu.csv").string());
     KiemTraMaCaChuNhat(Tep);
+    KiemTraLuuHaiTuan(Tep);
+    KiemTraLuuHaiTuan((ThuMuc / "lich-hai-tuan.csv").string());
 
     for (const auto& Muc:std::filesystem::directory_iterator(ThuMuc))
         assert(Muc.path().filename().string().find(".tmp-")==std::string::npos);

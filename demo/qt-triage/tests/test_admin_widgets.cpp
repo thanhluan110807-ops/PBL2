@@ -4,6 +4,7 @@
 #include "model/QuanLy.h"
 #include "repository/AdminFileManager.h"
 #include "repository/StaffFileManager.h"
+#include <QDateEdit>
 #include <QDateTime>
 #include "service/SchedulerService.h"
 #include <QApplication>
@@ -11,6 +12,8 @@
 #include <QTableWidget>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMessageBox>
+#include <QTimer>
 #include <QComboBox>
 #include <QLabel>
 #include <QTemporaryDir>
@@ -21,10 +24,51 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <cassert>
+static void KiemTraPhanCongGiapTuan(const QString& Tep) {
+    AdminData DuLieu;
+    DuLieu.TuanBatDau = "2026-11-09";
+    for (const auto* Ma : {"A", "B", "C"})
+        DuLieu.NhanSu->Them(BacSi(Ma, Ma, CapBac::BacSiChinh, 5, "Cấp cứu"));
+    DuLieu.DuPhong.Them("A");
+    DuLieu.DuPhong.Them("C");
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CN-DEM", 1794754800, 1794783600, 1, 0, true));
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("T2-SANG", 1794787200, 1794816000, 1, 0, true));
+    DuLieu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC-CN", "A", "CN-DEM", AssignmentRole::TruongCa));
+    AdminFileManager::Luu(Tep.toStdString(), DuLieu);
+
+    AdminPanel W(nullptr, Tep);
+    auto Bam = [&](const char* Ma) {
+        auto* Nut = W.findChild<QPushButton*>(Ma);
+        assert(Nut);
+        Nut->click();
+    };
+    Bam("shiftWeekNext");
+    Bam("scheduleGenerate");
+    auto* BangLich = W.findChild<QTableWidget*>("scheduleTable");
+    assert(BangLich->rowCount() == 1 && BangLich->item(0,2)->text() == "B");
+    BangLich->selectRow(0);
+    Bam("replacementFind");
+    auto* UngVien = W.findChild<QComboBox*>("replacementCandidates");
+    assert(UngVien->findData("A") == -1 && UngVien->findData("C") >= 0);
+
+    auto* BangNhanSu = W.findChild<QTableWidget*>("staffTable");
+    BangNhanSu->selectRow(2);
+    Bam("staffEditSelect");
+    W.findChild<QLineEdit*>("staffName")->setText("Tên mới");
+    QTimer::singleShot(0, &W, [] {
+        auto* XacNhan = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        if (XacNhan && XacNhan->button(QMessageBox::Yes)) XacNhan->button(QMessageBox::Yes)->click();
+    });
+    Bam("staffUpdate");
+    assert(W.LayDuLieu().NhanSu->Tim("C")->LayHoTen() == "Tên mới");
+    assert(W.LayDuLieu().Lich.PhanCong.KichThuoc() == 2);
+}
+
 int main(int argc, char** argv) {
     QApplication App(argc,argv);
     QTemporaryDir Tmp;
     assert(Tmp.isValid());
+    KiemTraPhanCongGiapTuan(Tmp.filePath("lich-giap-tuan.csv"));
     qputenv("XDG_DATA_HOME",Tmp.path().toUtf8());
     const QString Tep = Tmp.path()+"/du-lieu/nhan-su-lich.csv";
     AdminPanel W(nullptr,Tep);
@@ -54,14 +98,15 @@ int main(int argc, char** argv) {
     assert(W.findChild<QLabel*>("adminShiftCount")->text()=="2");
     assert(W.findChild<QTableWidget*>("staffTable")->rowCount()==2);
     assert(W.findChild<QTableWidget*>("shiftTable")->rowCount()==2);
-    assert(W.findChild<QTableWidget*>("shiftTable")->item(0,5)->text()=="Có");
+    assert(W.findChild<QTableWidget*>("shiftTable")->columnCount()==7);
     Click("scheduleGenerate");
     assert(W.findChild<QLabel*>("adminAssignmentCount")->text()=="4");
     assert(W.findChild<QTableWidget*>("scheduleTable")->item(0,1)->text().contains("→"));
     W.findChild<QTableWidget*>("staffTable")->selectRow(0);
     assert(W.findChild<QLabel*>("adminStaffDetail")->text().contains("Nguyễn An"));
-    W.findChild<QTableWidget*>("shiftTable")->selectRow(0);
+    W.findChild<QTableWidget*>("shiftTable")->setCurrentCell(0,0);
     assert(W.findChild<QLabel*>("adminShiftDetail")->text().contains("T2-SANG"));
+    assert(W.findChild<QLabel*>("adminShiftDetail")->text().contains("cần trưởng ca"));
     W.findChild<QTableWidget*>("scheduleTable")->selectRow(0);
     assert(W.findChild<QLabel*>("adminAssignmentDetail")->text().contains("T2-SANG"));
     assert(W.findChild<QTableWidget*>("scheduleTable")->rowCount()==4);
@@ -75,6 +120,51 @@ int main(int argc, char** argv) {
     assert(QFile::exists(Tep) && !NutLuu->isEnabled());
     AdminPanel Doc(nullptr,Tep);
     assert(Doc.findChild<QTableWidget*>("scheduleTable")->rowCount()==4);
+    const auto MocCaCu = W.LayDuLieu().Lich.CacCa[0].LayBatDau();
+    auto* Tuan = W.findChild<QDateEdit*>("adminWeek");
+    const auto NgayCu = Tuan->date();
+    Click("shiftWeekNext");
+    assert(Tuan->date() == NgayCu.addDays(7));
+    assert(W.findChild<QTableWidget*>("shiftTable")->rowCount() == 0);
+    assert(W.findChild<QTableWidget*>("scheduleTable")->rowCount() == 0);
+    assert(W.LayDuLieu().Lich.CacCa[0].LayBatDau() == MocCaCu);
+    assert(!NutLuu->isEnabled());
+
+    const QString TepHaiTuan = Tmp.path() + "/lich-hai-tuan.csv";
+    Click("shiftOpenAdd");
+    W.findChild<QLineEdit*>("shiftId")->setText("TUAN-SAU");
+    Click("shiftAdd");
+    assert(NutLuu->isEnabled());
+    assert(W.findChild<QTableWidget*>("shiftTable")->item(0,0)->data(Qt::UserRole).toString() == "TUAN-SAU");
+    assert(W.LuuTep(TepHaiTuan));
+    assert(W.NapTep(TepHaiTuan));
+    Click("shiftWeekNext");
+    assert(W.findChild<QTableWidget*>("shiftTable")->item(0,0)->data(Qt::UserRole).toString() == "TUAN-SAU");
+    Click("shiftWeekPrevious");
+    assert(Tuan->date() == NgayCu);
+    assert(W.findChild<QTableWidget*>("scheduleTable")->rowCount() == 4);
+    assert(W.LayDuLieu().Lich.CacCa[0].LayBatDau() == MocCaCu);
+    assert(!NutLuu->isEnabled());
+    W.findChild<QTabWidget*>()->setCurrentIndex(1);
+    Tuan->setDate(NgayCu.addDays(10));
+    assert(Tuan->date() == NgayCu.addDays(7));
+    Click("shiftOpenAdd");
+    auto* NhapCa = W.findChild<QLineEdit*>("shiftId");
+    NhapCa->setText("DANG-NHAP");
+    const auto HenTraLoi = [&](QMessageBox::StandardButton TraLoi) {
+        QTimer::singleShot(0, &W, [TraLoi] {
+            auto* XacNhan = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+            assert(XacNhan && XacNhan->button(TraLoi));
+            XacNhan->button(TraLoi)->click();
+        });
+    };
+    HenTraLoi(QMessageBox::No);
+    Click("shiftWeekPrevious");
+    assert(Tuan->date() == NgayCu.addDays(7) && NhapCa->isVisible() && NhapCa->text() == "DANG-NHAP");
+    HenTraLoi(QMessageBox::Yes);
+    Click("shiftWeekPrevious");
+    assert(Tuan->date() == NgayCu && !NhapCa->isVisible() && !NutLuu->isEnabled());
+    W.findChild<QTabWidget*>()->setCurrentIndex(0);
     auto DuLieuHaiQuanLy = AdminFileManager::Doc(Tep.toStdString());
     DuLieuHaiQuanLy.DanhSachQuanLy.ThemCuoi(QuanLy("QL02", "Quản lý thay ca"));
     AdminFileManager::Luu(Tep.toStdString(), DuLieuHaiQuanLy);

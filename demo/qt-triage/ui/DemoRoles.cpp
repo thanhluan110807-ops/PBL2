@@ -271,10 +271,46 @@ void DemoWindow::TaoTrangCaNhan() {
 void DemoWindow::HienLichCaNhan() {
     ThemNhan(NoiDungCaNhan, "Lịch trực của tôi", "title");
     const auto& DuLieu = QuanTri->LayDuLieu();
-    const QDate DauTuan = QDate::fromString(Chu(DuLieu.TuanBatDau), Qt::ISODate);
+    if (!TuanCaNhan.isValid())
+        TuanCaNhan = QDate::fromString(Chu(DuLieu.TuanBatDau), Qt::ISODate);
+    auto* DieuHuong = new QWidget;
+    auto* Hang = new QHBoxLayout(DieuHuong);
+    Hang->setContentsMargins(0, 0, 0, 0);
+    auto* Truoc = Nut("Tuần trước", "personalWeekPrevious");
+    auto* Sau = Nut("Tuần sau", "personalWeekNext");
+    auto* HienTai = Nut("Tuần này", "personalWeekToday");
+    Hang->addWidget(Truoc);
+    Hang->addWidget(Sau);
+    Hang->addWidget(HienTai);
+    Hang->addStretch();
+    NoiDungCaNhan->addWidget(DieuHuong);
+    auto* KhungLich = new QWidget;
+    auto* NoiDung = new QVBoxLayout(KhungLich);
+    NoiDung->setContentsMargins(0, 0, 0, 0);
+    NoiDungCaNhan->addWidget(KhungLich);
+    const auto ChonTuan = [this, NoiDung, Truoc, Sau](QDate Ngay) {
+        TuanCaNhan = Ngay.addDays(1 - Ngay.dayOfWeek());
+        Truoc->setEnabled(TuanCaNhan > QDate(1970, 1, 5));
+        Sau->setEnabled(TuanCaNhan < QDate(2099, 12, 28));
+        DoLichCaNhan(NoiDung, TuanCaNhan);
+    };
+    connect(Truoc, &QPushButton::clicked, this, [this, ChonTuan] { ChonTuan(TuanCaNhan.addDays(-7)); });
+    connect(Sau, &QPushButton::clicked, this, [this, ChonTuan] { ChonTuan(TuanCaNhan.addDays(7)); });
+    connect(HienTai, &QPushButton::clicked, this, [ChonTuan] {
+        ChonTuan(QDateTime::currentDateTimeUtc().addSecs(7 * 3600).date());
+    });
+    ChonTuan(TuanCaNhan);
+}
+
+void DemoWindow::DoLichCaNhan(QVBoxLayout* NoiDung, const QDate& DauTuan) {
+    while (auto* Muc = NoiDung->takeAt(0)) {
+        delete Muc->widget();
+        delete Muc;
+    }
+    const auto& DuLieu = QuanTri->LayDuLieu();
     const qint64 MocDau = QDateTime(DauTuan, QTime(0, 0), QTimeZone(7 * 3600)).toSecsSinceEpoch();
     const qint64 MocCuoi = MocDau + 7 * 24 * 3600;
-    ThemNhan(NoiDungCaNhan, DauTuan.toString("dd/MM/yyyy") + " – " +
+    ThemNhan(NoiDung, DauTuan.toString("dd/MM/yyyy") + " – " +
              DauTuan.addDays(6).toString("dd/MM/yyyy") + " · UTC+7", "muted", "tuanLichCaNhan");
     const QString TrangThai[] = {"Dự kiến", "Đã xác nhận", "Đang trực", "Đã hủy"};
     int SoCa = 0;
@@ -285,7 +321,7 @@ void DemoWindow::HienLichCaNhan() {
             const auto& PhanCong = DuLieu.Lich.PhanCong[J];
             if (!PhanCong.DangHieuLuc() || PhanCong.MaNhanVien != MaNguoiDung ||
                 PhanCong.MaCa != Ca.LayMaCaTruc()) continue;
-            auto* The = ThemThe(NoiDungCaNhan);
+            auto* The = ThemThe(NoiDung);
             QString TenCa = Chu(Ca.LayMaCaTruc());
             if (PhanCong.VaiTro == AssignmentRole::TruongCa) TenCa += " · Trưởng ca";
             ThemNhan(The, TenCa, "section", "caTrucCaNhan");
@@ -298,7 +334,7 @@ void DemoWindow::HienLichCaNhan() {
             ++SoCa;
         }
     }
-    if (!SoCa) ThemNhan(NoiDungCaNhan, "Bạn chưa có ca trực trong tuần này.", "muted", "lichCaNhanRong");
+    if (!SoCa) ThemNhan(NoiDung, "Bạn chưa có ca trực trong tuần này.", "muted", "lichCaNhanRong");
 }
 
 void DemoWindow::HienBenhNhanDangKham() {

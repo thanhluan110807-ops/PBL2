@@ -22,9 +22,11 @@ class ScheduleRegistry;
 class SchedulerService {
     const StaffRegistry* NhanSu = nullptr;
     const ScheduleRegistry* Lich = nullptr;
+    const Schedule* LichLanCan = nullptr;
 public:
     SchedulerService() = default;
-    SchedulerService(const StaffRegistry& N, const ScheduleRegistry& L) : NhanSu(&N), Lich(&L) {}
+    SchedulerService(const StaffRegistry& N, const ScheduleRegistry& L, const Schedule* LichLanCan = nullptr)
+        : NhanSu(&N), Lich(&L), LichLanCan(LichLanCan) {}
 
     Vector<ShiftAssignment> LapLichDuKien(int GioiHanLuot = 200000) const;
     Vector<ShiftAssignment> DeXuatTangCuong(const std::string& MaCa, int ThemBacSi, int ThemDieuDuong,
@@ -32,7 +34,9 @@ public:
     Vector<const NhanVienYTe*> TimNguoiThayCa(const std::string& MaPhanCong,
                                            const StandbyPool* DuPhong = nullptr) const;
     static bool CoThePhanCong(const NhanVienYTe& NV, const Shift& Ca,
-                             AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat);
+                             AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat,
+                             const Schedule* LichLanCan = nullptr);
+    static bool DuGioNghi(const Shift& Ca, const Shift& CaKhac, const SchedulerRules& Luat);
     static ScheduleResult LapLich(const StaffRegistry& NhanSu, const Vector<Shift>& CacCa,
                                   const SchedulerRules& Luat = {}, int GioiHanLuot = 200000);
     static bool LichHopLe(const StaffRegistry& NhanSu, const Schedule& Lich, const SchedulerRules& Luat = {});

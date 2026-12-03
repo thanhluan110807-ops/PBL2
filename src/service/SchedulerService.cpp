@@ -22,26 +22,33 @@ bool DungVaiTro(const NhanVienYTe& NV, AssignmentRole VaiTro) {
     if (VaiTro == AssignmentRole::TruongCa) return NV.CoTheLamTruongCa();
     return VaiTro == AssignmentRole::BacSi && NV.LayLoaiNhanVien() == StaffType::BacSi;
 }
+bool DuGioNghiVoiLich(const NhanVienYTe& NV, const Shift& Ca, const Schedule& Lich, const SchedulerRules& Luat) {
+    for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
+        const auto& P = Lich.PhanCong[I];
+        if (!P.DangHieuLuc() || P.MaNhanVien != NV.LayMaDinhDanh()) continue;
+        const auto* CaKhac = TimCa(Lich, P.MaCa);
+        if (!CaKhac || P.MaCa == Ca.LayMaCaTruc() || !SchedulerService::DuGioNghi(Ca, *CaKhac, Luat)) return false;
+    }
+    return true;
 }
+}
+
+bool SchedulerService::DuGioNghi(const Shift& Ca, const Shift& CaKhac, const SchedulerRules& Luat) {
+    const Shift& Truoc = CaKhac.LayBatDau() < Ca.LayBatDau() ? CaKhac : Ca;
+    const Shift& Sau = CaKhac.LayBatDau() < Ca.LayBatDau() ? Ca : CaKhac;
+    const int Nghi = Truoc.LaCaDem() ? Luat.NghiSauCaDemPhut : Luat.NghiGiuaCaPhut;
+    return std::difftime(Sau.LayBatDau(), Truoc.LayKetThuc()) >= Nghi * 60.0;
+}
+
 bool SchedulerService::CoThePhanCong(const NhanVienYTe& NV, const Shift& Ca,
-                                    AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat) {
+                                    AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat,
+                                    const Schedule* LichLanCan) {
     KiemTraLuat(Luat);
     if (!Ca.HopLe() || !DungVaiTro(NV, VaiTro)) return false;
     if (NV.LayGioLamTuan() + FatigueService::TinhGio(NV.LayMaDinhDanh(), Lich) + Ca.TinhSoGio() > Luat.GioToiDaTuan) return false;
     if (FatigueService::TinhDiem(NV, Lich) + FatigueService::DiemCa(Ca) > Luat.DiemMetMoiToiDa) return false;
-    for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
-        const auto& P = Lich.PhanCong[I];
-        if (!P.DangHieuLuc() || P.MaNhanVien != NV.LayMaDinhDanh()) continue;
-        const Shift* Cu = TimCa(Lich, P.MaCa);
-        if (!Cu || P.MaCa == Ca.LayMaCaTruc()) return false;
-        if (Ca.CoChongGio(*Cu)) return false;
-
-        const Shift& Truoc = Cu->LayBatDau() < Ca.LayBatDau() ? *Cu : Ca;
-        const Shift& Sau = Cu->LayBatDau() < Ca.LayBatDau() ? Ca : *Cu;
-        const int Nghi = Truoc.LaCaDem() ? Luat.NghiSauCaDemPhut : Luat.NghiGiuaCaPhut;
-        if (std::difftime(Sau.LayBatDau(), Truoc.LayKetThuc()) < Nghi * 60.0) return false;
-    }
-    return true;
+    return DuGioNghiVoiLich(NV, Ca, Lich, Luat) &&
+           (!LichLanCan || DuGioNghiVoiLich(NV, Ca, *LichLanCan, Luat));
 }
 namespace {
 struct OTrong { int Ca = 0; AssignmentRole VaiTro = AssignmentRole::BacSi; };
@@ -49,11 +56,13 @@ struct OTrong { int Ca = 0; AssignmentRole VaiTro = AssignmentRole::BacSi; };
 struct TimKiem {
     const StaffRegistry& NhanSu;
     const SchedulerRules& Luat;
+    const Schedule* LichLanCan;
     Vector<OTrong> CacO;
     ScheduleResult KQ;
     int GioiHan;
     bool HetLuot = false;
-    TimKiem(const StaffRegistry& N, const SchedulerRules& L, int G) : NhanSu(N), Luat(L), GioiHan(G) {}
+    TimKiem(const StaffRegistry& N, const SchedulerRules& L, int G, const Schedule* LichLanCan = nullptr)
+        : NhanSu(N), Luat(L), LichLanCan(LichLanCan), GioiHan(G) {}
     double DiemUuTien(const NhanVienYTe& NV, const Shift& Ca) const {
         double Diem = FatigueService::TinhGio(NV.LayMaDinhDanh(), KQ.Lich);
         for (int I=0;I<KQ.Lich.PhanCong.KichThuoc();++I) {
@@ -84,7 +93,7 @@ struct TimKiem {
             if (KQ.SoLuotThu >= GioiHan) { HetLuot = true; return false; }
             ++KQ.SoLuotThu;
             const auto& NV = NhanSu.Lay(UngVien[I]);
-            if (!SchedulerService::CoThePhanCong(NV, Ca, CacO[O].VaiTro, KQ.Lich, Luat)) continue;
+            if (!SchedulerService::CoThePhanCong(NV, Ca, CacO[O].VaiTro, KQ.Lich, Luat, LichLanCan)) continue;
             KQ.Lich.PhanCong.ThemCuoi({NV.LayMaDinhDanh(), Ca.LayMaCaTruc(), CacO[O].VaiTro});
             if (Thu(O + 1)) return true;
             KQ.Lich.PhanCong.XoaCuoi();
@@ -183,18 +192,18 @@ Vector<std::string> SchedulerService::TimNguoiThay(const StaffRegistry& NhanSu, 
 namespace {
 
 Vector<ShiftAssignment> BoSung(const StaffRegistry& N, const ScheduleRegistry& R,
-                             const std::string& Ma, int BS, int DD, int GioiHan) {
+                             const std::string& Ma, int BS, int DD, int GioiHan, const Schedule* LichLanCan) {
     if (GioiHan<=0 || N.KichThuoc()>100 || BS<0 || DD<0 || BS>10 || DD>10)
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Tham so de xuat khong hop le");
     SchedulerRules Luat;
-    TimKiem T(N,Luat,GioiHan);
+    TimKiem T(N,Luat,GioiHan,LichLanCan);
     T.KQ.Lich=R.LayLichHieuLuc();
     const int SoCu=T.KQ.Lich.PhanCong.KichThuoc();
     Schedule KiemTra; KiemTra.CacCa=T.KQ.Lich.CacCa;
     for (int I=0; I<SoCu; ++I) {
         const auto& P=T.KQ.Lich.PhanCong[I];
         const auto NV=N.Tim(P.MaNhanVien); const auto C=R.TimCaTruc(P.MaCa);
-        if (!NV || !C || !SchedulerService::CoThePhanCong(*NV,*C,P.VaiTro,KiemTra,{}))
+        if (!NV || !C || !SchedulerService::CoThePhanCong(*NV,*C,P.VaiTro,KiemTra,{},LichLanCan))
             throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Lich hien co khong con hop le");
         KiemTra.PhanCong.ThemCuoi(P);
     }
@@ -233,12 +242,12 @@ Vector<ShiftAssignment> BoSung(const StaffRegistry& N, const ScheduleRegistry& R
 }
 Vector<ShiftAssignment> SchedulerService::LapLichDuKien(int G) const {
     if (!NhanSu || !Lich) throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Can gan NhanSu va Lich");
-    return BoSung(*NhanSu,*Lich,"",0,0,G);
+    return BoSung(*NhanSu,*Lich,"",0,0,G,LichLanCan);
 }
 Vector<ShiftAssignment> SchedulerService::DeXuatTangCuong(const std::string& M, int BS, int DD, int G) const {
     if (!NhanSu || !Lich || !Lich->TimCaTruc(M) || BS+DD<=0)
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Can ca ton tai va so nguoi tang cuong duong");
-    return BoSung(*NhanSu,*Lich,M,BS,DD,G);
+    return BoSung(*NhanSu,*Lich,M,BS,DD,G,LichLanCan);
 }
 Vector<const NhanVienYTe*> SchedulerService::TimNguoiThayCa(const std::string& M, const StandbyPool* DuPhong) const {
     if (!NhanSu || !Lich || !Lich->TimPhanCong(M))
@@ -259,7 +268,7 @@ Vector<const NhanVienYTe*> SchedulerService::TimNguoiThayCa(const std::string& M
         if (N.LayMaDinhDanh()==P.MaNhanVien || N.LayLoaiNhanVien()!=Cu->LayLoaiNhanVien() || N.LayCapBac()!=Cu->LayCapBac()) continue;
         if (DuPhong && !DuPhong->Co(N.LayMaDinhDanh())) continue;
         if (N.LayLoaiNhanVien()==StaffType::BacSi && static_cast<const BacSi&>(N).LayChuyenKhoa()!=static_cast<const BacSi*>(Cu)->LayChuyenKhoa()) continue;
-        if (CoThePhanCong(N,*Lich->TimCaTruc(P.MaCa),P.VaiTro,Tam,{})) KQ.ThemCuoi(&N);
+        if (CoThePhanCong(N,*Lich->TimCaTruc(P.MaCa),P.VaiTro,Tam,{},LichLanCan)) KQ.ThemCuoi(&N);
     }
     return KQ;
 }

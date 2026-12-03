@@ -23,5 +23,6 @@ class AdminFileManager {
 public:
 
     static void Luu(const std::string& DuongDan, const AdminData& DuLieu);
+    static void KiemTraLich(const Schedule& Lich, const StaffRegistry& NhanSu);
     static AdminData Doc(const std::string& DuongDan);
 };

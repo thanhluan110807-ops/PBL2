@@ -4,6 +4,7 @@
 #include "service/VisitSearchService.h"
 #include <string>
 #include <QMainWindow>
+#include <QDate>
 class AdminPanel;
 class NhanVienYTe;
 class QResizeEvent;
@@ -48,6 +49,7 @@ class DemoWindow : public QMainWindow {
     QPushButton *NutTiepNhan;
     QScrollArea *TrangCaNhan;
     QVBoxLayout *NoiDungCaNhan;
+    QDate TuanCaNhan;
     QLineEdit *TimHang;
     QComboBox *LocMuc, *CacLuotCanChuY;
     QComboBox *LocTrangThai;
@@ -73,6 +75,7 @@ class DemoWindow : public QMainWindow {
     void TaoNoiDung(QVBoxLayout *Khung);
     void TaoTrangCaNhan();
     void HienLichCaNhan();
+    void DoLichCaNhan(QVBoxLayout* NoiDung, const QDate& DauTuan);
     void HienBenhNhanDangKham();
     bool DuocMoTrang(int ChiSo) const;
     bool LaDieuDuongThaoTac() const;

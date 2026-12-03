@@ -1069,7 +1069,11 @@ bool AdminPanel::NapTep(const QString& Tep) {
         Tuan->setDate(Ngay);
         TuanDangXem = Tuan->date();
         KhungNhapCa->hide();
-        DaSua = false; LoiTepLienKet=false; LamMoi(); ThongBao->setText("Đã nạp dữ liệu nhân sự và lịch trực."); return true;
+        DaSua = false;
+        LoiTepLienKet = false;
+        LamMoi();
+        ThongBao->clear();
+        return true;
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
       catch (const std::exception& E) { BaoLoi(E.what()); }
     return false;

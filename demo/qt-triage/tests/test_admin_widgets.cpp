@@ -120,6 +120,7 @@ int main(int argc, char** argv) {
     assert(QFile::exists(Tep) && !NutLuu->isEnabled());
     AdminPanel Doc(nullptr,Tep);
     assert(Doc.findChild<QTableWidget*>("scheduleTable")->rowCount()==4);
+    assert(Doc.findChild<QLabel*>("adminMessage")->text().isEmpty());
     const auto MocCaCu = W.LayDuLieu().Lich.CacCa[0].LayBatDau();
     auto* Tuan = W.findChild<QDateEdit*>("adminWeek");
     const auto NgayCu = Tuan->date();

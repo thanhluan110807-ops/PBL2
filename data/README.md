@@ -84,7 +84,7 @@ Các mã bác sĩ/điều dưỡng trong lịch sử đều có trong danh sách
    Hai ca Chủ nhật còn trống. Bấm **Đề xuất lịch trực** để bổ sung **8 phân
    công dự kiến** mà vẫn giữ lịch cũ, rồi chọn dòng và xác nhận. Bộ lập lịch
    kiểm tra giờ nghỉ, ca đêm, giới hạn giờ và mệt mỏi như bình thường.
-7. **Thay ca/lưu:** chọn **PC002** (BS05, T2-SANG), bấm tìm người thay;
+7. **Thay ca/lưu:** chọn **PC002** (BS05, CA-001), bấm tìm người thay;
    BS09/BS10 là bác sĩ dự phòng cùng cấp bậc/chuyên khoa, có thể xác nhận thay.
    Mẫu đã có PC-HUY-001 để xem lịch sử hủy. Bấm nút xanh **Lưu thay đổi**.
 

@@ -52,6 +52,14 @@ const Shift* TimCa(const Schedule& Lich, const std::string& Ma) {
     return nullptr;
 }
 
+// Mã dùng để liên kết phân công; bỏ qua các mã đã có trong dữ liệu cũ.
+QString TaoMaCa(const Schedule& Lich) {
+    for (int So = 1; ; ++So) {
+        const QString Ma = QString("CA-%1").arg(So, 3, 10, QLatin1Char('0'));
+        if (!TimCa(Lich, Ma.toStdString())) return Ma;
+    }
+}
+
 std::unique_ptr<ScheduleRegistry> TaoRegistry(const AdminData& D) {
     auto R=std::make_unique<ScheduleRegistry>();
     for (int I=0; I<D.Lich.CacCa.KichThuoc(); ++I) R->ThemCaTruc(D.Lich.CacCa[I]);
@@ -433,7 +441,9 @@ void AdminPanel::TaoCa() {
     auto* F = new QFormLayout; BieuMauCa=F; BieuMau->addLayout(F);
     auto* MoTaCa=new QLabel("Tạo ca theo nhu cầu của bệnh viện. Nếu giờ kết thúc sớm hơn giờ bắt đầu, ca kéo dài sang ngày hôm sau.");
     MoTaCa->setWordWrap(true); BieuMau->insertWidget(0,MoTaCa);
-    MaCa = new QLineEdit; MaCa->setObjectName("shiftId"); F->addRow("Mã ca",MaCa);
+    MaCa = new QLineEdit; MaCa->setObjectName("shiftId"); MaCa->setReadOnly(true);
+    MaCa->setToolTip("Mã ca được tạo tự động và không trùng với ca đã có.");
+    F->addRow("Mã ca (tự động)",MaCa);
     NgayCa = new QComboBox; NgayCa->setObjectName("shiftDay");
     NgayCa->addItems({"Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy","Chủ nhật"});
     F->addRow("Ngày bắt đầu",NgayCa);
@@ -454,10 +464,10 @@ void AdminPanel::TaoCa() {
     MoThem->setProperty("primary",true);
     connect(MoThem,&QPushButton::clicked,this,[this] {
         if (KhungNhapCa->isVisible()) {
-            MaCa->setFocus();
+            NgayCa->setFocus();
             return;
         }
-        MaCa->clear();
+        MaCa->setText(TaoMaCa(DuLieu.Lich));
         NgayCa->setCurrentIndex(0);
         GioDau->setTime(QTime(7,0));
         GioCuoi->setTime(QTime(15,0));
@@ -465,7 +475,7 @@ void AdminPanel::TaoCa() {
         SoDD->setValue(1);
         TruongCa->setChecked(true);
         KhungNhapCa->show();
-        MaCa->setFocus();
+        NgayCa->setFocus();
     });
     BangCa = Bang(DanhSach,{"Mã ca","Bắt đầu","Kết thúc","Bác sĩ","Điều dưỡng","Trưởng ca"},"shiftTable");
     ChiTietCa = new QLabel("Chọn ca để xem thời gian và nhu cầu nhân sự.");
@@ -654,7 +664,8 @@ void AdminPanel::ThemCa() {
         int Cuoi = GioCuoi->time().hour()*60 + GioCuoi->time().minute();
         if (Cuoi == Dau) { BaoLoi("Gio dau va cuoi phai khac nhau"); return; }
         if (Cuoi < Dau) Cuoi += 1440;
-        Shift C{MaCa->text().trimmed().toStdString(),NgayCa->currentIndex()*1440+Dau,NgayCa->currentIndex()*1440+Cuoi,SoBS->value(),SoDD->value(),TruongCa->isChecked()};
+        // Kiểm tra lại mã khi thêm để tránh dùng mã đã có nếu dữ liệu thay đổi.
+        Shift C{TaoMaCa(DuLieu.Lich).toStdString(),NgayCa->currentIndex()*1440+Dau,NgayCa->currentIndex()*1440+Cuoi,SoBS->value(),SoDD->value(),TruongCa->isChecked()};
         if (!C.HopLe()) { BaoLoi("Ca khong hop le"); return; }
         for (int I=0;I<DuLieu.Lich.CacCa.KichThuoc();++I) if (DuLieu.Lich.CacCa[I].LayMaCaTruc()==C.LayMaCaTruc()) { BaoLoi("Trung ma ca"); return; }
         if (!DuLieu.Lich.PhanCong.Rong() && QMessageBox::question(this,"Xếp lại lịch","Thêm ca sẽ xóa phân công hiện tại để xếp lại. Tiếp tục?",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
@@ -682,8 +693,8 @@ void AdminPanel::NapMau() {
     DuLieu.NhanSu->Them(DieuDuong("DD01","Lê Lan",CapBac::DieuDuongChinh,5));
     DuLieu.NhanSu->Them(DieuDuong("DD02","Phạm Mai",CapBac::DieuDuongTre,1));
     for (int I=0;I<DuLieu.NhanSu->KichThuoc();++I) DuLieu.DuPhong.Them(DuLieu.NhanSu->Lay(I).LayMaDinhDanh());
-    DuLieu.Lich.CacCa.ThemCuoi({"T2-SANG",420,900,1,1,true});
-    DuLieu.Lich.CacCa.ThemCuoi({"T2-DEM",1320,1800,1,1,true});
+    DuLieu.Lich.CacCa.ThemCuoi({"CA-001",420,900,1,1,true});
+    DuLieu.Lich.CacCa.ThemCuoi({"CA-002",1320,1800,1,1,true});
     for (int I=0; I<DuLieu.Lich.CacCa.KichThuoc(); ++I) DuLieu.Lich.CacCa[I]=GanNgay(DuLieu.Lich.CacCa[I],DuLieu.TuanBatDau);
     DaSua = true; LamMoi(); ThongBao->setText("Đã nạp 4 nhân viên, 2 ca. Mở Lịch và thay ca để xếp lịch.");
 }

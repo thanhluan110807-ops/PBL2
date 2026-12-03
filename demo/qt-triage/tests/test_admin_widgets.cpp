@@ -50,9 +50,9 @@ int main(int argc, char** argv) {
     W.findChild<QTableWidget*>("staffTable")->selectRow(0);
     assert(W.findChild<QLabel*>("adminStaffDetail")->text().contains("Nguyễn An"));
     W.findChild<QTableWidget*>("shiftTable")->selectRow(0);
-    assert(W.findChild<QLabel*>("adminShiftDetail")->text().contains("T2-SANG"));
+    assert(W.findChild<QLabel*>("adminShiftDetail")->text().contains("CA-001"));
     W.findChild<QTableWidget*>("scheduleTable")->selectRow(0);
-    assert(W.findChild<QLabel*>("adminAssignmentDetail")->text().contains("T2-SANG"));
+    assert(W.findChild<QLabel*>("adminAssignmentDetail")->text().contains("CA-001"));
     assert(W.findChild<QTableWidget*>("scheduleTable")->rowCount()==4);
     assert(SchedulerService::LichHopLe(*W.LayDuLieu().NhanSu,W.LayDuLieu().Lich));
     W.DatMaQuanLy("QL01");

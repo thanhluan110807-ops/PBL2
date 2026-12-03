@@ -45,12 +45,11 @@ class AdminPanel : public QDialog {
     QLabel *TieuDe;
     QWidget *ChonTuan;
     QWidget *KhungNhapNhanSu, *KhungNhapCa;
-    QWidget *KhungHoSoNhanSu, *NoiDungHoSoNhanSu, *ThongTinBacSi, *KhungSangLoc;
-    QWidget *HangSangLoc;
-    QPushButton *NutThemNhanSu, *NutLichSuNhanSu, *NutBatDauSangLoc, *NutCapGioSangLoc, *NutKetThucSangLoc;
+    QWidget *KhungHoSoNhanSu, *NoiDungHoSoNhanSu, *ThongTinBacSi;
+    QPushButton *NutThemNhanSu, *NutLichSuNhanSu;
     QLabel *NhanSuTrong, *HoSoTrong, *TieuDeBieuMauNhanSu, *MaVaCapBac, *KinhNghiemHoSo;
     QLabel *NhanChuyenMon, *ChuyenMon, *NoiTru, *TruongCaHoSo, *GioGhiNhan, *DiemHienTai;
-    QLabel *DemVaCuoiTuan, *DuBaoCuoiTuan, *NguyenVong, *TrangThaiSangLoc;
+    QLabel *DemVaCuoiTuan, *DuBaoCuoiTuan, *NguyenVong;
     QPushButton *NutNapMau, *NutTuanTruoc, *NutTuanSau, *NutThemCa, *NutXoaCa, *NutXemPhanCong;
     QPushButton *NutTuanNay = nullptr;
     QPushButton* NutDeXuatLich;
@@ -120,7 +119,6 @@ class AdminPanel : public QDialog {
     const NhanVienYTe* NhanVienDangChon() const;
     void BaoLoi(const char* Loi);
     void ThemNhanSu(bool CapNhat = false);
-    void CapNhatSangLoc(int Lenh);
     void ThemCa();
     void LapLich();
     void ThaoTacPhanCong(int Lenh);

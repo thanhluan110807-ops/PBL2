@@ -2,7 +2,6 @@
 #include "ui/DemoStyle.h"
 #include "ui/StaffPresenter.h"
 #include "model/BacSi.h"
-#include "model/DieuDuong.h"
 #include <QAction>
 #include <QCoreApplication>
 #include <QEvent>
@@ -111,31 +110,6 @@ void AdminPanel::TaoHoSoNhanSu(QVBoxLayout* CotHoSo, QPushButton*& Sua, QAction*
     UuTien->addWidget(NguyenVong);
     NoiDung->addLayout(UuTien);
 
-    auto* SangLoc = new QFrame;
-    SangLoc->setObjectName("subtle");
-    KhungSangLoc = SangLoc;
-    auto* CotSangLoc = new QVBoxLayout(SangLoc);
-    CotSangLoc->setContentsMargins(10,8,10,8);
-    CotSangLoc->setSpacing(4);
-    CotSangLoc->addWidget(DemoUi::Nhan("Sàng lọc", "muted"));
-    TrangThaiSangLoc = DemoUi::Nhan({});
-    TrangThaiSangLoc->setWordWrap(true);
-    CotSangLoc->addWidget(TrangThaiSangLoc);
-    NutBatDauSangLoc = DemoUi::Nut("Bắt đầu sàng lọc", "staffTriageStart");
-    CotSangLoc->addWidget(NutBatDauSangLoc, 0, Qt::AlignLeft);
-    HangSangLoc = new QWidget;
-    auto* CacNutSangLoc = new QHBoxLayout(HangSangLoc);
-    CacNutSangLoc->setContentsMargins(0,0,0,0);
-    NutCapGioSangLoc = DemoUi::Nut("Cập nhật giờ", "staffTriageRefresh");
-    NutKetThucSangLoc = DemoUi::Nut("Kết thúc", "staffTriageEnd");
-    CacNutSangLoc->addWidget(NutCapGioSangLoc);
-    CacNutSangLoc->addWidget(NutKetThucSangLoc);
-    CotSangLoc->addWidget(HangSangLoc);
-    connect(NutBatDauSangLoc, &QPushButton::clicked, this, [this] { CapNhatSangLoc(0); });
-    connect(NutCapGioSangLoc, &QPushButton::clicked, this, [this] { CapNhatSangLoc(1); });
-    connect(NutKetThucSangLoc, &QPushButton::clicked, this, [this] { CapNhatSangLoc(2); });
-    NoiDung->addWidget(SangLoc);
-
     auto* ThaoTac = new QVBoxLayout;
     NutLichSuNhanSu = DemoUi::Nut({}, "staffHistory");
     ThaoTac->addWidget(NutLichSuNhanSu);
@@ -165,7 +139,6 @@ void AdminPanel::HienHoSoNhanSu() {
     KinhNghiemHoSo->setText(QString("%1 năm").arg(N->LaySoNamKinhNghiem()));
     ThongTinBacSi->setVisible(LaBacSi);
     NhanChuyenMon->setText(LaBacSi ? "Chuyên khoa" : "Dự phòng");
-    KhungSangLoc->setVisible(!LaBacSi);
     if (LaBacSi) {
         const auto& BS = static_cast<const BacSi&>(*N);
         ChuyenMon->setText(BS.LayChuyenKhoa().empty() ? "Chưa ghi nhận" : DemoUi::Chu(BS.LayChuyenKhoa()));
@@ -173,14 +146,6 @@ void AdminPanel::HienHoSoNhanSu() {
         TruongCaHoSo->setText(BS.CoTheLamTruongCa() ? "Có" : "Không");
     } else {
         ChuyenMon->setText(DuLieu.DuPhong.Co(N->LayMaDinhDanh()) ? "Có" : "Không");
-        const auto& DD = static_cast<const DieuDuong&>(*N);
-        const bool DangSangLoc = DD.DangSangLoc();
-        const bool CanXoay = DD.CanXoayTuaSangLoc();
-        TrangThaiSangLoc->setText(DangSangLoc ?
-            QString("Đang sàng lọc · %1 giờ đã ghi nhận%2").arg(DD.LayGioSangLocLienTuc(), 0, 'g', 4)
-                .arg(CanXoay ? " · Cần xoay tua" : "") : "Chưa bắt đầu");
-        NutBatDauSangLoc->setVisible(!DangSangLoc);
-        HangSangLoc->setVisible(DangSangLoc);
     }
     GioGhiNhan->setText(QString("%1 giờ").arg(N->LayGioLamTuan()));
     DiemHienTai->setText(QString("%1 điểm").arg(N->LayDiemMetMoi(), 0, 'g', 10));

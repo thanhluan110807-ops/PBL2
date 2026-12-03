@@ -423,16 +423,16 @@ int main(int argc, char** argv) {
     assert(Sua.findChild<QTableWidget*>("staffTable")->rowCount()==1);
     assert(Sua.LuuTep(TepSua)); Sua.close();
 
-    AdminPanel DongHo;
-    DongHo.findChild<QPushButton*>("adminSeed")->click();
-    auto* BangNV=DongHo.findChild<QTableWidget*>("staffTable");
-    auto* TimNhanVien=DongHo.findChild<QLineEdit*>("staffSearchEmployee");
+    AdminPanel NhanSu;
+    NhanSu.findChild<QPushButton*>("adminSeed")->click();
+    auto* BangNV=NhanSu.findChild<QTableWidget*>("staffTable");
+    auto* TimNhanVien=NhanSu.findChild<QLineEdit*>("staffSearchEmployee");
     assert(TimNhanVien && TimNhanVien->accessibleName()=="Tìm nhân viên theo tên");
     for (const auto* TuKhoa : {"Nguyễn", "nguyen", "NGUYỄN"}) {
         TimNhanVien->setText(QString::fromUtf8(TuKhoa));
         assert(BangNV->rowCount()==1 && BangNV->item(0,0)->data(Qt::UserRole).toString()=="BS01");
     }
-    auto* Nhom=DongHo.findChild<QTabBar*>("staffGroups");
+    auto* Nhom=NhanSu.findChild<QTabBar*>("staffGroups");
     Nhom->setCurrentIndex(1);
     assert(BangNV->rowCount()==0);
     TimNhanVien->setText("LE");
@@ -441,21 +441,8 @@ int main(int argc, char** argv) {
     assert(BangNV->rowCount()==2);
     assert(BangNV->item(1,0)->data(Qt::UserRole).toString()=="DD02");
     BangNV->selectRow(0);
-    const auto* DiaChi=DongHo.LayDuLieu().NhanSu->Tim("DD01");
-    DongHo.findChild<QPushButton*>("staffTriageStart")->click();
-    assert(DongHo.LayDuLieu().NhanSu->Tim("DD01")==DiaChi);
-    assert(static_cast<const DieuDuong*>(DiaChi)->DangTheoDongHo());
-    BangNV->selectRow(0);
-    DongHo.findChild<QPushButton*>("staffTriageRefresh")->click();
-    DongHo.findChild<QPushButton*>("scheduleGenerate")->click();
-    const QString TepDongHo=Tmp.path()+"/dong-ho.pbl2";
-    assert(DongHo.LuuTep(TepDongHo));
-    AdminPanel NapDongHo(nullptr,TepDongHo);
-    assert(static_cast<const DieuDuong*>(NapDongHo.LayDuLieu().NhanSu->Tim("DD01"))->DangTheoDongHo());
-    BangNV->selectRow(0);
-    DongHo.findChild<QPushButton*>("staffTriageEnd")->click();
-    assert(!static_cast<const DieuDuong*>(DiaChi)->DangSangLoc());
-    assert(DongHo.LuuTep(TepDongHo)); DongHo.close(); NapDongHo.close();
+    for (const char* Ma : {"staffTriageStart", "staffTriageRefresh", "staffTriageEnd"})
+        assert(!NhanSu.findChild<QPushButton*>(Ma));
 
     AdminData CaDangDienRa;
     CaDangDienRa.NhanSu->Them(BacSi("B","An",CapBac::BacSiChinh,5,"Cap cuu"));

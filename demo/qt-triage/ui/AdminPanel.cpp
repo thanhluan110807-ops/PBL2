@@ -1631,26 +1631,6 @@ void AdminPanel::reject() {
     if (ChoPhepBoThayDoi()) QDialog::reject();
 }
 
-void AdminPanel::CapNhatSangLoc(int Lenh) {
-    try {
-        const auto* NhanVien = NhanVienDangChon();
-        if (!NhanVien || NhanVien->LayLoaiNhanVien()!=StaffType::DieuDuong) {
-            BaoLoi("Chon dieu duong truoc"); return;
-        }
-        DieuDuong Moi(static_cast<const DieuDuong&>(*NhanVien));
-        const auto BayGio=static_cast<std::time_t>(QDateTime::currentSecsSinceEpoch());
-        if (Lenh==0) Moi.BatDauTrucSangLoc(BayGio);
-        else if (Lenh==1) Moi.CapNhatThoiGianSangLoc(BayGio);
-        else Moi.KetThucTrucSangLoc(BayGio);
-        const bool CanXoay=Moi.CanXoayTuaSangLoc();
-        const double Gio=Moi.LayGioSangLocLienTuc();
-        DuLieu.NhanSu->CapNhat(Moi); DaSua=true; LamMoi();
-        ThongBao->setText(Lenh==2 ? "Đã kết thúc sàng lọc." :
-            QString("Sàng lọc liên tục %1 giờ. %2").arg(Gio,0,'f',2).arg(CanXoay ? "Cần tìm người xoay tua (đã đạt 4 giờ)." : "Chưa đạt mốc 4 giờ."));
-    } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
-      catch (const std::exception& E) { BaoLoi(E.what()); }
-}
-
 void AdminPanel::ThaoTacPhanCong(int Lenh) {
     const auto* PhanCong = PhanCongDangChon();
     if (!PhanCong) { BaoLoi("Hãy chọn một phân công."); return; }

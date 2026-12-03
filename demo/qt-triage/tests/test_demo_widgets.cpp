@@ -144,16 +144,14 @@ int main(int SoThamSo, char** ThamSo) {
     auto* BangCaTruc=Tim<QTableWidget>(QuanTri,"shiftTable");
     assert(!MaCaMoi->isVisible() && BangCaTruc->rowCount()==2);
     Bam(QuanTri,"shiftOpenAdd");
-    assert(MaCaMoi->isVisible() && MaCaMoi->text().isEmpty());
-    MaCaMoi->setText("BO-QUA");
+    assert(MaCaMoi->isVisible() && MaCaMoi->isReadOnly() && MaCaMoi->text()=="CA-003");
     Bam(QuanTri,"shiftCancel");
     assert(!MaCaMoi->isVisible() && BangCaTruc->rowCount()==2);
     Bam(QuanTri,"shiftOpenAdd");
-    assert(MaCaMoi->text().isEmpty());
-    MaCaMoi->setText("T4-THEM");
+    assert(MaCaMoi->text()=="CA-003");
     Tim<QComboBox>(QuanTri,"shiftDay")->setCurrentIndex(2);
     Bam(QuanTri,"shiftAdd");
-    assert(!MaCaMoi->isVisible() && BangCaTruc->item(0,2)->data(Qt::UserRole).toString()=="T4-THEM");
+    assert(!MaCaMoi->isVisible() && BangCaTruc->item(0,2)->data(Qt::UserRole).toString()=="CA-003");
     auto* NutMoLich = Tim<QPushButton>(QuanTri,"shiftViewAssignments");
     auto* NutDeXuat = Tim<QPushButton>(QuanTri,"scheduleGenerate");
     auto* BangLich = Tim<QTableWidget>(QuanTri,"scheduleTable");
@@ -171,7 +169,7 @@ int main(int SoThamSo, char** ThamSo) {
     NutMoLich->click();
     const int DongPhanCong = BangLich->currentRow();
     auto* ChiTiet = Tim<QLabel>(QuanTri,"adminAssignmentDetail");
-    assert(DongPhanCong > 0 && ChiTiet->text().contains("T4-THEM"));
+    assert(DongPhanCong > 0 && ChiTiet->text().contains("CA-003"));
     assert(BangLich->item(DongPhanCong,2)->text() == "Dự kiến");
     Bam(QuanTri,"assignmentConfirm");
     assert(BangLich->currentRow() == DongPhanCong && ChiTiet->text().contains("QL01"));

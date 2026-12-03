@@ -17,6 +17,16 @@ template<class F> void PhaiLoi(F Ham) {
     assert(Loi);
 }
 int main() {
+    Schedule LichCu;
+    LichCu.CacCa.ThemCuoi({"T3-SANG", 1860, 2340, 1, 0, true});
+    LichCu.CacCa.ThemCuoi({"CA-001", 420, 900, 1, 0, true});
+    LichCu.PhanCong.ThemCuoi({"PC1", "B1", "T3-SANG", AssignmentRole::TruongCa});
+    LichCu.PhanCong[0].Huy("Ly do");
+    assert(AdminFileManager::ChuyenMaCaCu(LichCu));
+    assert(LichCu.CacCa[0].LayMaCaTruc()=="CA-002");
+    assert(LichCu.PhanCong[0].MaCa=="CA-002");
+    assert(LichCu.PhanCong[0].LayTrangThai()==AssignmentStatus::DaHuy);
+    assert(!AdminFileManager::ChuyenMaCaCu(LichCu));
     PhaiLoi([] { BacSi N("B", "B", CapBac::DieuDuongTre, 1, "Noi"); });
     PhaiLoi([] { DieuDuong N("D", "D", CapBac::DieuDuongTre, -1); });
     PhaiLoi([] { DieuDuong N("D", "D", CapBac::DieuDuongTre, 0, std::numeric_limits<double>::quiet_NaN()); });

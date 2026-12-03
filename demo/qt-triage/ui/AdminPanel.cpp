@@ -648,7 +648,7 @@ void AdminPanel::TaoCa() {
     auto* F = new QFormLayout; BieuMauCa=F; BieuMau->addLayout(F);
     auto* MoTaCa=new QLabel("Tạo ca theo nhu cầu của bệnh viện. Nếu giờ kết thúc sớm hơn giờ bắt đầu, ca kéo dài sang ngày hôm sau.");
     MoTaCa->setWordWrap(true); BieuMau->insertWidget(0,MoTaCa);
-    MaCa = new QLineEdit; MaCa->setObjectName("shiftId"); F->addRow("Mã ca",MaCa);
+    MaCa = new QLineEdit; MaCa->setObjectName("shiftId"); MaCa->setReadOnly(true); F->addRow("Mã ca (tự động)",MaCa);
     NgayCa = new QComboBox; NgayCa->setObjectName("shiftDay");
     NgayCa->addItems({"Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy","Chủ nhật"});
     F->addRow("Ngày bắt đầu",NgayCa);
@@ -666,10 +666,10 @@ void AdminPanel::TaoCa() {
     connect(Huy,&QPushButton::clicked,this,[this] { KhungNhapCa->hide(); });
     connect(NutThemCa,&QPushButton::clicked,this,[this] {
         if (KhungNhapCa->isVisible()) {
-            MaCa->setFocus();
+            NgayCa->setFocus();
             return;
         }
-        MaCa->clear();
+        MaCa->setText(QString::fromStdString(AdminFileManager::TaoMaCa(DuLieu.Lich)));
         NgayCa->setCurrentIndex(0);
         GioDau->setTime(QTime(7,0));
         GioCuoi->setTime(QTime(15,0));
@@ -677,7 +677,7 @@ void AdminPanel::TaoCa() {
         SoDD->setValue(1);
         TruongCa->setChecked(true);
         KhungNhapCa->show();
-        MaCa->setFocus();
+        NgayCa->setFocus();
     });
     BangCa = Bang(DanhSach, TenNgay, "shiftTable");
     BangCa->setAccessibleName("Lịch ca trực theo tuần");
@@ -1339,7 +1339,7 @@ void AdminPanel::ThemCa() {
         int Cuoi = GioCuoi->time().hour()*60 + GioCuoi->time().minute();
         if (Cuoi == Dau) { BaoLoi("Gio dau va cuoi phai khac nhau"); return; }
         if (Cuoi < Dau) Cuoi += 1440;
-        Shift C{MaCa->text().trimmed().toStdString(),NgayCa->currentIndex()*1440+Dau,NgayCa->currentIndex()*1440+Cuoi,SoBS->value(),SoDD->value(),TruongCa->isChecked()};
+        Shift C{AdminFileManager::TaoMaCa(DuLieu.Lich),NgayCa->currentIndex()*1440+Dau,NgayCa->currentIndex()*1440+Cuoi,SoBS->value(),SoDD->value(),TruongCa->isChecked()};
         if (!C.HopLe()) { BaoLoi("Ca khong hop le"); return; }
         for (int I=0;I<DuLieu.Lich.CacCa.KichThuoc();++I) if (DuLieu.Lich.CacCa[I].LayMaCaTruc()==C.LayMaCaTruc()) { BaoLoi("Trung ma ca"); return; }
         if (!LichTuan.PhanCong.Rong() && QMessageBox::question(this,"Xếp lại lịch","Thêm ca sẽ xóa các phân công dự kiến của tuần này. Tiếp tục?",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
@@ -1369,8 +1369,8 @@ void AdminPanel::NapMau() {
     DuLieu.NhanSu->Them(DieuDuong("DD01","Lê Lan",CapBac::DieuDuongChinh,5));
     DuLieu.NhanSu->Them(DieuDuong("DD02","Phạm Mai",CapBac::DieuDuongTre,1));
     for (int I=0;I<DuLieu.NhanSu->KichThuoc();++I) DuLieu.DuPhong.Them(DuLieu.NhanSu->Lay(I).LayMaDinhDanh());
-    DuLieu.Lich.CacCa.ThemCuoi({"T2-SANG",420,900,1,1,true});
-    DuLieu.Lich.CacCa.ThemCuoi({"T2-DEM",1320,1800,1,1,true});
+    DuLieu.Lich.CacCa.ThemCuoi({"CA-001",420,900,1,1,true});
+    DuLieu.Lich.CacCa.ThemCuoi({"CA-002",1320,1800,1,1,true});
     for (int I=0; I<DuLieu.Lich.CacCa.KichThuoc(); ++I) DuLieu.Lich.CacCa[I]=GanNgay(DuLieu.Lich.CacCa[I], Tuan->date());
     DuLieu.TuanBatDau = Tuan->date().toString(Qt::ISODate).toStdString();
     DaSua = true; LamMoi(); ThongBao->setText("Đã nạp 4 nhân viên, 2 ca. Mở Lịch và thay ca để xếp lịch.");
@@ -1445,6 +1445,7 @@ bool AdminPanel::LuuTep(const QString& Tep) {
 bool AdminPanel::NapTep(const QString& Tep) {
     try {
         AdminData Moi = AdminFileManager::Doc(Tep.toStdString());
+        const bool DaChuyenMa = AdminFileManager::ChuyenMaCaCu(Moi.Lich);
         DuLieu = std::move(Moi); DuongDan = Tep;
         if (!DuLieu.TimQuanLy(MaQuanLyHienTai)) MaQuanLyHienTai.clear();
         const QSignalBlocker Chan(Tuan);
@@ -1456,10 +1457,11 @@ bool AdminPanel::NapTep(const QString& Tep) {
         Tuan->setDate(Ngay);
         TuanDangXem = Tuan->date();
         KhungNhapCa->hide();
-        DaSua = false;
+        DaSua = DaChuyenMa;
         LoiTepLienKet = false;
         LamMoi();
-        ThongBao->clear();
+        if (DaChuyenMa) ThongBao->setText("Đã chuyển mã ca cũ. Hãy bấm Lưu thay đổi.");
+        else ThongBao->clear();
         return true;
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
       catch (const std::exception& E) { BaoLoi(E.what()); }

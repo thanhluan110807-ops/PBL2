@@ -30,6 +30,34 @@
 #include <windows.h>
 #endif
 
+std::string AdminFileManager::TaoMaCa(const Schedule& Lich) {
+    for (int So = 1; ; ++So) {
+        std::ostringstream Ma;
+        Ma << "CA-" << std::setw(3) << std::setfill('0') << So;
+        bool DaDung = false;
+        for (int I = 0; I < Lich.CacCa.KichThuoc(); ++I)
+            if (Lich.CacCa[I].LayMaCaTruc() == Ma.str()) DaDung = true;
+        if (!DaDung) return Ma.str();
+    }
+}
+
+bool AdminFileManager::ChuyenMaCaCu(Schedule& Lich) {
+    bool DaDoi = false;
+    for (int I = 0; I < Lich.CacCa.KichThuoc(); ++I) {
+        const Shift Ca = Lich.CacCa[I];
+        const std::string MaCu = Ca.LayMaCaTruc();
+        // Chỉ chuyển mã mẫu cũ, không đổi mã tùy chỉnh của người dùng.
+        if (MaCu.size() < 5 || MaCu[0] != 'T' || MaCu[1] < '2' || MaCu[1] > '8' ||
+            (MaCu.substr(2) != "-SANG" && MaCu.substr(2) != "-DEM")) continue;
+        const std::string MaMoi = TaoMaCa(Lich);
+        Lich.CacCa[I] = Shift::TuThoiDiem(MaMoi, Ca.LayBatDau(), Ca.LayKetThuc(), Ca.SoBacSi, Ca.SoDieuDuong, Ca.CanTruongCa);
+        for (int J = 0; J < Lich.PhanCong.KichThuoc(); ++J)
+            if (Lich.PhanCong[J].MaCa == MaCu) Lich.PhanCong[J].MaCa = MaMoi;
+        DaDoi = true;
+    }
+    return DaDoi;
+}
+
 namespace {
 void Loi(const char* NoiDung) { throw My_stdexcept(My_stdexcept::LoaiLoi::LoiThucThi, NoiDung); }
 void HetDong(std::istringstream& Dong) {

@@ -85,8 +85,8 @@ giữ mã đó cùng lịch trực khi mở lại.
 3. Đánh giá: mở chi tiết Visit ở trang **Tiếp nhận**, nhập mạch, huyết áp tâm
    thu, nhịp thở, SpO₂ và GCS. Đánh giá mới ghi mã điều dưỡng đang được chọn
    trong phiên mô phỏng. Bản đánh giá chưa có mã vẫn xem được trong
-   chi tiết lần khám. Patient cần ngày sinh hoặc tuổi
-   ước lượng. Dòng chữ nhỏ ngay dưới từng ô ghi khoảng giá trị nhập hợp lệ,
+   chi tiết lần khám. Patient cần ngày sinh hoặc nhóm tuổi
+   dự kiến. Dòng chữ nhỏ ngay dưới từng ô ghi khoảng giá trị nhập hợp lệ,
    đơn vị và cách nhập số thập phân cho SpO₂. Chữ nội dung 18px, tiêu đề 24px;
    hướng dẫn 14px. Mức cấp cứu được lõi tự tính;
    lưu thành công mới vào hàng khám.
@@ -129,11 +129,24 @@ hai hàng, cận lâm sàng, bổ sung danh tính và các tình huống bị t�
   Thời gian là giờ hệ thống; màn hình hiển thị UTC+7. Cột **Tiếp nhận** không
   phải thời gian vào hàng (API chưa trả thời điểm vào hàng).
 - Khi tiếp nhận lại, có thể điền thông tin còn thiếu, gồm dị ứng, tiền sử và
-  tuổi ước lượng. Các mục đã có giữ nguyên; chưa có chức năng sửa tự do dữ
+  nhóm tuổi dự kiến. Các mục đã có giữ nguyên; chưa có chức năng sửa tự do dữ
   liệu y tế đã ghi. Màn hình hồ sơ vẫn cho cập nhật danh tính qua Registry.
 - `model/DemoTriageService.*`, `model/DemoSeed.cpp`, `tests/test_demo_state.cpp`
   và `tests/check_rule_parity.py` được giữ làm tham khảo lịch sử, không thuộc
   target demo hoặc bộ kiểm thử hiện tại.
+
+## Nhóm tuổi dự kiến
+
+Khi chưa biết ngày sinh, chọn một trong năm nhóm trong màn hình tiếp nhận
+hoặc phần cập nhật hồ sơ. Có thể để “Chưa xác định” lúc tiếp nhận và bổ sung
+trước khi đánh giá. Khi nhập ngày sinh, ô nhóm tuổi bị khóa và đánh giá tính
+tuổi thật. Hồ sơ và lịch sử đánh giá hiển thị nhóm đã sử dụng.
+
+Nhóm 1–5 tuổi lấy mức khẩn cấp cao nhất theo các tuổi trong nhóm, tương đương
+ngưỡng HA tâm thu 80 mmHg với công thức hiện tại. Các nhóm còn lại dùng bộ
+ngưỡng hiện có. Tuổi ước lượng trong Patient CSV cũ được đổi sang nhóm khi
+đọc; đánh giá lịch sử cũ giữ tuổi số và kết quả. File mới ghi Patient có cột
+`NhomTuoiDuKien` và Visit v3. Xem định dạng trong `docs/repository/visit-files.md`.
 
 ## Mã nguồn và kiểm thử
 

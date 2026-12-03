@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include <cassert>
 #include <ctime>
 #include <string>
@@ -41,7 +42,10 @@ void KiemTraGiongNhau(const BanChupLanKham& Truoc, const BanChupLanKham& Sau) {
     for (int I = 0; I < Truoc.DanhGia.KichThuoc(); ++I) {
         const TriageAssessment& A = Truoc.DanhGia[I];
         const TriageAssessment& B = Sau.DanhGia[I];
-        assert(A.LayTuoi() == B.LayTuoi() && A.LaTuoiUocLuong() == B.LaTuoiUocLuong());
+        assert(A.LaNhomTuoiDuKien() == B.LaNhomTuoiDuKien());
+        assert(A.LayNhomTuoi() == B.LayNhomTuoi());
+        if (!A.LaNhomTuoiDuKien())
+            assert(A.LayTuoi() == B.LayTuoi() && A.LaTuoiUocLuong() == B.LaTuoiUocLuong());
         assert(A.LayMuc() == B.LayMuc() && A.LayMaDieuDuong() == B.LayMaDieuDuong());
         assert(A.LayThoiDiemDanhGia() == B.LayThoiDiemDanhGia());
         assert(A.LaySinhHieu().LayNhipTim() == B.LaySinhHieu().LayNhipTim());
@@ -67,7 +71,7 @@ void KiemTraGiongNhau(const BanChupLanKham& Truoc, const BanChupLanKham& Sau) {
 
 void KiemTraVongDoi() {
     Patient BenhNhan("BN", "An", Gender::Nam);
-    BenhNhan.DatTuoiUocLuong(28);
+    BenhNhan.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     Visit LanKham("LK", "BN", 100, "Dau, sot\n\"kho chiu\"");
     auto KiemTra = [&] {
         const BanChupLanKham Truoc = LanKham.LayBanChup();
@@ -144,7 +148,7 @@ void KiemTraBanChupSai() {
 
 void KiemTraLichSuThamGiaChiTiet() {
     Patient BenhNhan("BN", "An", Gender::Nam);
-    BenhNhan.DatTuoiUocLuong(28);
+    BenhNhan.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     Visit LanKham("LK", "BN", 100, "Dau");
     LanKham.DanhGia(BenhNhan, VitalSigns(75, 120, 16, 98, 15), 101, "DD");
     LanKham.BatDauKham(DoctorParticipation("BS1", 102));

@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include "repository/ScheduleFileManager.h"
 #include "repository/AdminFileManager.h"
 #include "service/SchedulerService.h"
@@ -119,7 +120,25 @@ int main() {
     assert(Csv.Lich.PhanCong[2].LayMaQuanLyXacNhan()=="QL02");
     assert(Csv.TimQuanLy("QL02") && Csv.TimQuanLy("QL02")->LayHoTen()=="Nguyễn, \"Bình\"");
 
-    Patient BenhNhan("BN","Nguoi benh"); BenhNhan.DatTuoiUocLuong(30);
+    const auto MaBacSiDaTruc = A.Lich.PhanCong[2].MaNhanVien;
+    A.NhanSu->CapNhat(BacSi(MaBacSiDaTruc,"Binh",CapBac::BacSiNoiTru,5,"Cap cuu"));
+    assert(SchedulerService::LichHopLe(*A.NhanSu,A.Lich));
+    AdminFileManager::Luu(TepCsv,A);
+    auto SauCapNhat = AdminFileManager::Doc(TepCsv);
+    assert(SauCapNhat.NhanSu->Tim(MaBacSiDaTruc)->LayCapBac()==CapBac::BacSiNoiTru);
+    assert(SauCapNhat.Lich.PhanCong[2].VaiTro==AssignmentRole::TruongCa);
+    assert(SauCapNhat.Lich.PhanCong[2].LayThoiDiemBatDau()==C.LayBatDau());
+    assert(SauCapNhat.Lich.PhanCong[2].LayMaQuanLyXacNhan()=="QL02");
+    ScheduleRegistry LichSauCapNhat;
+    LichSauCapNhat.ThemCaTruc(C);
+    for (int I=0; I<SauCapNhat.Lich.PhanCong.KichThuoc(); ++I)
+        LichSauCapNhat.ThemPhanCong(SauCapNhat.Lich.PhanCong[I],*SauCapNhat.NhanSu);
+    assert(SchedulerService(*SauCapNhat.NhanSu,LichSauCapNhat).LapLichDuKien().Rong());
+    const Schedule LichTrong;
+    assert(!SchedulerService::CoThePhanCong(*SauCapNhat.NhanSu->Tim(MaBacSiDaTruc),
+                                            C,AssignmentRole::TruongCa,LichTrong,{}));
+
+    Patient BenhNhan("BN","Nguoi benh"); BenhNhan.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     Visit V("V","BN",Tuan,"Dau dau");
     V.PhanCongBacSi("B1"); assert(V.SoLanBacSiThamGiaKham()==0);
     V.DanhGia(BenhNhan,VitalSigns(80,120,18,98,15),Tuan,"D1");

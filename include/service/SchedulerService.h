@@ -4,6 +4,7 @@
 #include "repository/StaffRegistry.h"
 #include "model/Shift.h"
 #include "repository/StandbyPool.h"
+#include <string>
 
 struct SchedulerRules {
     double GioToiDaTuan = 48;
@@ -33,6 +34,10 @@ public:
                                            const StandbyPool* DuPhong = nullptr) const;
     static bool CoThePhanCong(const NhanVienYTe& NV, const Shift& Ca,
                              AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat);
+    static bool PhanCongHienCoHopLe(const NhanVienYTe& NV, const Shift& Ca,
+                                  const ShiftAssignment& PhanCong, const Schedule& Lich,
+                                  const SchedulerRules& Luat);
+    static Vector<std::string> TimCaXungDotHoSo(const NhanVienYTe& NV, const Schedule& Lich);
     static ScheduleResult LapLich(const StaffRegistry& NhanSu, const Vector<Shift>& CacCa,
                                   const SchedulerRules& Luat = {}, int GioiHanLuot = 200000);
     static bool LichHopLe(const StaffRegistry& NhanSu, const Schedule& Lich, const SchedulerRules& Luat = {});

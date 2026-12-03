@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include "model/Visit.h"
 #include "util/My_stdexcept.h"
 #include <cassert>
@@ -10,6 +11,23 @@ template <typename F> void PhaiLoi(F Ham) {
 }
 int main() {
 
+    struct TruongHopNhom { NhomTuoi Nhom; int Tim, Ap, Tho, Muc; };
+    const TruongHopNhom CacCa[] = {
+        {NhomTuoi::Duoi1, 140, 80, 40, 5}, {NhomTuoi::Duoi1, 201, 80, 40, 1},
+        {NhomTuoi::Tu1Den5, 100, 80, 24, 5}, {NhomTuoi::Tu6Den12, 90, 100, 20, 5},
+        {NhomTuoi::Tu6Den12, 101, 100, 20, 3}, {NhomTuoi::Tu13Den64, 95, 120, 18, 5},
+        {NhomTuoi::Tu65TroLen, 95, 120, 18, 3}
+    };
+    for (const auto& Ca : CacCa) {
+        const TriageAssessment D(VitalSigns(Ca.Tim,Ca.Ap,Ca.Tho,98,15), Ca.Nhom, 1, "DD");
+        assert(D.LayMuc() == Ca.Muc && D.LayNhomTuoi() == Ca.Nhom);
+    }
+    // Sai nhóm hoặc gán một tuổi giả sẽ làm lệch kết quả tại các biên này.
+    assert(TriageAssessment(VitalSigns(100, 79, 24, 98, 15), NhomTuoi::Tu1Den5, 1, "DD").LayMuc() == 2);
+    assert(TriageAssessment(VitalSigns(100, 80, 24, 98, 15), NhomTuoi::Tu1Den5, 1, "DD").LayMuc() == 5);
+    assert(TriageAssessment(VitalSigns(100, 69, 24, 98, 15), NhomTuoi::Tu1Den5, 1, "DD").LayMuc() == 1);
+    assert(TriageAssessment(VitalSigns(100, 70, 24, 98, 15), NhomTuoi::Tu1Den5, 1, "DD").LayMuc() == 2);
+    PhaiLoi([&]{ TriageAssessment(VitalSigns(100,100,24,98,15), NhomTuoi::ChuaXacDinh, 1, "DD"); });
     assert(TriageAssessment(VitalSigns(89, 80, 40, 98, 15), 0, true, 1, "DD").LayMuc() == 2);
     assert(TriageAssessment(VitalSigns(90, 80, 40, 98, 15), 0, true, 1, "DD").LayMuc() == 5);
     assert(TriageAssessment(VitalSigns(121, 100, 25, 98, 15), 1, true, 1, "DD").LayMuc() == 3);
@@ -32,18 +50,20 @@ int main() {
     PhaiLoi([&]{ LanKhamThu.BatDauKham("BS0"); });
     PhaiLoi([&]{ LanKham.DanhGia(BenhNhan, BinhThuong, 1767225601, "DD1"); });
     assert(LanKham.SoDanhGia() == 0);
-    BenhNhan.DatTuoiUocLuong(40);
+    BenhNhan.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     LanKham.DanhGia(BenhNhan, BinhThuong, 1767225601, "DD1");
     assert(LanKham.LayDanhGiaGanNhat().LayMuc() == 5);
-    assert(LanKham.LayDanhGiaGanNhat().LaTuoiUocLuong());
-    assert(LanKham.LayDanhGiaGanNhat().LayTuoi() == 40);
+    assert(LanKham.LayDanhGiaGanNhat().LaNhomTuoiDuKien());
+    assert(LanKham.LayDanhGiaGanNhat().LayNhomTuoi() == NhomTuoi::Tu13Den64);
+    PhaiLoi([&]{ LanKham.LayDanhGiaGanNhat().LayTuoi(); });
     LanKham.DanhGia(BenhNhan, VitalSigns(151,120,16,94,15), 1767225602, "DD1");
     assert(LanKham.LayDanhGiaGanNhat().LayMuc() == 2);
+    BenhNhan.DatNhomTuoiDuKien(NhomTuoi::Duoi1);
     BenhNhan.CapNhatThongTinCaNhan("A", Gender::Nam, Date{1,1,2000});
     LanKham.DanhGia(BenhNhan, BinhThuong, 1767225603, "DD1");
     assert(!LanKham.LayDanhGiaGanNhat().LaTuoiUocLuong());
     assert(LanKham.LayDanhGiaGanNhat().LayTuoi() == 26);
-    assert(LanKham.LayDanhGiaTai(0).LaTuoiUocLuong());
+    assert(LanKham.LayDanhGiaTai(0).LaNhomTuoiDuKien());
     PhaiLoi([&]{ VitalSigns Loi(1,1,1,std::numeric_limits<double>::quiet_NaN(),3); });
     Patient Khac("BN2");
     PhaiLoi([&]{ LanKham.DanhGia(Khac,BinhThuong,1767225604,"DD1"); });

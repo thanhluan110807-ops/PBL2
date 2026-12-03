@@ -8,6 +8,7 @@
 #include "model/Date.h"
 #include "model/Gender.h"
 #include "model/Patient.h"
+#include "model/NhomTuoi.h"
 #include "model/Visit.h"
 
 
@@ -67,6 +68,8 @@ public:
     void BoSungDanhTinh(const std::string& MaBenhNhan, const std::string& SoCanCuoc,
                        const std::string& HoTen, Gender GioiTinh, const Date& NgaySinh);
 
+    void CapNhatHoSo(const std::string& MaBenhNhan, const std::string& SoCanCuoc,
+                    const std::string& HoTen, Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien);
     void BoSungThongTinConThieu(const std::string& MaBenhNhan, const Patient& ThongTin);
 
 

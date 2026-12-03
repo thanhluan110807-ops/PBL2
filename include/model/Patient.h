@@ -5,6 +5,7 @@
 #include "model/Date.h"
 #include "model/Gender.h"
 #include "model/Person.h"
+#include "model/NhomTuoi.h"
 
 enum class BloodGroup { A, B, AB, O, ChuaXacDinh };
 enum class IdentityStatus { ChuaXacDinh, DaXacDinh };
@@ -17,8 +18,7 @@ private:
     std::string ThongTinDiUng;
     std::string TienSuBenh;
     IdentityStatus TrangThaiDanhTinh = IdentityStatus::ChuaXacDinh;
-    int TuoiUocLuong = 0;
-    bool DaCoTuoiUocLuong = false;
+    NhomTuoi NhomTuoiDuKien = NhomTuoi::ChuaXacDinh;
 
 public:
 
@@ -34,15 +34,18 @@ public:
     BloodGroup LayNhomMau() const;
     const std::string& LayThongTinDiUng() const;
     const std::string& LayTienSuBenh() const;
-    bool CoTuoiUocLuong() const;
-    int LayTuoiUocLuong() const;
-    void DatTuoiUocLuong(int Tuoi);
-    void XoaTuoiUocLuong();
+    bool CoNhomTuoiDuKien() const;
+    NhomTuoi LayNhomTuoiDuKien() const;
+    void DatNhomTuoiDuKien(NhomTuoi Nhom);
+    void XoaNhomTuoiDuKien();
     void CapNhatNhomMau(BloodGroup NhomMau);
     void CapNhatThongTinDiUng(const std::string& ThongTin);
     void CapNhatTienSuBenh(const std::string& ThongTin);
     void BoSungDanhTinh(const std::string& SoCanCuoc, const std::string& HoTen,
                        Gender GioiTinh, const Date& NgaySinh);
 
+    // Ngày sinh rỗng cho phép cập nhật nhóm tuổi của hồ sơ chưa rõ danh tính.
+    void CapNhatHoSo(const std::string& SoCanCuoc, const std::string& HoTen,
+                    Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien);
     void BoSungThongTinConThieu(const Patient& ThongTin);
 };

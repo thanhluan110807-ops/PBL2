@@ -5,6 +5,7 @@
 #include "service/SchedulerService.h"
 #include "util/My_stdexcept.h"
 #include <cmath>
+#include <string>
 namespace {
 const Shift* TimCa(const Schedule& Lich, const std::string& Ma) {
     for (int I = 0; I < Lich.CacCa.KichThuoc(); ++I)
@@ -22,11 +23,9 @@ bool DungVaiTro(const NhanVienYTe& NV, AssignmentRole VaiTro) {
     if (VaiTro == AssignmentRole::TruongCa) return NV.CoTheLamTruongCa();
     return VaiTro == AssignmentRole::BacSi && NV.LayLoaiNhanVien() == StaffType::BacSi;
 }
-}
-bool SchedulerService::CoThePhanCong(const NhanVienYTe& NV, const Shift& Ca,
-                                    AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat) {
-    KiemTraLuat(Luat);
-    if (!Ca.HopLe() || !DungVaiTro(NV, VaiTro)) return false;
+bool ThoaGioVaTai(const NhanVienYTe& NV, const Shift& Ca,
+                  const Schedule& Lich, const SchedulerRules& Luat) {
+    if (!Ca.HopLe()) return false;
     if (NV.LayGioLamTuan() + FatigueService::TinhGio(NV.LayMaDinhDanh(), Lich) + Ca.TinhSoGio() > Luat.GioToiDaTuan) return false;
     if (FatigueService::TinhDiem(NV, Lich) + FatigueService::DiemCa(Ca) > Luat.DiemMetMoiToiDa) return false;
     for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
@@ -42,6 +41,36 @@ bool SchedulerService::CoThePhanCong(const NhanVienYTe& NV, const Shift& Ca,
         if (std::difftime(Sau.LayBatDau(), Truoc.LayKetThuc()) < Nghi * 60.0) return false;
     }
     return true;
+}
+// Khi đã ghi nhận bắt đầu, vai trò trong bản phân công là dữ liệu lịch sử.
+bool CanXetVaiTroHienTai(const ShiftAssignment& PhanCong) {
+    return PhanCong.DangHieuLuc() && PhanCong.LayTrangThai() != AssignmentStatus::DangTruc;
+}
+}
+bool SchedulerService::CoThePhanCong(const NhanVienYTe& NV, const Shift& Ca,
+                                    AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat) {
+    KiemTraLuat(Luat);
+    return DungVaiTro(NV,VaiTro) && ThoaGioVaTai(NV,Ca,Lich,Luat);
+}
+bool SchedulerService::PhanCongHienCoHopLe(const NhanVienYTe& NV, const Shift& Ca,
+                                         const ShiftAssignment& PhanCong, const Schedule& Lich,
+                                         const SchedulerRules& Luat) {
+    KiemTraLuat(Luat);
+    auto VaiTro = PhanCong.VaiTro;
+    if (!CanXetVaiTroHienTai(PhanCong) && VaiTro == AssignmentRole::TruongCa)
+        VaiTro = AssignmentRole::BacSi;
+    return DungVaiTro(NV,VaiTro) && ThoaGioVaTai(NV,Ca,Lich,Luat);
+}
+Vector<std::string> SchedulerService::TimCaXungDotHoSo(const NhanVienYTe& NV, const Schedule& Lich) {
+    // Sửa hồ sơ giữ nguyên giờ và điểm đã ghi nhận, nên chỉ kiểm tra vai trò bị ảnh hưởng.
+    Vector<std::string> CacCa;
+    for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
+        const auto& P = Lich.PhanCong[I];
+        if (P.MaNhanVien != NV.LayMaDinhDanh() || !CanXetVaiTroHienTai(P) || DungVaiTro(NV,P.VaiTro))
+            continue;
+        CacCa.ThemCuoi(P.MaCa);
+    }
+    return CacCa;
 }
 namespace {
 struct OTrong { int Ca = 0; AssignmentRole VaiTro = AssignmentRole::BacSi; };
@@ -135,7 +164,7 @@ bool SchedulerService::LichHopLe(const StaffRegistry& NhanSu, const Schedule& Li
         const auto* Ca = TimCa(Lich, P.MaCa);
         if (!NV || !Ca) return false;
         if (!P.DangHieuLuc()) continue;
-        if (!CoThePhanCong(*NV,*Ca,P.VaiTro,Tam,Luat)) return false;
+        if (!PhanCongHienCoHopLe(*NV,*Ca,P,Tam,Luat)) return false;
         Tam.PhanCong.ThemCuoi(P);
     }
     for (int I = 0; I < Lich.CacCa.KichThuoc(); ++I) {
@@ -194,7 +223,7 @@ Vector<ShiftAssignment> BoSung(const StaffRegistry& N, const ScheduleRegistry& R
     for (int I=0; I<SoCu; ++I) {
         const auto& P=T.KQ.Lich.PhanCong[I];
         const auto NV=N.Tim(P.MaNhanVien); const auto C=R.TimCaTruc(P.MaCa);
-        if (!NV || !C || !SchedulerService::CoThePhanCong(*NV,*C,P.VaiTro,KiemTra,{}))
+        if (!NV || !C || !SchedulerService::PhanCongHienCoHopLe(*NV,*C,P,KiemTra,Luat))
             throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Lich hien co khong con hop le");
         KiemTra.PhanCong.ThemCuoi(P);
     }

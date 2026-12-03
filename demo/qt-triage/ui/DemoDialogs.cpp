@@ -8,6 +8,7 @@
 #include "model/Date.h"
 #include "model/Gender.h"
 #include "model/Patient.h"
+#include "model/NhomTuoi.h"
 #include "model/NhanVienYTe.h"
 #include "service/VisitSearchService.h"
 #include "model/Visit.h"
@@ -29,6 +30,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSignalBlocker>
+#include <QSizePolicy>
 #include <QStatusBar>
 #include <QVBoxLayout>
 using namespace DemoUi;
@@ -128,8 +130,22 @@ Date DocNgay(QLineEdit *E) {
 }
 int DocSo(QLineEdit *E) {
     bool HopLe = false; const int So = E->text().trimmed().toInt(&HopLe);
-    if (!HopLe) BaoLoi("Can nhap so nguyen hop le vao cac truong so do / tuoi");
+    if (!HopLe) BaoLoi("Can nhap so nguyen hop le vao cac truong so do");
     return So;
+}
+QComboBox* TaoNhomTuoi(KhungHop& K, NhomTuoi Nhom = NhomTuoi::ChuaXacDinh) {
+    auto* Chon = new QComboBox;
+    Chon->setObjectName("NhomTuoiDuKien");
+    const NhomTuoi CacNhom[] = {NhomTuoi::ChuaXacDinh, NhomTuoi::Duoi1, NhomTuoi::Tu1Den5,
+        NhomTuoi::Tu6Den12, NhomTuoi::Tu13Den64, NhomTuoi::Tu65TroLen};
+    for (NhomTuoi GiaTri : CacNhom)
+        Chon->addItem(LayTenNhomTuoi(GiaTri), static_cast<int>(GiaTri));
+    Chon->setCurrentIndex(Chon->findData(static_cast<int>(Nhom)));
+    Chon->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    Chon->setMinimumContentsLength(16);
+    Chon->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    K.Form->addRow("Nhóm tuổi dự kiến", Chon);
+    return Chon;
 }
 QComboBox *TaoGioiTinh(KhungHop &K, Gender GiaTri = Gender::ChuaXacDinh) {
     auto *E = new QComboBox;
@@ -176,7 +192,7 @@ QListWidget#chonHoSo::item:selected { background:#EEE9FA; color:#593AB8; }
     auto *Ten = K.Truong("HoTen", "Họ tên (để trống nếu chưa rõ)");
     auto *Gioi = TaoGioiTinh(K);
     auto *Sinh = K.Truong("NgaySinh", "Ngày sinh dd/MM/yyyy");
-    auto *Tuoi = K.Truong("Tuoi", "Tuổi ước lượng nếu chưa có ngày sinh");
+    auto* Nhom = TaoNhomTuoi(K);
     auto *Cccd = K.Truong("CanCuoc", "CCCD");
     auto *DiUng = K.Truong("DiUng", "Dị ứng");
     auto *TienSu = K.Truong("TienSu", "Tiền sử bệnh");
@@ -184,7 +200,7 @@ QListWidget#chonHoSo::item:selected { background:#EEE9FA; color:#593AB8; }
     Ma->setReadOnly(true); Ma->setPlaceholderText("Tự cấp khi tiếp nhận");
     MaLuot->setReadOnly(true); MaLuot->setPlaceholderText("Tự cấp khi tiếp nhận");
     auto *TrieuChung = K.Truong("TrieuChung", "Triệu chứng / lý do khám *");
-    K.VanBan("Trước khi đánh giá cần có ngày sinh hoặc tuổi ước lượng.");
+    K.VanBan("Trước khi đánh giá cần có ngày sinh hoặc nhóm tuổi dự kiến.");
     auto *Luu = K.Luu("Tiếp nhận và mở lần khám");
     const auto LayMaHoSoDaChon = [&] {
 
@@ -203,9 +219,8 @@ QListWidget#chonHoSo::item:selected { background:#EEE9FA; color:#593AB8; }
         Ma->setReadOnly(true);
         Dat(Ten,P ? Chu(P->LayHoTen()) : "",P && !P->LayHoTen().empty());
         Dat(Sinh,P ? NgaySinh(*P) : "",P && P->CoNgaySinh());
-        Dat(Tuoi,P && P->CoTuoiUocLuong() ? QString::number(P->LayTuoiUocLuong()) : "",
-            P && (P->CoTuoiUocLuong() || P->CoNgaySinh()));
-        Tuoi->setPlaceholderText(P && P->CoNgaySinh() && !P->CoTuoiUocLuong() ? "Đã có ngày sinh" : "");
+        Nhom->setCurrentIndex(Nhom->findData(static_cast<int>(P ? P->LayNhomTuoiDuKien() : NhomTuoi::ChuaXacDinh)));
+        Nhom->setEnabled((Moi || (P && !P->CoNhomTuoiDuKien())) && Sinh->text().trimmed().isEmpty());
         Dat(Cccd,P ? Chu(P->LaySoCanCuoc()) : "",P && !P->LaySoCanCuoc().empty());
         Dat(DiUng,P ? Chu(P->LayThongTinDiUng()) : "",P && !P->LayThongTinDiUng().empty());
         Dat(TienSu,P ? Chu(P->LayTienSuBenh()) : "",P && !P->LayTienSuBenh().empty());
@@ -251,6 +266,11 @@ QListWidget#chonHoSo::item:selected { background:#EEE9FA; color:#593AB8; }
 
         DienThongTin();
     };
+    connect(Sinh, &QLineEdit::textChanged, &K.Hop, [&] {
+        const bool Moi = CheDo->currentIndex() == 0;
+        const Patient* P = Moi ? nullptr : Registry.TimBenhNhan(LayMaHoSoDaChon());
+        Nhom->setEnabled((Moi || (P && !P->CoNhomTuoiDuKien())) && Sinh->text().trimmed().isEmpty());
+    });
     connect(Tim, &QLineEdit::textChanged, &K.Hop, TimLai);
     connect(DanhSach, &QListWidget::itemSelectionChanged, &K.Hop, DienThongTin);
     const auto DoiCheDo = [&] {
@@ -269,7 +289,7 @@ QListWidget#chonHoSo::item:selected { background:#EEE9FA; color:#593AB8; }
         const Gender G=static_cast<Gender>(Gioi->currentIndex());
         Patient P=Doc(Sinh).empty() ? Patient(MaHoSo,Doc(Ten),G,Doc(Cccd))
             : Patient(MaHoSo,Doc(Ten),G,DocNgay(Sinh),Doc(Cccd));
-        if (!Doc(Tuoi).empty()) P.DatTuoiUocLuong(DocSo(Tuoi));
+        if (!P.CoNgaySinh()) P.DatNhomTuoiDuKien(static_cast<NhomTuoi>(Nhom->currentData().toInt()));
         P.CapNhatThongTinDiUng(Doc(DiUng)); P.CapNhatTienSuBenh(Doc(TienSu));
         return P;
     };
@@ -319,8 +339,8 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
     auto *Spo = K.Truong("SpO2", "SpO₂ (%)", "", "Hợp lệ: 0–100% (ví dụ 98,5 hoặc 98.5).");
     auto *Gcs = K.Truong("GCS", "GCS (3–15)", "", "Hợp lệ: 3–15 điểm, số nguyên.");
     const Patient *P = Registry.TimBenhNhan(V->LayMaBenhNhan());
-    if (!P->CoNgaySinh() && !P->CoTuoiUocLuong())
-        K.VanBan("Hồ sơ chưa có tuổi. Hãy bổ sung danh tính với ngày sinh trước khi đánh giá.");
+    if (!P->CoNgaySinh() && !P->CoNhomTuoiDuKien())
+        K.VanBan("Hãy bổ sung ngày sinh hoặc nhóm tuổi dự kiến trong hồ sơ trước khi đánh giá.");
     auto *Luu = K.Luu("Lưu đánh giá");
     connect(Luu, &QPushButton::clicked, &K.Hop, [&] {
         try {
@@ -432,8 +452,11 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
             ThemThongTin(The,"Thời điểm",ThoiDiem(D.LayThoiDiemDanhGia())+" (UTC+7)");
             ThemThongTin(The,"Điều dưỡng",Chu(D.LayMaDieuDuong()));
             ThemThongTin(The,"Mức cấp cứu",QString::number(D.LayMuc()));
-            ThemThongTin(The,"Tuổi khi đánh giá",QString::number(D.LayTuoi())+
-                (D.LaTuoiUocLuong() ? " (ước lượng)" : " (theo ngày sinh)"));
+            if (D.LaNhomTuoiDuKien())
+                ThemThongTin(The,"Nhóm tuổi dự kiến khi đánh giá",LayTenNhomTuoi(D.LayNhomTuoi()));
+            else
+                ThemThongTin(The,"Tuổi khi đánh giá",QString::number(D.LayTuoi())+
+                    (D.LaTuoiUocLuong() ? " (ước lượng trong dữ liệu cũ)" : " (theo ngày sinh)"));
             ThemSinhHieu(The, S);
         }
         if (K.Hop.exec() != QDialog::Accepted) break;
@@ -450,9 +473,10 @@ void DemoWindow::MoHoSo(const std::string &MaBenhNhan) {
     const Patient *P = Registry.TimBenhNhan(MaBenhNhan); if (!P) return;
     KhungHop K(this, "Hồ sơ bệnh nhân", "Mã bệnh nhân: " + Chu(MaBenhNhan), true);
     K.Hop.setObjectName("hoSoDialog");
-    auto *Ten = K.Truong("HoTen", "Họ tên *", Chu(P->LayHoTen()));
+    auto *Ten = K.Truong("HoTen", "Họ tên", Chu(P->LayHoTen()));
     auto *Cccd = K.Truong("CanCuoc", "CCCD", Chu(P->LaySoCanCuoc()));
-    auto *Sinh = K.Truong("NgaySinh", "Ngày sinh dd/MM/yyyy *", NgaySinh(*P));
+    auto *Sinh = K.Truong("NgaySinh", "Ngày sinh dd/MM/yyyy", NgaySinh(*P));
+    auto* Nhom = TaoNhomTuoi(K, P->LayNhomTuoiDuKien());
     auto *Gioi = TaoGioiTinh(K, P->LayGioiTinh());
     auto* PhanHoi=Nhan("", "notice"); PhanHoi->setObjectName("hoSoPhanHoi"); PhanHoi->setWordWrap(true);
     K.NoiDung->addWidget(PhanHoi); PhanHoi->hide();
@@ -460,15 +484,18 @@ void DemoWindow::MoHoSo(const std::string &MaBenhNhan) {
     auto* CotXem=new QVBoxLayout(Xem); CotXem->setContentsMargins(0,0,0,0);
     CotXem->setSpacing(10); CotXem->setAlignment(Qt::AlignTop); K.NoiDung->addWidget(Xem);
     const char* GioiTinh[]={"Nam","Nữ","Khác",""};
-    const char* Nhom[]={"A","B","AB","O",""};
+    const char* CacNhomMau[]={"A","B","AB","O",""};
     auto* TenXem=ThemThongTin(CotXem,"Họ tên",Chu(P->LayHoTen()),"hoSoHoTen");
     auto* CccdXem=ThemThongTin(CotXem,"CCCD",Chu(P->LaySoCanCuoc()),"hoSoCanCuoc");
     auto* SinhXem=ThemThongTin(CotXem,"Ngày sinh",NgaySinh(*P),"hoSoNgaySinh");
     auto* GioiXem=ThemThongTin(CotXem,"Giới tính",GioiTinh[static_cast<int>(P->LayGioiTinh())],"hoSoGioiTinh");
-    ThemThongTin(CotXem,"Nhóm máu",Nhom[static_cast<int>(P->LayNhomMau())],"hoSoNhomMau");
+    ThemThongTin(CotXem,"Nhóm máu",CacNhomMau[static_cast<int>(P->LayNhomMau())],"hoSoNhomMau");
     ThemThongTin(CotXem,"Dị ứng",Chu(P->LayThongTinDiUng()),"hoSoDiUng");
     ThemThongTin(CotXem,"Tiền sử bệnh",Chu(P->LayTienSuBenh()),"hoSoTienSu");
-    if (P->CoTuoiUocLuong()) ThemThongTin(CotXem,"Tuổi ước lượng",QString::number(P->LayTuoiUocLuong()));
+    auto* NhomXem = ThemThongTin(CotXem,"Nhóm tuổi dự kiến",LayTenNhomTuoi(P->LayNhomTuoiDuKien()),"hoSoNhomTuoi");
+    NhomXem->setVisible(!P->CoNgaySinh());
+    const auto CapNhatNhom = [&] { Nhom->setEnabled(!P->CoNgaySinh() && Sinh->text().trimmed().isEmpty()); };
+    connect(Sinh, &QLineEdit::textChanged, &K.Hop, CapNhatNhom);
     std::string MoLuot;
     const auto CacLuot = static_cast<const PatientRegistry&>(Registry).LayLichSuLanKham(MaBenhNhan);
     if (!CacLuot.Rong()) CotXem->addWidget(Nhan("Lịch sử lần khám", "section"));
@@ -490,6 +517,8 @@ void DemoWindow::MoHoSo(const std::string &MaBenhNhan) {
         if (DangSua) {
             Ten->setText(Chu(P->LayHoTen())); Cccd->setText(Chu(P->LaySoCanCuoc()));
             Sinh->setText(NgaySinh(*P)); Gioi->setCurrentIndex(static_cast<int>(P->LayGioiTinh()));
+            Nhom->setCurrentIndex(Nhom->findData(static_cast<int>(P->LayNhomTuoiDuKien())));
+            CapNhatNhom();
             Ten->setFocus();
         }
         K.Hop.findChild<QScrollArea*>("dialogScroll")->verticalScrollBar()->setValue(0);
@@ -502,10 +531,19 @@ void DemoWindow::MoHoSo(const std::string &MaBenhNhan) {
     connect(Luu, &QPushButton::clicked, &K.Hop, [&] {
         if (!LaDieuDuongThaoTac() || !CoTheThayDoi()) return;
         try {
-            Registry.BoSungDanhTinh(MaBenhNhan, Doc(Cccd), Doc(Ten), static_cast<Gender>(Gioi->currentIndex()), DocNgay(Sinh));
+            Date NgaySinhMoi{0,0,0};
+            const Date* Ngay = nullptr;
+            if (!Doc(Sinh).empty() || P->CoNgaySinh()) {
+                NgaySinhMoi = DocNgay(Sinh);
+                Ngay = &NgaySinhMoi;
+            }
+            Registry.CapNhatHoSo(MaBenhNhan, Doc(Cccd), Doc(Ten), static_cast<Gender>(Gioi->currentIndex()),
+                                 Ngay, static_cast<NhomTuoi>(Nhom->currentData().toInt()));
             const bool DaLuu=DanhDauThayDoi();
             TenXem->setText("Họ tên: "+Chu(P->LayHoTen())); CccdXem->setText("CCCD: "+Chu(P->LaySoCanCuoc()));
             SinhXem->setText("Ngày sinh: "+NgaySinh(*P)); GioiXem->setText("Giới tính: "+QString(GioiTinh[static_cast<int>(P->LayGioiTinh())]));
+            NhomXem->setText("Nhóm tuổi dự kiến: " + QString(LayTenNhomTuoi(P->LayNhomTuoiDuKien())));
+            NhomXem->setVisible(!P->CoNgaySinh());
             CheDoSua(false);
             PhanHoi->setText(DaLuu ? "Đã cập nhật thông tin." : "Đã cập nhật thông tin. Chương trình đang thử lưu lại.");
             PhanHoi->show();

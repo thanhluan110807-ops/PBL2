@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include "repository/SessionFileManager.h"
 #include "repository/PatientFileManager.h"
 #include "repository/PatientRegistry.h"
@@ -14,7 +15,7 @@ int main() {
     namespace Fs=std::filesystem;
     const Fs::path Goc="test_session_owned";
     assert(Fs::create_directory(Goc));
-    PatientRegistry R; Patient P("P","Nguyễn, \"An\"\nX",Gender::Nam); P.DatTuoiUocLuong(0); R.ThemBenhNhan(P);
+    PatientRegistry R; Patient P("P","Nguyễn, \"An\"\nX",Gender::Nam); P.DatNhomTuoiDuKien(NhomTuoi::Duoi1); R.ThemBenhNhan(P);
     TriageService T(R); T.TiepNhan("V","P",10,"Thử"); T.DanhGia("V",VitalSigns(140,80,40,98.125,15),11,"DD");
     SessionFileManager F;
     const std::string Lan1=F.LuuPhien(R,T,Goc.u8string());
@@ -23,7 +24,7 @@ int main() {
     TrangThaiHangCho Hang;
     PatientRegistry* Moi=F.DocPhien((Fs::u8path(Lan1)/"patient.csv").u8string(),(Fs::u8path(Lan1)/"visit.csv").u8string(),Hang);
     { TriageService Tai(*Moi); Tai.KhoiPhucHangCho(Hang); assert(Tai.SoDangCho()==1);
-      assert(Moi->TimBenhNhan("P")->LayTuoiUocLuong()==0); assert(Tai.GoiTiep("BS").LayMaLanKham()=="V"); }
+      assert(Moi->TimBenhNhan("P")->LayNhomTuoiDuKien()==NhomTuoi::Duoi1); assert(Tai.GoiTiep("BS").LayMaLanKham()=="V"); }
     delete Moi;
     Moi=F.DocPhien((Fs::u8path(Lan2)/"patient.csv").u8string(),(Fs::u8path(Lan2)/"visit.csv").u8string(),Hang);
     assert(Moi->TimLanKham("V")->LayTrangThai()==VisitStatus::DangKham); delete Moi;

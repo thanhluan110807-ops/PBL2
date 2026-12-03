@@ -64,6 +64,8 @@ class AdminPanel : public QDialog {
     const NhanVienYTe* NhanVienDangChon() const;
     void BaoLoi(const char* Loi);
     void ThemNhanSu(bool CapNhat = false);
+    bool CapNhatHoSo(const NhanVienYTe& NhanVien);
+    void DoiTrangThaiDuPhong();
     void CapNhatSangLoc(int Lenh);
     void ThemCa();
     void LapLich();

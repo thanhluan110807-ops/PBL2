@@ -21,6 +21,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QKeySequence>
 #include <QFormLayout>
 #include <QHeaderView>
@@ -265,7 +266,15 @@ void AdminPanel::TaoNhanSu() {
     NhomNhanSu->setExpanding(false);
     NhomNhanSu->addTab("Bác sĩ");
     NhomNhanSu->addTab("Điều dưỡng");
-    DanhSach->addWidget(NhomNhanSu);
+    auto* HangNhomNhanSu = new QHBoxLayout;
+    HangNhomNhanSu->addWidget(NhomNhanSu,1);
+    auto* DoiDuPhong = Nut(HangNhomNhanSu,"Đổi dự phòng","staffToggleStandby");
+    DoiDuPhong->setMinimumHeight(0);
+    DoiDuPhong->setStyleSheet("QPushButton { min-height:20px; padding:4px 10px; }");
+    DoiDuPhong->setToolTip("Thêm hoặc bỏ nhân viên đã chọn khỏi danh sách dự phòng.");
+    DoiDuPhong->setEnabled(false);
+    connect(DoiDuPhong,&QPushButton::clicked,this,&AdminPanel::DoiTrangThaiDuPhong);
+    DanhSach->addLayout(HangNhomNhanSu);
     TimNhanSu = new QLineEdit;
     TimNhanSu->setObjectName("staffSearchEmployee");
     TimNhanSu->setPlaceholderText("Tìm nhân viên theo tên (có dấu hoặc không dấu)");
@@ -324,7 +333,6 @@ void AdminPanel::TaoNhanSu() {
     Sua->setToolTip("Mở biểu mẫu của nhân viên đã chọn.");
     auto* CapNhat = Nut(ThaoTacBieuMau,"Cập nhật theo mã","staffUpdate");
     CapNhat->setProperty("primary",true);
-    CapNhat->setToolTip("Cập nhật nhân viên có thể cần xếp lại lịch.");
     auto* Huy = Nut(ThaoTacBieuMau,"Hủy","staffCancel");
     connect(Huy,&QPushButton::clicked,this,[this] { KhungNhapNhanSu->hide(); });
     connect(MoThem,&QPushButton::clicked,this,[this, Them, CapNhat] {
@@ -337,6 +345,7 @@ void AdminPanel::TaoNhanSu() {
         MaNV->setReadOnly(false);
         TenNV->clear();
         LoaiNV->setCurrentIndex(NhomNhanSu->currentIndex());
+        LoaiNV->setEnabled(true);
         CapNV->setCurrentIndex(0);
         KinhNghiem->setValue(0);
         ChuyenKhoa->clear();
@@ -345,6 +354,7 @@ void AdminPanel::TaoNhanSu() {
         GioMongCuoi->setValue(15);
         MongCuoiTuan->setChecked(false);
         DangKyDuPhong->setChecked(true);
+        DangKyDuPhong->show();
         Them->show();
         CapNhat->hide();
         KhungNhapNhanSu->show();
@@ -358,11 +368,12 @@ void AdminPanel::TaoNhanSu() {
         const auto* NhanVien = NhanVienDangChon();
         if (!NhanVien) { BaoLoi("Hay chon nhan vien"); return; }
         const auto& N = *NhanVien;
-        DangKyDuPhong->setChecked(DuLieu.DuPhong.Co(N.LayMaDinhDanh()));
+        DangKyDuPhong->hide();
         MaNV->setText(QString::fromStdString(N.LayMaDinhDanh()));
         MaNV->setReadOnly(true);
         TenNV->setText(QString::fromStdString(N.LayHoTen()));
         LoaiNV->setCurrentIndex(N.LayLoaiNhanVien()==StaffType::BacSi ? 0 : 1);
+        LoaiNV->setEnabled(false);
         CapNV->setCurrentIndex(CapNV->findData(static_cast<int>(N.LayCapBac())));
         GioMongDau->setValue(N.LayCaMongMuon().GioBatDau);
         GioMongCuoi->setValue(N.LayCaMongMuon().GioKetThuc);
@@ -396,9 +407,10 @@ void AdminPanel::TaoNhanSu() {
     ChiTietNhanSu = new QLabel("Chọn nhân viên để xem thông tin và nguyện vọng.");
     ChiTietNhanSu->setObjectName("adminStaffDetail"); ChiTietNhanSu->setProperty("adminDetail",true);
     ChiTietNhanSu->setWordWrap(true); DanhSach->addWidget(ChiTietNhanSu);
-    connect(BangNhanSu,&QTableWidget::currentCellChanged,this,[this, NutLichSu] {
+    connect(BangNhanSu,&QTableWidget::currentCellChanged,this,[this, NutLichSu, DoiDuPhong] {
         const auto* NhanVien = NhanVienDangChon();
         NutLichSu->setEnabled(NhanVien != nullptr);
+        DoiDuPhong->setEnabled(NhanVien != nullptr);
         if (NhanVien) {
             const auto& N = *NhanVien;
             const auto& M = N.LayCaMongMuon();
@@ -628,27 +640,55 @@ void AdminPanel::LamMoiNhanSu() {
     if (DongDangChon >= 0) BangNhanSu->selectRow(DongDangChon);
 }
 
+void AdminPanel::DoiTrangThaiDuPhong() {
+    const auto* NhanVien = NhanVienDangChon();
+    if (!NhanVien) { BaoLoi("Hãy chọn nhân viên."); return; }
+    try {
+        const auto& Ma = NhanVien->LayMaDinhDanh();
+        const bool DaDuPhong = DuLieu.DuPhong.Co(Ma);
+        if (DaDuPhong) DuLieu.DuPhong.Xoa(Ma);
+        else DuLieu.DuPhong.Them(Ma);
+        DaSua = true;
+        LamMoi();
+        ThongBao->setText(DaDuPhong ? "Đã đưa nhân viên ra khỏi dự phòng." : "Đã thêm nhân viên vào dự phòng.");
+    } catch (const std::exception& E) { BaoLoi(E.what()); }
+}
+
+bool AdminPanel::CapNhatHoSo(const NhanVienYTe& NhanVien) {
+    const auto CacCa = SchedulerService::TimCaXungDotHoSo(NhanVien,DuLieu.Lich);
+    if (!CacCa.Rong()) {
+        QStringList CacMa;
+        for (int I=0; I<CacCa.KichThuoc(); ++I) CacMa << QString::fromStdString(CacCa[I]);
+        ThongBao->setText(QString("Lỗi: Hồ sơ mới không đủ điều kiện cho ca %1. Hãy xử lý các phân công này rồi cập nhật lại.")
+                             .arg(CacMa.join(", ")));
+        return false;
+    }
+    DuLieu.NhanSu->CapNhat(NhanVien);
+    return true;
+}
+
 void AdminPanel::ThemNhanSu(bool CapNhat) {
     try {
-        if (CapNhat && CoLichSu(DuLieu.Lich)) { BaoLoi("Khong sua nhan su lam mat lich su phan cong"); return; }
         if (!CapNhat && DuLieu.NhanSu->KichThuoc() >= 100) { BaoLoi("Toi da 100 nhan vien"); return; }
         const auto Ma = MaNV->text().trimmed().toStdString(), Ten = TenNV->text().trimmed().toStdString();
         const auto Cap = static_cast<CapBac>(CapNV->currentData().toInt());
-        if (CapNhat && !DuLieu.Lich.PhanCong.Rong() && QMessageBox::question(this,"Cập nhật nhân viên","Cập nhật sẽ xóa phân công hiện tại để xếp lại. Tiếp tục?",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
         const CaTrucMongMuon MongMuon{GioMongDau->value(),GioMongCuoi->value(),MongCuoiTuan->isChecked()};
         const auto* Cu = CapNhat ? DuLieu.NhanSu->Tim(Ma) : nullptr;
         if (LoaiNV->currentIndex() == 0) {
-            const bool NoiTru = Cu && Cu->LayLoaiNhanVien()==StaffType::BacSi && static_cast<const BacSi*>(Cu)->LaBacSiNoiTru();
+            // Cấp bậc mới quyết định trạng thái nội trú nếu hồ sơ cũ mang cấp bậc nội trú.
+            const bool NoiTru = Cu && Cu->LayLoaiNhanVien()==StaffType::BacSi &&
+                Cu->LayCapBac()!=CapBac::BacSiNoiTru && static_cast<const BacSi*>(Cu)->LaBacSiNoiTru();
             BacSi N(Ma,Ten,Cap,KinhNghiem->value(),ChuyenKhoa->text().trimmed().toStdString(),NoiTru,DiemNen->value(),MongMuon);
             GiuTrangThai(Cu,N);
-            if (CapNhat) DuLieu.NhanSu->CapNhat(N); else DuLieu.NhanSu->Them(N);
+            if (CapNhat) { if (!CapNhatHoSo(N)) return; }
+            else DuLieu.NhanSu->Them(N);
         } else {
             DieuDuong N(Ma,Ten,Cap,KinhNghiem->value(),DiemNen->value(),MongMuon);
             GiuTrangThai(Cu,N);
-            if (CapNhat) DuLieu.NhanSu->CapNhat(N); else DuLieu.NhanSu->Them(N);
+            if (CapNhat) { if (!CapNhatHoSo(N)) return; }
+            else DuLieu.NhanSu->Them(N);
         }
-        if (DangKyDuPhong->isChecked()) DuLieu.DuPhong.Them(Ma); else DuLieu.DuPhong.Xoa(Ma);
-        if (CapNhat) DuLieu.Lich.PhanCong.XoaHet();
+        if (!CapNhat && DangKyDuPhong->isChecked()) DuLieu.DuPhong.Them(Ma);
         KhungNhapNhanSu->hide();
         NhomNhanSu->setCurrentIndex(LoaiNV->currentIndex());
         DaSua = true; LamMoi();

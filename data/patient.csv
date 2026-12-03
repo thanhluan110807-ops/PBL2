@@ -1,4 +1,4 @@
-MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,TienSuBenh,TuoiUocLuong
+MaBenhNhan,HoTen,GioiTinh,NgaySinh,SoCanCuoc,NhomMau,ThongTinDiUng,TienSuBenh,NhomTuoiDuKien
 BN001,Nguyễn Minh An,Nam,1972-02-01,000800000001,B,Penicillin (dữ liệu giả),,
 BN002,Trần Ngọc Bình,Nu,1974-03-02,000800000002,AB,,Hen phế quản (dữ liệu giả),
 BN003,Lê Quốc Cường,Nam,1976-04-03,000800000003,O,,,
@@ -8,7 +8,7 @@ BN006,Võ Thanh Hương,Nu,1982-07-06,000800000006,AB,,,
 BN007,Đặng Minh Khoa,Nam,1984-08-07,000800000007,O,,,
 BN008,Bùi Ngọc Lan,Nu,1986-09-08,000800000008,A,,,
 BN009,Đỗ Anh Minh,Nam,1988-10-09,000800000009,B,,,
-BN010,,Nu,,,AB,,,40
+BN010,,Nu,,,AB,,,Tu13Den64
 BN011,Nguyễn Hoài Nam,Nam,1992-02-11,000800000011,O,,,
 BN012,Trần Bảo Ngọc,Nu,1994-03-12,000800000012,A,,,
 BN013,Lê Thanh Phong,Nam,1996-04-13,000800000013,B,,,

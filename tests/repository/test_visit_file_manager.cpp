@@ -1,3 +1,4 @@
+#include "model/NhomTuoi.h"
 #include <cassert>
 #include <ctime>
 #include <cstdio>
@@ -17,7 +18,7 @@
 namespace {
 const char* Tep = "test_visit_roundtrip.csv";
 void Them(PatientRegistry& R,const char* Ma) {
-    Patient P(Ma,"Tên, \"thử\"\nCSV",Gender::Nu); P.DatTuoiUocLuong(30); R.ThemBenhNhan(P);
+    Patient P(Ma,"Tên, \"thử\"\nCSV",Gender::Nu); P.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64); R.ThemBenhNhan(P);
 }
 void VaoHang(TriageService& T,const char* Ma,const char* P) {
     T.TiepNhan(Ma,P,100,"Triệu chứng, \"đau\"\nDòng 2");
@@ -94,7 +95,7 @@ void KiemTraThamGiaDayDu() {
     }
     std::ifstream Vao(Tep, std::ios::binary);
     const std::string DayDu((std::istreambuf_iterator<char>(Vao)), {});
-    assert(DayDu.find("PBL2_VISIT,2\n") == 0);
+    assert(DayDu.find("PBL2_VISIT,3\n") == 0);
     const auto TuChoi = [&](const std::string& Cu, const std::string& Moi) {
         std::string Sai = DayDu;
         const auto ViTri = Sai.find(Cu); assert(ViTri != std::string::npos);
@@ -133,6 +134,32 @@ void KiemTraDocV1() {
     assert(Moi.TimLanKham("V1")->LayThamGiaTai(2).LayThoiDiemThamGia() == 102);
     assert(Moi.TimLanKham("V1")->LayThamGiaTai(2).LayVaiTro() == DoctorRole::ThayThe);
 }
+void KiemTraNhomVaLichSuCu() {
+    // Tuổi 1 với HA 75 từng cho mức 5. Đọc file cũ phải giữ kết quả đó.
+    for (const char* PhienBan : {"1", "2"}) {
+        {
+            std::ofstream Ra(Tep);
+            Ra << "PBL2_VISIT," << PhienBan << "\nMETA,1,1\nVISIT,V1,P1,100,ChoKhamLanDau,Dau\n"
+                  "DANHGIA,V1,101,1,1,DD,100,75,24,98,15,5\nHANGCHO,V1,101,1\nKETTHUC,4\n";
+        }
+        PatientRegistry R; Patient P("P1"); P.DatNhomTuoiDuKien(NhomTuoi::Tu1Den5); R.ThemBenhNhan(P);
+        VisitFileManager F; auto Hang = F.DocLanKham(R,Tep);
+        TriageService T(R); T.KhoiPhucHangCho(Hang);
+        assert(R.TimLanKham("V1")->LayDanhGiaTai(0).LayMuc() == 5);
+        T.DanhGia("V1",VitalSigns(100,75,24,98,15),102,"DD2");
+        assert(R.TimLanKham("V1")->LayDanhGiaGanNhat().LayMuc() == 2);
+        F.LuuLanKham(R,T,Tep);
+        PatientRegistry Moi; Moi.ThemBenhNhan(P);
+        Hang = F.DocLanKham(Moi,Tep); TriageService Tai(Moi); Tai.KhoiPhucHangCho(Hang);
+        const auto* V = Moi.TimLanKham("V1");
+        assert(V->SoDanhGia() == 2 && V->LayDanhGiaTai(0).LayTuoi() == 1);
+        assert(V->LayDanhGiaTai(0).LaTuoiUocLuong() && V->LayDanhGiaTai(0).LayMuc() == 5);
+        assert(V->LayDanhGiaTai(1).LaNhomTuoiDuKien());
+        assert(V->LayDanhGiaTai(1).LayNhomTuoi() == NhomTuoi::Tu1Den5 && V->LayDanhGiaTai(1).LayMuc() == 2);
+        assert(Tai.LayDanhSachCho()[0]->LayMaLanKham() == "V1");
+    }
+}
+
 void KiemTraLoi() {
     std::ifstream Vao(Tep,std::ios::binary); const std::string DayDu((std::istreambuf_iterator<char>(Vao)),{});
     assert(!DayDu.empty());
@@ -144,7 +171,7 @@ void KiemTraLoi() {
     };
     ThuLoi(DayDu.substr(0,DayDu.rfind("KETTHUC,")));
     ThuLoi(DayDu + "LA,DU,LIEU\n");
-    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,2"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
+    std::string Sai=DayDu; Sai.replace(Sai.find("PBL2_VISIT,3"),12,"PBL2_VISIT,9"); ThuLoi(Sai);
     Sai=DayDu; auto ViTri=Sai.find("HANGCHO,"); assert(ViTri!=std::string::npos);
     Sai.replace(ViTri,7,"KHONGBIET"); ThuLoi(Sai);
     Sai=DayDu; ViTri=Sai.find("META,"); auto Cuoi=Sai.find('\n',ViTri);
@@ -156,6 +183,7 @@ void KiemTraLoi() {
 }
 }
 int main() {
+    KiemTraNhomVaLichSuCu();
     KiemTraThamGiaDayDu();
     KiemTraDocV1();
     KiemTraFifo();

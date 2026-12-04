@@ -267,9 +267,12 @@ Schedule ChupLich(const ScheduleRegistry& R) {
     for (int I=0; I<R.SoPhanCong(); ++I) L.PhanCong.ThemCuoi(R.LayPhanCong(I));
     return L;
 }
-bool CoLichSu(const Schedule& L) {
-    for (int I=0; I<L.PhanCong.KichThuoc(); ++I)
-        if (L.PhanCong[I].LayTrangThai()!=AssignmentStatus::DuKien) return true;
+bool CoLichSu(const Schedule& L, const std::string& MaCa = {}) {
+    for (int I = 0; I < L.PhanCong.KichThuoc(); ++I) {
+        const auto& P = L.PhanCong[I];
+        if ((MaCa.empty() || P.MaCa == MaCa) && P.LayTrangThai() != AssignmentStatus::DuKien)
+            return true;
+    }
     return false;
 }
 Shift GanNgay(const Shift& C, QDate Ngay) {
@@ -851,9 +854,9 @@ void AdminPanel::CapNhatLichCa() {
     const bool Trong = SoHang == 0;
 
     LichTuanTrong->setVisible(Trong);
-    const bool CoTheThem = !CoLichSu(LichTuan) && LichTuan.CacCa.KichThuoc() < 32;
+    const bool CoTheThem = LichTuan.CacCa.KichThuoc() < 32;
     NutThemCa->setEnabled(CoTheThem);
-    NutThemCa->setToolTip(CoTheThem ? QString() : "Tuần đã có lịch sử phân công hoặc đã đủ 32 ca.");
+    NutThemCa->setToolTip(CoTheThem ? QString() : "Tuần này đã đủ 32 ca.");
     if (!CoTheThem) KhungNhapCa->hide();
 
     QStringList TieuDeNgay;
@@ -900,7 +903,10 @@ void AdminPanel::CapNhatLichCa() {
 
 void AdminPanel::HienChiTietCa() {
     const auto* Ca = CaDangChon();
-    NutXoaCa->setVisible(Ca && !CoLichSu(LichTuan));
+    const bool CoLichSuCa = Ca && CoLichSu(LichTuan, Ca->LayMaCaTruc());
+    NutXoaCa->setVisible(Ca != nullptr);
+    NutXoaCa->setEnabled(Ca && !CoLichSuCa);
+    NutXoaCa->setToolTip(CoLichSuCa ? "Ca này có phân công đã xác nhận hoặc đã hủy." : QString());
     const bool ThieuNguoi = Ca && CanXepNguoi(TrangThaiCa(LichTuan,*Ca));
     NutXemPhanCong->setText(ThieuNguoi ? "Mở đề xuất lịch" : "Xem phân công");
     NutXemPhanCong->setToolTip(ThieuNguoi ? "Mở Đề xuất lịch trực để bổ sung người cho tuần đang xem." : QString());
@@ -1032,16 +1038,24 @@ void AdminPanel::XemPhanCong() {
 
 void AdminPanel::XoaCa() {
     const auto* Ca = CaDangChon();
-    if (!Ca || CoLichSu(LichTuan)) return;
-    if (QMessageBox::question(this, "Xóa ca", "Xóa ca đã chọn và các phân công dự kiến của tuần này?",
+    if (!Ca) return;
+    const auto MaCa = Ca->LayMaCaTruc();
+    if (CoLichSu(LichTuan, MaCa)) return;
+    const auto CauHoi = QString("Xóa ca %1? Các phân công dự kiến của ca này (nếu có) cũng sẽ bị xóa.")
+                            .arg(DemoUi::Chu(MaCa));
+    if (QMessageBox::question(this, "Xóa ca", CauHoi,
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
     try {
         Schedule ConLai;
+        // Giữ lại các ca khác cùng toàn bộ phân công của chúng.
         for (int I = 0; I < LichTuan.CacCa.KichThuoc(); ++I)
-            if (Ca != &LichTuan.CacCa[I]) ConLai.CacCa.ThemCuoi(LichTuan.CacCa[I]);
+            if (LichTuan.CacCa[I].LayMaCaTruc() != MaCa) ConLai.CacCa.ThemCuoi(LichTuan.CacCa[I]);
+        for (int I = 0; I < LichTuan.PhanCong.KichThuoc(); ++I)
+            if (LichTuan.PhanCong[I].MaCa != MaCa) ConLai.PhanCong.ThemCuoi(LichTuan.PhanCong[I]);
         GhiLichTuan(ConLai);
         DaSua = true;
         LamMoi();
+        ThongBao->setText(QString("Đã xóa ca %1.").arg(DemoUi::Chu(MaCa)));
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
       catch (const std::exception& E) { BaoLoi(E.what()); }
 }
@@ -1523,21 +1537,21 @@ void AdminPanel::HienGioKetThucCa() {
 
 void AdminPanel::ThemCa() {
     try {
-        if (CoLichSu(LichTuan)) { BaoLoi("Khong thay doi ca khi da co lich su phan cong"); return; }
-        if (LichTuan.CacCa.KichThuoc() >= 32) { BaoLoi("Toi da 32 ca"); return; }
+        if (LichTuan.CacCa.KichThuoc() >= 32) { BaoLoi("Tuần này đã đủ 32 ca."); return; }
         const int Dau = NgayCa->currentIndex() * 1440 + GioDau->time().hour() * 60 + GioDau->time().minute();
         // Cộng thời lượng vào mốc phút trong tuần để giữ ngày kết thúc của ca qua đêm.
         const int Cuoi = Dau + ThoiLuongCa->currentData().toInt() * 60;
         Shift C{AdminFileManager::TaoMaCa(DuLieu.Lich),Dau,Cuoi,SoBS->value(),SoDD->value(),TruongCa->isChecked()};
         if (!C.HopLe()) { BaoLoi("Ca khong hop le"); return; }
         for (int I=0;I<DuLieu.Lich.CacCa.KichThuoc();++I) if (DuLieu.Lich.CacCa[I].LayMaCaTruc()==C.LayMaCaTruc()) { BaoLoi("Trung ma ca"); return; }
-        if (!LichTuan.PhanCong.Rong() && QMessageBox::question(this,"Xếp lại lịch","Thêm ca sẽ xóa các phân công dự kiến của tuần này. Tiếp tục?",QMessageBox::Yes|QMessageBox::No,QMessageBox::No)!=QMessageBox::Yes) return;
-        Schedule Moi;
-        Moi.CacCa = LichTuan.CacCa;
+        // Ca mới chưa có người, các phân công hiện có vẫn được giữ để tiếp tục xếp lịch.
+        Schedule Moi = LichTuan;
         Moi.CacCa.ThemCuoi(GanNgay(C, Tuan->date()));
         GhiLichTuan(Moi);
         KhungNhapCa->hide();
-        DaSua = true; LamMoi(); ThongBao->setText("Đã thêm ca. Hãy xếp lịch trước khi lưu.");
+        DaSua = true;
+        LamMoi();
+        ThongBao->setText("Đã thêm ca mới, đang chờ xếp người.");
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
       catch (const std::exception& E) { BaoLoi(E.what()); }
 }

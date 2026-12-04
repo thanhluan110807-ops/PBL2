@@ -31,6 +31,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <cassert>
+#include <string>
 static int TimUngVien(const QListWidget& DanhSach, const QString& Ma) {
     for (int I = 0; I < DanhSach.count(); ++I)
         if (DanhSach.item(I)->data(Qt::UserRole).toString() == Ma) return I;
@@ -193,6 +194,65 @@ static void KiemTraMauCa(const QString& Tep) {
            QDateTime(QDate(2026, 11, 16), QTime(7,0), MuiGio));
 }
 
+static void KiemTraThemXoaCaDocLap(const QString& Tep) {
+    AdminData DuLieu;
+    const QDate ThuHai(2026, 11, 16);
+    DuLieu.TuanBatDau = ThuHai.toString(Qt::ISODate).toStdString();
+    DuLieu.NhanSu->Them(BacSi("B", "Bình", CapBac::BacSiChinh, 5, "Cấp cứu"));
+    for (int I = 0; I < 4; ++I) {
+        const auto Dau = QDateTime(ThuHai.addDays(I), QTime(7, 0), QTimeZone(7 * 3600)).toSecsSinceEpoch();
+        DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CA-00" + std::to_string(I + 1), Dau, Dau + 8 * 3600, 1, 0, true));
+    }
+    ShiftAssignment DaXacNhan("PC-001", "B", "CA-001", AssignmentRole::TruongCa);
+    DaXacNhan.XacNhan("QL01");
+    ShiftAssignment DaHuy("PC-004", "B", "CA-004", AssignmentRole::TruongCa);
+    DaHuy.Huy("Đã hủy phân công mẫu");
+    DuLieu.Lich.PhanCong.ThemCuoi(DaXacNhan);
+    DuLieu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC-002", "B", "CA-002", AssignmentRole::TruongCa));
+    DuLieu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC-003", "B", "CA-003", AssignmentRole::TruongCa));
+    DuLieu.Lich.PhanCong.ThemCuoi(DaHuy);
+    AdminFileManager::Luu(Tep.toStdString(), DuLieu);
+
+    AdminPanel W(nullptr, Tep);
+    W.findChild<QTabWidget*>("adminTabs")->setCurrentIndex(1);
+    auto* MoThem = W.findChild<QPushButton*>("shiftOpenAdd");
+    assert(MoThem->isEnabled());
+    MoThem->click();
+    W.findChild<QComboBox*>("shiftDay")->setCurrentIndex(4);
+    W.findChild<QPushButton*>("shiftAdd")->click();
+    const auto& Lich = W.LayDuLieu().Lich;
+    assert(Lich.CacCa.KichThuoc() == 5 && Lich.CacCa[4].LayMaCaTruc() == "CA-005");
+    assert(Lich.PhanCong.KichThuoc() == 4);
+    for (int I = 0; I < 4; ++I) {
+        assert(Lich.PhanCong[I].LayMaPhanCong() == DuLieu.Lich.PhanCong[I].LayMaPhanCong());
+        assert(Lich.PhanCong[I].LayTrangThai() == DuLieu.Lich.PhanCong[I].LayTrangThai());
+    }
+
+    auto* BangCa = W.findChild<QTableWidget*>("shiftTable");
+    auto* Xoa = W.findChild<QPushButton*>("shiftDelete");
+    BangCa->setCurrentCell(0, 0);
+    assert(!Xoa->isEnabled() && MoThem->isEnabled());
+    BangCa->setCurrentCell(0, 3);
+    assert(!Xoa->isEnabled() && MoThem->isEnabled());
+    BangCa->setCurrentCell(0, 1);
+    assert(Xoa->isEnabled());
+    QTimer::singleShot(0, &W, [] {
+        auto* Hop = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        assert(Hop && Hop->button(QMessageBox::Yes));
+        Hop->button(QMessageBox::Yes)->click();
+    });
+    Xoa->click();
+    assert(W.LuuTep(Tep));
+    const auto DaLuu = AdminFileManager::Doc(Tep.toStdString());
+    assert(DaLuu.Lich.CacCa.KichThuoc() == 4);
+    assert(DaLuu.Lich.CacCa[1].LayMaCaTruc() == "CA-003" && DaLuu.Lich.CacCa[3].LayMaCaTruc() == "CA-005");
+    assert(DaLuu.Lich.PhanCong.KichThuoc() == 3);
+    const auto& PhanCong = DaLuu.Lich.PhanCong;
+    assert(PhanCong[0].LayMaPhanCong() == "PC-001" && PhanCong[0].LayMaQuanLyXacNhan() == "QL01");
+    assert(PhanCong[1].LayMaPhanCong() == "PC-003" && PhanCong[1].LayTrangThai() == AssignmentStatus::DuKien);
+    assert(PhanCong[2].LayMaPhanCong() == "PC-004" && PhanCong[2].LayLyDoHuy() == DaHuy.LayLyDoHuy());
+}
+
 static void KiemTraPhanCongGiapTuan(const QString& Tep) {
     AdminData DuLieu;
     DuLieu.TuanBatDau = "2026-11-09";
@@ -288,6 +348,7 @@ int main(int argc, char** argv) {
     KiemTraPhanCongThuCong(Tmp.filePath("phan-cong-thu-cong.csv"));
     KiemTraCanhBaoMetMoi(Tmp.filePath("canh-bao-met-moi.csv"));
     KiemTraMauCa(Tmp.filePath("mau-ca.csv"));
+    KiemTraThemXoaCaDocLap(Tmp.filePath("them-xoa-ca.csv"));
     KiemTraPhanCongGiapTuan(Tmp.filePath("lich-giap-tuan.csv"));
     qputenv("XDG_DATA_HOME",Tmp.path().toUtf8());
     const QString Tep = Tmp.path()+"/du-lieu/nhan-su-lich.csv";

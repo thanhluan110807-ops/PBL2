@@ -19,6 +19,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDateEdit>
+#include <QDialogButtonBox>
 #include <QCalendarWidget>
 #include <QColor>
 #include <QDateTime>
@@ -772,7 +773,10 @@ void AdminPanel::TaoCa() {
     ChiTietCa->setWordWrap(true);
     ChiTietCa->setTextFormat(Qt::PlainText);
     ChiTiet->addWidget(ChiTietCa,1);
-    NutXemPhanCong = Nut(ChiTiet,"Xem phân công","shiftViewAssignments");
+    auto* CacNutCa = new QVBoxLayout;
+    NutXemPhanCong = Nut(CacNutCa,"Xem phân công","shiftViewAssignments");
+    NutPhanCongThuCong = Nut(CacNutCa,"Phân công thủ công…","shiftManualAssign");
+    ChiTiet->addLayout(CacNutCa);
     DanhSach->addLayout(ChiTiet);
     auto* ThaoTac = new QHBoxLayout;
     ThaoTac->addStretch();
@@ -782,6 +786,7 @@ void AdminPanel::TaoCa() {
     connect(BangCa, &QTableWidget::currentItemChanged, this, [this] { HienChiTietCa(); });
     connect(NutXoaCa, &QPushButton::clicked, this, [this] { XoaCa(); });
     connect(NutXemPhanCong, &QPushButton::clicked, this, [this] { XemPhanCong(); });
+    connect(NutPhanCongThuCong, &QPushButton::clicked, this, &AdminPanel::PhanCongThuCong);
     KhungNhapCa->hide();
     ThemTrang(W,"Ca trực");
 }
@@ -900,6 +905,9 @@ void AdminPanel::HienChiTietCa() {
     NutXemPhanCong->setText(ThieuNguoi ? "Mở đề xuất lịch" : "Xem phân công");
     NutXemPhanCong->setToolTip(ThieuNguoi ? "Mở Đề xuất lịch trực để bổ sung người cho tuần đang xem." : QString());
     NutXemPhanCong->setEnabled(Ca != nullptr);
+    const bool ConViTri = Ca && !SchedulerService::TimVaiTroConTrong(*Ca, LichTuan).Rong();
+    NutPhanCongThuCong->setVisible(ConViTri);
+    NutPhanCongThuCong->setEnabled(ConViTri);
     if (!Ca) {
         ChiTietCa->setText("Chọn ca để xem thời gian và nhu cầu nhân sự.");
         return;
@@ -908,6 +916,89 @@ void AdminPanel::HienChiTietCa() {
         .arg(TenNgay[NgayCaTruc(*Ca).dayOfWeek() - 1], NhomCa(*Ca),
              QString::fromStdString(Ca->LayMaCaTruc()), ThoiDiem(Ca->LayBatDau()), ThoiDiem(Ca->LayKetThuc()))
         .arg(Ca->TinhSoGio()).arg(Ca->SoBacSi).arg(Ca->SoDieuDuong).arg(Ca->CanTruongCa ? " · cần trưởng ca" : ""));
+}
+
+void AdminPanel::PhanCongThuCong() {
+    const auto* DangChon = CaDangChon();
+    if (!DangChon) return;
+    const auto Ca = *DangChon;
+    const auto VaiTroTrong = SchedulerService::TimVaiTroConTrong(Ca, LichTuan);
+    if (VaiTroTrong.Rong()) return;
+
+    QDialog Hop(this);
+    Hop.setWindowTitle("Phân công thủ công");
+    auto* Cot = new QVBoxLayout(&Hop);
+    auto* ChiTiet = DemoUi::Nhan(QString("%1 · %2 → %3").arg(
+        DemoUi::Chu(Ca.LayMaCaTruc()), ThoiDiem(Ca.LayBatDau()), ThoiDiem(Ca.LayKetThuc())));
+    ChiTiet->setWordWrap(true);
+    Cot->addWidget(ChiTiet);
+    auto* BieuMau = new QFormLayout;
+    Cot->addLayout(BieuMau);
+    auto* ViTri = new QComboBox;
+    ViTri->setObjectName("manualAssignmentRole");
+    for (int I = 0; I < VaiTroTrong.KichThuoc(); ++I)
+        ViTri->addItem(VaiTro(VaiTroTrong[I]), static_cast<int>(VaiTroTrong[I]));
+    BieuMau->addRow("Vai trò", ViTri);
+    auto* Nguoi = new QComboBox;
+    Nguoi->setObjectName("manualAssignmentStaff");
+    Nguoi->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    Nguoi->setMinimumContentsLength(26);
+    BieuMau->addRow("Nhân viên", Nguoi);
+
+    auto* ThaoTac = new QDialogButtonBox;
+    auto* Them = ThaoTac->addButton("Thêm dự kiến", QDialogButtonBox::AcceptRole);
+    Them->setObjectName("manualAssignmentAdd");
+    ThaoTac->addButton("Hủy", QDialogButtonBox::RejectRole);
+    Cot->addWidget(ThaoTac);
+    connect(ThaoTac, &QDialogButtonBox::accepted, &Hop, &QDialog::accept);
+    connect(ThaoTac, &QDialogButtonBox::rejected, &Hop, &QDialog::reject);
+    connect(Nguoi, qOverload<int>(&QComboBox::currentIndexChanged), &Hop, [Them](int I) { Them->setEnabled(I > 0); });
+
+    const auto CapNhatUngVien = [this, ViTri, Nguoi, Ca] {
+        Nguoi->clear();
+        Nguoi->addItem("Chọn nhân viên");
+        const auto Vai = static_cast<AssignmentRole>(ViTri->currentData().toInt());
+        for (int I = 0; I < DuLieu.NhanSu->KichThuoc(); ++I) {
+            const auto& NV = DuLieu.NhanSu->Lay(I);
+            if (SchedulerService::CoThePhanCong(NV, Ca, Vai, LichTuan, {}, &LichLanCan))
+                Nguoi->addItem(DemoUi::Chu(NV.LayHoTen()) + " · " + DemoUi::Chu(NV.LayMaDinhDanh()),
+                               DemoUi::Chu(NV.LayMaDinhDanh()));
+        }
+        if (Nguoi->count() == 1) Nguoi->setItemText(0, "Không có người đủ điều kiện");
+        Nguoi->setEnabled(Nguoi->count() > 1);
+    };
+    connect(ViTri, qOverload<int>(&QComboBox::currentIndexChanged), &Hop, CapNhatUngVien);
+
+    try {
+        CapNhatUngVien();
+        if (Hop.exec() != QDialog::Accepted || Nguoi->currentIndex() <= 0) return;
+        ThemPhanCongThuCong(Ca.LayMaCaTruc(), Nguoi->currentData().toString().toStdString(),
+                           static_cast<AssignmentRole>(ViTri->currentData().toInt()));
+    } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
+      catch (const std::exception& E) { BaoLoi(E.what()); }
+}
+
+void AdminPanel::ThemPhanCongThuCong(const std::string& MaCa, const std::string& MaNhanVien, AssignmentRole Vai) {
+    const auto* Ca = TimCa(LichTuan, MaCa);
+    const auto* NhanVien = DuLieu.NhanSu->Tim(MaNhanVien);
+    if (!Ca || !NhanVien) { BaoLoi("Không tìm thấy ca hoặc nhân viên."); return; }
+    const auto VaiTroTrong = SchedulerService::TimVaiTroConTrong(*Ca, LichTuan);
+    bool ConCho = false;
+    for (int I = 0; I < VaiTroTrong.KichThuoc(); ++I) ConCho |= VaiTroTrong[I] == Vai;
+    if (!ConCho || !SchedulerService::CoThePhanCong(*NhanVien, *Ca, Vai, LichTuan, {}, &LichLanCan)) {
+        BaoLoi("Vị trí đã đủ người hoặc nhân viên không còn đủ điều kiện.");
+        return;
+    }
+    auto R = TaoRegistry(LichTuan, *DuLieu.NhanSu);
+    const ShiftAssignment Moi(MaNhanVien, MaCa, Vai);
+    const auto& MaGoc = Moi.LayMaPhanCong();
+    auto Ma = MaGoc;
+    for (int HauTo = 1; R->TimPhanCong(Ma); ++HauTo) Ma = MaGoc + "-" + std::to_string(HauTo);
+    R->ThemPhanCong(ShiftAssignment(Ma, MaNhanVien, MaCa, Vai), *DuLieu.NhanSu);
+    GhiLichTuan(ChupLich(*R));
+    DaSua = true;
+    LamMoi();
+    ThongBao->setText("Đã thêm phân công dự kiến. Mở Lịch và thay ca để xác nhận.");
 }
 
 void AdminPanel::XemPhanCong() {

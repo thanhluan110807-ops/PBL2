@@ -33,6 +33,7 @@ public:
                                           int GioiHanLuot = 200000) const;
     Vector<const NhanVienYTe*> TimNguoiThayCa(const std::string& MaPhanCong,
                                            const StandbyPool* DuPhong = nullptr) const;
+    static Vector<AssignmentRole> TimVaiTroConTrong(const Shift& Ca, const Schedule& Lich);
     static bool CoThePhanCong(const NhanVienYTe& NV, const Shift& Ca,
                              AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat,
                              const Schedule* LichLanCan = nullptr);

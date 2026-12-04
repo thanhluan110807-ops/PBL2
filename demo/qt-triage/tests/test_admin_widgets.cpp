@@ -37,6 +37,58 @@ static int TimUngVien(const QListWidget& DanhSach, const QString& Ma) {
     return -1;
 }
 
+static void KiemTraPhanCongThuCong(const QString& Tep) {
+    AdminData DuLieu;
+    DuLieu.TuanBatDau = "2026-11-16";
+    DuLieu.NhanSu->Them(BacSi("A", "An", CapBac::BacSiChinh, 5, "Cấp cứu"));
+    DuLieu.NhanSu->Them(BacSi("B", "Bình", CapBac::BacSiChinh, 5, "Cấp cứu"));
+    DuLieu.NhanSu->Them(BacSi("C", "Chi", CapBac::BacSiNoiTru, 1, "Cấp cứu"));
+    DuLieu.NhanSu->Them(DieuDuong("D", "Lan", CapBac::DieuDuongChinh, 4));
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CA-001", 1794754800, 1794783600, 1, 0, true));
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CA-002", 1794787200, 1794816000, 1, 1, true));
+    DuLieu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC-CN", "A", "CA-001", AssignmentRole::TruongCa));
+    AdminFileManager::Luu(Tep.toStdString(), DuLieu);
+
+    AdminPanel W(nullptr, Tep);
+    auto* CacTab = W.findChild<QTabWidget*>("adminTabs");
+    CacTab->setCurrentIndex(1);
+    W.findChild<QTableWidget*>("shiftTable")->setCurrentCell(0,0);
+    auto* PhanCong = W.findChild<QPushButton*>("shiftManualAssign");
+    assert(PhanCong && PhanCong->isEnabled());
+    QTimer::singleShot(0, &W, [] {
+        auto* Hop = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        assert(Hop);
+        auto* VaiTro = Hop->findChild<QComboBox*>("manualAssignmentRole");
+        auto* NhanVien = Hop->findChild<QComboBox*>("manualAssignmentStaff");
+        auto* Them = Hop->findChild<QPushButton*>("manualAssignmentAdd");
+        assert(VaiTro && NhanVien && Them);
+        assert(VaiTro->findData(static_cast<int>(AssignmentRole::BacSi)) == -1);
+        VaiTro->setCurrentIndex(VaiTro->findData(static_cast<int>(AssignmentRole::TruongCa)));
+        assert(!Them->isEnabled());
+        assert(NhanVien->findData("A") == -1 && NhanVien->findData("C") == -1);
+        const int Binh = NhanVien->findData("B");
+        assert(Binh >= 0);
+        NhanVien->setCurrentIndex(Binh);
+        assert(Them->isEnabled());
+        Them->click();
+    });
+    PhanCong->click();
+    assert(W.LayDuLieu().Lich.PhanCong.KichThuoc() == 2);
+    const auto PhanCongMoi = W.LayDuLieu().Lich.PhanCong[1];
+    assert(PhanCongMoi.MaCa == "CA-002" && PhanCongMoi.MaNhanVien == "B");
+    assert(PhanCongMoi.VaiTro == AssignmentRole::TruongCa && PhanCongMoi.LayTrangThai() == AssignmentStatus::DuKien);
+
+    CacTab->setCurrentIndex(2);
+    W.findChild<QPushButton*>("scheduleGenerate")->click();
+    assert(W.LayDuLieu().Lich.PhanCong.KichThuoc() == 3);
+    assert(W.LayDuLieu().Lich.PhanCong[1].LayMaPhanCong() == PhanCongMoi.LayMaPhanCong());
+    assert(W.LayDuLieu().Lich.PhanCong[2].MaNhanVien == "D");
+    assert(!PhanCong->isEnabled());
+    assert(W.LuuTep(Tep));
+    const auto Doc = AdminFileManager::Doc(Tep.toStdString());
+    assert(Doc.Lich.PhanCong[1].LayMaPhanCong() == PhanCongMoi.LayMaPhanCong());
+}
+
 static void KiemTraCanhBaoMetMoi(const QString& Tep) {
     AdminData DuLieu;
     DuLieu.TuanBatDau = "2026-11-09";
@@ -233,6 +285,7 @@ int main(int argc, char** argv) {
     QApplication App(argc,argv);
     QTemporaryDir Tmp;
     assert(Tmp.isValid());
+    KiemTraPhanCongThuCong(Tmp.filePath("phan-cong-thu-cong.csv"));
     KiemTraCanhBaoMetMoi(Tmp.filePath("canh-bao-met-moi.csv"));
     KiemTraMauCa(Tmp.filePath("mau-ca.csv"));
     KiemTraPhanCongGiapTuan(Tmp.filePath("lich-giap-tuan.csv"));

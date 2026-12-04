@@ -1,5 +1,6 @@
 
 #pragma once
+#include "model/ShiftAssignment.h"
 #include "repository/AdminFileManager.h"
 #include <string>
 #include <QDialog>
@@ -53,6 +54,7 @@ class AdminPanel : public QDialog {
     QPushButton *NutNapMau, *NutTuanTruoc, *NutTuanSau, *NutThemCa, *NutXoaCa, *NutXemPhanCong;
     QPushButton *NutTuanNay = nullptr;
     QPushButton* NutDeXuatLich;
+    QPushButton* NutPhanCongThuCong;
     QStackedWidget *CacTrang = nullptr;
     QTabWidget *CacTab = nullptr;
     QBoxLayout *BoLocNhanSu = nullptr;
@@ -115,6 +117,8 @@ class AdminPanel : public QDialog {
     void HienGioKetThucCa();
     void XoaCa();
     void XemPhanCong();
+    void PhanCongThuCong();
+    void ThemPhanCongThuCong(const std::string& MaCa, const std::string& MaNhanVien, AssignmentRole Vai);
     const Shift* CaDangChon() const;
     void GhiLichTuan(const Schedule& LichMoi);
     const NhanVienYTe* NhanVienDangChon() const;

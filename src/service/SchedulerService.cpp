@@ -31,6 +31,36 @@ bool DuGioNghiVoiLich(const NhanVienYTe& NV, const Shift& Ca, const Schedule& Li
     }
     return true;
 }
+
+struct NhanSuTrongCa {
+    int BacSi = 0;
+    int DieuDuong = 0;
+    bool CoTruongCa = false;
+};
+
+NhanSuTrongCa DemNhanSuTrongCa(const Shift& Ca, const Schedule& Lich) {
+    NhanSuTrongCa SoNguoi;
+    for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
+        const auto& P = Lich.PhanCong[I];
+        if (!P.DangHieuLuc() || P.MaCa != Ca.LayMaCaTruc()) continue;
+        if (P.VaiTro == AssignmentRole::DieuDuong) ++SoNguoi.DieuDuong;
+        else ++SoNguoi.BacSi;
+        if (P.VaiTro == AssignmentRole::TruongCa) SoNguoi.CoTruongCa = true;
+    }
+    return SoNguoi;
+}
+}
+
+Vector<AssignmentRole> SchedulerService::TimVaiTroConTrong(const Shift& Ca, const Schedule& Lich) {
+    const auto SoNguoi = DemNhanSuTrongCa(Ca, Lich);
+    const bool ThieuTruongCa = Ca.CanTruongCa && !SoNguoi.CoTruongCa;
+    const int SoBacSiConThieu = Ca.SoBacSi - SoNguoi.BacSi;
+    Vector<AssignmentRole> VaiTro;
+    if (ThieuTruongCa && SoBacSiConThieu > 0) VaiTro.ThemCuoi(AssignmentRole::TruongCa);
+    // Giữ một chỗ cho trưởng ca nếu ca yêu cầu mà chưa có người.
+    if (SoBacSiConThieu > (ThieuTruongCa ? 1 : 0)) VaiTro.ThemCuoi(AssignmentRole::BacSi);
+    if (SoNguoi.DieuDuong < Ca.SoDieuDuong) VaiTro.ThemCuoi(AssignmentRole::DieuDuong);
+    return VaiTro;
 }
 
 bool SchedulerService::DuGioNghi(const Shift& Ca, const Shift& CaKhac, const SchedulerRules& Luat) {
@@ -209,13 +239,10 @@ Vector<ShiftAssignment> BoSung(const StaffRegistry& N, const ScheduleRegistry& R
     }
     for (int I=0; I<T.KQ.Lich.CacCa.KichThuoc(); ++I) {
         auto& C=T.KQ.Lich.CacCa[I];
-        int SoBS=0, SoDD=0, Truong=0;
-        for (int J=0; J<SoCu; ++J) {
-            const auto& P=T.KQ.Lich.PhanCong[J]; if (P.MaCa!=C.LayMaCaTruc()) continue;
-            if (P.VaiTro==AssignmentRole::DieuDuong) ++SoDD;
-            else { ++SoBS; if (P.VaiTro==AssignmentRole::TruongCa) ++Truong; }
-        }
         if (!Ma.empty() && Ma!=C.LayMaCaTruc()) continue;
+        const auto SoNguoi = DemNhanSuTrongCa(C, T.KQ.Lich);
+        const int SoBS = SoNguoi.BacSi, SoDD = SoNguoi.DieuDuong;
+        const bool Truong = SoNguoi.CoTruongCa;
 
         const int CanBS=Ma.empty()?C.SoBacSi:SoBS+BS;
         const int CanDD=Ma.empty()?C.SoDieuDuong:SoDD+DD;

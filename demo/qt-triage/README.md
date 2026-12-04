@@ -6,11 +6,9 @@ dùng chung dữ liệu nhân sự và lịch trực. Trong **Nhân sự**, ch�
 gia hoặc các lần đánh giá sinh hiệu có ghi mã điều dưỡng đó. Màn hình lịch sử
 mở được chi tiết lần khám ở chế độ chỉ đọc. Vùng chi tiết hiển thị thông tin
 người, ca hoặc phân công được chọn. Khi tìm người thay, danh sách hiện tên kèm
-mã nhân viên; thao tác vẫn sử dụng mã. Phần này tự nạp `nhan-su-lich.csv` cạnh
-Patient CSV nếu có; bộ cũ tiếp tục dùng `nhan-su-lich.pbl2` trong thư mục dữ liệu
-ứng dụng nếu chưa liên kết CSV. Nút **Lưu thay đổi** màu xanh ghi thẳng vào file
-đó, lưu chung nhân sự, ca trực, phân công và dự phòng. Không có hộp chọn file
-hay nút nhập/xuất riêng trong các tab. Nút lưu được bật khi có thay đổi; ghi lỗi
+mã nhân viên; thao tác vẫn sử dụng mã. Phần này tự nạp ba CSV nhân sự và lịch
+trực cạnh Patient CSV. Khi mở nguồn gộp cũ, ứng dụng tự chuyển và giữ lại file
+gốc. Nút **Lưu thay đổi** màu xanh lưu đồng bộ cả bộ. Nút lưu được bật khi có thay đổi; ghi lỗi
 giữ dữ liệu để lưu lại, còn nguồn có sẵn bị lỗi đọc sẽ chặn lưu đè.
 Phần này lưu khi bấm nút, còn Patient/Visit tự lưu sau mỗi thay đổi.
 Trạng thái lưu hồ sơ được tóm tắt ở thanh đầu;
@@ -37,16 +35,16 @@ CTest đã đặt `QT_QPA_PLATFORM=offscreen` cho các test widget.
 
 ## Demo với dữ liệu có sẵn
 
-Trong WSL, sau khi build vào `build-qt-wsl`, liên kết bộ CSV mẫu một lần:
+Lần mở đầu tiên sẽ tự tìm bộ CSV mẫu. Nếu đang liên kết một bộ khác, có thể
+chuyển sang bộ mẫu bằng lệnh sau trong WSL:
 
 ```bash
 ./build-qt-wsl/demo/qt-triage/pbl2_qt_demo --du-lieu-mau
 ```
 
-Tự mở 16 hồ sơ, 17 lượt khám (8 đang chờ), 10 bác sĩ, 10 điều dưỡng và lịch
-trực có sẵn. Sửa và lưu trực tiếp vào ba CSV cố định; lần sau mở chương trình
-bình thường tự dùng lại bộ đã liên kết và giữ thay đổi, không cần Python hay
-tạo phiên tạm. Lần đầu chưa có cấu hình cũng tự dùng bộ này. Xem
+Tự mở 16 hồ sơ, 17 lượt khám (8 đang chờ), 12 bác sĩ, 12 điều dưỡng và 22 ca
+qua ba tuần. Lần sau mở chương trình bình thường sẽ dùng lại bộ đã liên kết
+và giữ các thay đổi đã lưu. Xem
 [bộ CSV trong data/ và kịch bản trình diễn](../../data/README.md) để biết chi tiết.
 
 ## Chọn vai trò
@@ -67,6 +65,11 @@ nhân viên đang chọn trong tuần lưu cùng bộ dữ liệu. Đây là ch�
 bằng cách chọn vai trò và mã người dùng. Khi xác nhận phân công hoặc thay ca,
 ứng dụng ghi mã quản lý vào cột **Người xác nhận**. Bấm **Lưu thay đổi** để
 giữ mã đó cùng lịch trực khi mở lại.
+
+Ứng dụng tự tìm `nhan-su.csv`, `trang-thai-nhan-su.csv` và `lich-truc.csv`
+cạnh Patient. Bộ cũ tự được chuyển ở lần mở đầu. Các tình huống minh họa
+về ca 12/16/24 giờ, thiếu người và mệt mỏi nằm trong
+[bộ dữ liệu mẫu](../../data/README.md).
 
 ## Luồng dùng thử
 

@@ -71,6 +71,9 @@ int main(int So,char** Args) {
     const std::string TepNhanSu=Goc+"/nhan-su-lich.csv";
     AdminFileManager::Luu(TepNhanSu,NhanSu);
     DemoWindow W(R,T,S,TepPatient,TepVisit);
+    const auto DaChuyen = AdminFileManager::DocBoCsv(Goc);
+    assert(DaChuyen.NhanSu->KichThuoc() == 2 && DaChuyen.Lich.PhanCong.KichThuoc() == 4);
+    assert(AdminFileManager::Doc(TepNhanSu).Lich.PhanCong.KichThuoc() == 4);
     HenChonVaiTro("vaiTroDieuDuong","DD01");
     assert(W.ChonVaiTro());
     W.show(); A.processEvents();

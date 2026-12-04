@@ -32,7 +32,6 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStackedWidget>
-#include <QStandardPaths>
 #include <QTimer>
 #include <cassert>
 #include <ctime>
@@ -223,8 +222,8 @@ int main(int SoThamSo, char** ThamSo) {
     Bam(QuanTri,"adminSave");
     assert(QApplication::activeModalWidget()==nullptr);
     assert(!Tim<QPushButton>(QuanTri,"adminSave")->isEnabled());
-    AdminPanel MoLaiNhanSu(nullptr,QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)+"/nhan-su-lich.pbl2");
-    assert(MoLaiNhanSu.LayDuLieu().NhanSu->KichThuoc()==4);
+    const auto MoLaiNhanSu = AdminFileManager::DocBoCsv(KhoDuLieu.path().toStdString());
+    assert(MoLaiNhanSu.NhanSu->KichThuoc()==4);
     DoiVaiTro("vaiTroDieuDuong", "DD01");
     for (int I=1; I<=9; ++I)
         assert(Tim<QPushButton>(&W,qPrintable(QString("nav%1").arg(I)))->isVisible()==(I<=4 || I==8));

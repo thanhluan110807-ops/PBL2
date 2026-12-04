@@ -23,13 +23,18 @@ Giữ nguyên tên class và cấu trúc dự án; chú thích đầu file ghi *
 |---|---|---|
 | `StaffFileManager` | Đọc/lưu nhân viên ↔ `StaffRegistry` | `PBL2_STAFF 3`, đọc được bản 1/2/3 |
 | `ScheduleFileManager` | Đọc/lưu lịch ↔ `ScheduleRegistry` | `PBL2_SCHEDULE 2`, đọc được bản 1/2 |
-| `AdminFileManager` | Lưu/nạp đồng bộ cho GUI, bổ trợ tích hợp | `PBL2_ADMIN 5/6`, đọc được bản 1 đến 6 |
+| `AdminFileManager` | Lưu/nạp đồng bộ cho GUI, bổ trợ tích hợp | Ba CSV bản 1. API file gộp hỗ trợ `PBL2_ADMIN` bản 1 đến 6. |
 
 `PatientFileManager` thuộc điểm phối hợp hồ sơ bệnh nhân, không được tự nhận là đã hoàn thành trong phần B. Không khôi phục `staff.h`, `Staff.cpp`, `DocFile.h`, `DocFile.cpp` cũ.
 
 ## Lưu và nạp dữ liệu trên giao diện
 
-Theo yêu cầu cập nhật, phần B hiện trong vùng nội dung chính của ứng dụng. Khi mở, chương trình ưu tiên `nhan-su-lich.csv` cạnh Patient CSV đã liên kết; nếu không có thì bộ cũ tiếp tục dùng `nhan-su-lich.pbl2` từ thư mục dữ liệu ứng dụng. Nút **Lưu thay đổi** màu xanh lưu trực tiếp vào nguồn đã liên kết, gồm nhân sự, tuần, ca trực, phân công và dự phòng; người dùng không cần chọn file. Nút được bật khi dữ liệu đã thay đổi. Ghi lỗi giữ thay đổi trong RAM để lưu lại. Nếu nguồn có sẵn không đọc được, báo lỗi và chặn chỉnh sửa/lưu đè cho đến khi dữ liệu được khôi phục. Đóng ứng dụng khi còn thay đổi chưa lưu vẫn có cảnh báo.
+Khi mở, chương trình ưu tiên ba CSV cạnh Patient. Nếu chỉ có
+`nhan-su-lich.csv` cũ hoặc dữ liệu cũ trong thư mục ứng dụng, chương trình tự
+tách tại chỗ. Nút **Lưu thay đổi** lưu đồng bộ ba file đã liên kết. Nút được
+bật khi dữ liệu thay đổi. Ghi lỗi giữ thay đổi trong RAM để lưu lại. Nếu bộ
+đã liên kết không đọc được, ứng dụng báo lỗi và chặn chỉnh sửa/lưu đè. Đóng
+ứng dụng khi có thay đổi chưa lưu vẫn có cảnh báo.
 
 Các nút **Lưu/Mở file**, **Xuất/Mở file nhân viên** và **Xuất/Mở file lịch riêng** đã được bỏ khỏi giao diện. Các API của `StaffFileManager`, `ScheduleFileManager`, `AdminPanel::LuuNhanSu/NapNhanSu` vẫn phục vụ code và kiểm thử. Khi nạp nhân viên qua API, chương trình kiểm tra liên kết ca, phân công và dự phòng trước khi thay dữ liệu; lỗi giữ nguyên dữ liệu hiện tại. Xuất riêng nhân viên không được coi là đã lưu toàn bộ snapshot.
 
@@ -58,6 +63,25 @@ ca tuần trước. Phân công đã hủy được bỏ qua. Điểm dự báo 
 và các ngưỡng màu dùng để cảnh báo.
 
 ## CSV nhân sự và lịch trực
+
+`AdminFileManager::DocBoCsv` và `LuuBoCsv` dùng ba CSV UTF-8 cùng thư mục.
+Mỗi file có dòng tiêu đề kèm phiên bản `1` và kết thúc bằng `END`.
+
+| File | Tiêu đề | Bản ghi |
+|---|---|---|
+| `nhan-su.csv` | `PBL2_NHAN_SU` | `QL` gồm mã quản lý và tên. `NV` gồm loại nhân viên, mã, tên, cấp bậc, kinh nghiệm, điểm nền, chuyên khoa, giờ mong muốn đầu/cuối, mong cuối tuần, nội trú, giới tính, cờ có ngày sinh, ngày/tháng/năm sinh. |
+| `trang-thai-nhan-su.csv` | `PBL2_TRANG_THAI_NHAN_SU` | `TT` gồm mã nhân viên, điểm đã lưu, giờ làm tuần, số ca đêm và cuối tuần trong tháng, cờ vừa trực đêm, cờ sàng lọc, giờ sàng lọc, cờ dùng đồng hồ, giờ bắt đầu và mốc đồng hồ. `DP` lưu mã dự phòng. |
+| `lich-truc.csv` | `PBL2_LICH_TRUC` | Tiêu đề có thêm ngày thứ Hai của tuần mở đầu. Dữ liệu gồm `CA` và `PC` với các cột như định dạng gộp bên dưới. |
+
+Mỗi `NV` phải có một `TT` cùng mã. Khi mở, ứng dụng ưu tiên bộ ba CSV. Bộ
+còn thiếu file sẽ báo lỗi. Nếu chỉ có file cũ, ứng dụng tự chuyển sang ba CSV
+và giữ file cũ. Điểm hiện tại hiển thị được tính từ giờ trên lịch và đồng hồ.
+
+Khi lưu, ứng dụng ghi ba bản mới vào thư mục `.pbl2-nhan-su-lich`, sau đó
+ghi `pending.csv` rồi lần lượt thay các file chính. Nếu bị dừng giữa chừng,
+lần mở sau kiểm tra và ghi lại đủ ba file từ bản đã chuẩn bị.
+
+### Định dạng gộp cũ
 
 `AdminFileManager` đọc/ghi đường dẫn có đuôi `.csv` bằng CSV UTF-8; các đường dẫn
 `.pbl2`/`.txt` dùng định dạng văn bản. Dòng đầu của CSV mới là

@@ -27,4 +27,7 @@ public:
     static bool ChuyenMaCaCu(Schedule& Lich);
     static std::string TaoMaCa(const Schedule& Lich);
     static AdminData Doc(const std::string& DuongDan);
+    static bool CoBoCsv(const std::string& ThuMuc);
+    static AdminData DocBoCsv(const std::string& ThuMuc);
+    static void LuuBoCsv(const std::string& ThuMuc, const AdminData& DuLieu);
 };

@@ -13,11 +13,13 @@
 #include "dsa/HashTable.h"
 #include "dsa/Vector.h"
 #include "repository/ScheduleRegistry.h"
+#include <array>
 #include <ctime>
 #include <fstream>
 #include <ostream>
 #include <sstream>
 #include <iomanip>
+#include <initializer_list>
 #include <map>
 #include <utility>
 #include <filesystem>
@@ -59,7 +61,7 @@ bool AdminFileManager::ChuyenMaCaCu(Schedule& Lich) {
 }
 
 namespace {
-void Loi(const char* NoiDung) { throw My_stdexcept(My_stdexcept::LoaiLoi::LoiThucThi, NoiDung); }
+[[noreturn]] void Loi(const char* NoiDung) { throw My_stdexcept(My_stdexcept::LoaiLoi::LoiThucThi, NoiDung); }
 void HetDong(std::istringstream& Dong) {
     Dong >> std::ws;
     if (!Dong.eof()) Loi("Du lieu thua cuoi dong");
@@ -129,7 +131,7 @@ void DoiMaCaChuNhat(Schedule& Lich) {
 }
 
 bool LaTepCsv(const std::string& DuongDan) {
-    return std::filesystem::path(DuongDan).extension() == ".csv";
+    return std::filesystem::u8path(DuongDan).extension() == ".csv";
 }
 
 
@@ -167,18 +169,38 @@ std::string ChuyenDongCsv(const Vector<std::string>& CacO, int PhienBan) {
     return Dong.str();
 }
 
+Vector<std::string> TachDongVanBan(const std::string& Dong) {
+    std::istringstream CacTu(Dong);
+    Vector<std::string> CacO;
+    std::string Tu;
+    while (CacTu >> std::quoted(Tu)) CacO.ThemCuoi(Tu);
+    return CacO;
+}
+
 void GhiCsv(std::ostream& Tep, const std::string& NoiDung) {
     std::istringstream CacDong(NoiDung);
     std::string Dong;
     while (std::getline(CacDong,Dong)) {
-        std::istringstream CacTu(Dong);
-        Vector<std::string> CacO;
-        std::string Tu;
-
-        while (CacTu >> std::quoted(Tu)) CacO.ThemCuoi(Tu);
+        auto CacO = TachDongVanBan(Dong);
         if (CacO[0] == "PBL2_ADMIN") { CacO[0] = "PBL2_ADMIN_CSV"; CacO[1] = CacO[1] == "6" ? "3" : "2"; }
         CsvFile::GhiBanGhi(Tep,CacO);
     }
+}
+
+std::string GhiNoiDung(const AdminData& D) {
+    std::ostringstream NoiDung;
+    NoiDung << "PBL2_ADMIN " << (CoNhieuTuan(D.Lich) ? 6 : 5) << ' ' << D.TuanBatDau << '\n';
+    for (int I = 0; I < D.DanhSachQuanLy.KichThuoc(); ++I) {
+        const auto& Nguoi = D.DanhSachQuanLy[I];
+        NoiDung << "QL " << std::quoted(Nguoi.LayMaQuanLy()) << ' ' << std::quoted(Nguoi.LayHoTen()) << '\n';
+    }
+    for (int I = 0; I < D.NhanSu->KichThuoc(); ++I) StaffFileManager::GhiDong(NoiDung, D.NhanSu->Lay(I));
+    for (int I = 0; I < D.Lich.CacCa.KichThuoc(); ++I) ScheduleFileManager::GhiCa(NoiDung, D.Lich.CacCa[I]);
+    for (int I = 0; I < D.Lich.PhanCong.KichThuoc(); ++I) ScheduleFileManager::GhiPhanCong(NoiDung, D.Lich.PhanCong[I]);
+    D.DuPhong.Duyet([&](const std::string& Ma) { NoiDung << "DP " << std::quoted(Ma) << '\n'; });
+    NoiDung << "END\n";
+    if (!NoiDung) Loi("Khong tao duoc day du ban chup de luu");
+    return NoiDung.str();
 }
 }
 
@@ -238,20 +260,9 @@ void AdminFileManager::Luu(const std::string& DuongDan, const AdminData& D) {
     try {
         std::ofstream Tep(Tam, std::ios::binary | std::ios::trunc);
         if (!Tep) Loi("Khong tao duoc file tam");
-        std::ostringstream NoiDung;
-        NoiDung << "PBL2_ADMIN " << (CoNhieuTuan(D.Lich) ? 6 : 5) << ' ' << D.TuanBatDau << '\n' << std::setprecision(17);
-        for (int I = 0; I < D.DanhSachQuanLy.KichThuoc(); ++I) {
-            const auto& Nguoi = D.DanhSachQuanLy[I];
-            NoiDung << "QL " << std::quoted(Nguoi.LayMaQuanLy()) << ' ' << std::quoted(Nguoi.LayHoTen()) << '\n';
-        }
-        for (int I = 0; I < D.NhanSu->KichThuoc(); ++I) StaffFileManager::GhiDong(NoiDung,D.NhanSu->Lay(I));
-        for (int I=0; I<D.Lich.CacCa.KichThuoc(); ++I) ScheduleFileManager::GhiCa(NoiDung,D.Lich.CacCa[I]);
-        for (int I=0; I<D.Lich.PhanCong.KichThuoc(); ++I) ScheduleFileManager::GhiPhanCong(NoiDung,D.Lich.PhanCong[I]);
-        D.DuPhong.Duyet([&](const std::string& Ma) { NoiDung << "DP " << std::quoted(Ma) << '\n'; });
-        NoiDung << "END\n";
-        if (!NoiDung) Loi("Khong tao duoc day du ban chup de luu");
-        if (LaTepCsv(DuongDan)) GhiCsv(Tep,NoiDung.str());
-        else Tep << NoiDung.str();
+        const auto NoiDung = GhiNoiDung(D);
+        if (LaTepCsv(DuongDan)) GhiCsv(Tep, NoiDung);
+        else Tep << NoiDung;
         Tep.flush();
         if (!Tep) Loi("Khong ghi duoc day du du lieu");
         Tep.close();
@@ -267,12 +278,11 @@ void AdminFileManager::Luu(const std::string& DuongDan, const AdminData& D) {
 #endif
     } catch (...) { std::error_code EC; std::filesystem::remove(Tam, EC); throw; }
 }
-AdminData AdminFileManager::Doc(const std::string& DuongDan) {
+namespace {
+AdminData DocAdmin(std::istream& Tep, bool Csv, const std::string& DuongDan) {
     int DongHienTai=1;
     try {
-    std::ifstream Tep(DuongDan, std::ios::binary);
     if (!Tep) Loi("Khong mo duoc file");
-    const bool Csv = LaTepCsv(DuongDan);
     int DongCsv = 1;
     CsvFile::BoQuaBom(Tep);
     AdminData D;
@@ -358,10 +368,197 @@ AdminData AdminFileManager::Doc(const std::string& DuongDan) {
     }
     if (PhienBan < 6 && CoNhieuTuan(D.Lich)) Loi("File lich cu chi ho tro mot tuan");
     KiemTra(D);
-    DoiMaCaChuNhat(D.Lich);
     return D;
     } catch (const My_stdexcept& E) {
         const std::string ThongBao="Dong " + std::to_string(DongHienTai) + ": " + E.LayThongBao() + " | File: " + DuongDan;
         throw My_stdexcept(E.LayLoaiLoi(),ThongBao.c_str());
     }
+}
+}
+
+AdminData AdminFileManager::Doc(const std::string& DuongDan) {
+    std::ifstream Tep(std::filesystem::u8path(DuongDan), std::ios::binary);
+    auto D = DocAdmin(Tep, LaTepCsv(DuongDan), DuongDan);
+    DoiMaCaChuNhat(D.Lich);
+    return D;
+}
+
+namespace {
+namespace Fs = std::filesystem;
+constexpr std::array<const char*, 3> TenTep = {"nhan-su.csv", "trang-thai-nhan-su.csv", "lich-truc.csv"};
+constexpr std::array<const char*, 3> TieuDeTep = {"PBL2_NHAN_SU", "PBL2_TRANG_THAI_NHAN_SU", "PBL2_LICH_TRUC"};
+constexpr auto ThuMucGhi = ".pbl2-nhan-su-lich";
+constexpr auto NhatKyGhi = "pending.csv";
+constexpr auto NoiDungNhatKy = "PBL2_ADMIN_PENDING,1\n";
+
+// Vị trí trong dòng NV cũ, để dùng lại bộ đọc và kiểm tra hồ sơ hiện có.
+constexpr std::array<int, 16> CotHoSo = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 19, 20, 21, 22, 23};
+constexpr std::array<int, 10> CotTrangThai = {11, 12, 13, 14, 15, 17, 18, 24, 25, 26};
+
+bool CoDuongDan(const Fs::path& DuongDan) {
+    std::error_code LoiDoc;
+    const auto TrangThai = Fs::symlink_status(DuongDan, LoiDoc);
+    if (LoiDoc == std::errc::no_such_file_or_directory) return false;
+    if (LoiDoc) Loi("Khong kiem tra duoc duong dan bo CSV nhan su/lich");
+    return Fs::exists(TrangThai);
+}
+
+Vector<std::string> DongCsv(std::initializer_list<std::string> CacGiaTri) {
+    Vector<std::string> Dong;
+    for (const auto& GiaTri : CacGiaTri) Dong.ThemCuoi(GiaTri);
+    return Dong;
+}
+
+std::array<std::string, 3> TachBoCsv(const AdminData& D) {
+    std::array<std::ostringstream, 3> CacTep;
+    for (std::size_t I = 0; I < CacTep.size(); ++I) {
+        auto TieuDe = DongCsv({TieuDeTep[I], "1"});
+        if (I == 2) TieuDe.ThemCuoi(D.TuanBatDau);
+        CsvFile::GhiBanGhi(CacTep[I], TieuDe);
+    }
+    std::istringstream CacDong(GhiNoiDung(D));
+    std::string Dong;
+    std::getline(CacDong, Dong);
+    while (std::getline(CacDong, Dong)) {
+        const auto CacO = TachDongVanBan(Dong);
+        const auto& Loai = CacO[0];
+        if (Loai == "NV") {
+            auto HoSo = DongCsv({"NV"});
+            for (const int Cot : CotHoSo) HoSo.ThemCuoi(CacO[Cot]);
+            auto TrangThai = DongCsv({"TT", CacO[2]});
+            for (const int Cot : CotTrangThai) TrangThai.ThemCuoi(CacO[Cot]);
+            CsvFile::GhiBanGhi(CacTep[0], HoSo);
+            CsvFile::GhiBanGhi(CacTep[1], TrangThai);
+        } else if (Loai == "END") {
+            for (auto& Tep : CacTep) CsvFile::GhiBanGhi(Tep, CacO);
+        } else {
+            const int I = Loai == "QL" ? 0 : Loai == "DP" ? 1 : 2;
+            CsvFile::GhiBanGhi(CacTep[I], CacO);
+        }
+    }
+    return {CacTep[0].str(), CacTep[1].str(), CacTep[2].str()};
+}
+
+struct PhanCsv {
+    Vector<Vector<std::string>> CacDong;
+    std::string Tuan;
+};
+
+PhanCsv DocPhanCsv(const Fs::path& DuongDan, std::size_t Phan) {
+    int Dong = 1, Dau = 1;
+    try {
+        std::ifstream Tep(DuongDan, std::ios::binary);
+        if (!Tep) Loi("Khong mo duoc file trong bo CSV nhan su/lich");
+        CsvFile::BoQuaBom(Tep);
+        Vector<std::string> Cot;
+        if (!CsvFile::DocBanGhi(Tep, Cot, Dong, Dau) || Cot.KichThuoc() != (Phan == 2 ? 3 : 2) ||
+            Cot[0] != TieuDeTep[Phan] || Cot[1] != "1")
+            Loi("Tieu de file trong bo CSV khong hop le");
+        PhanCsv Kq;
+        if (Phan == 2) Kq.Tuan = Cot[2];
+        while (CsvFile::DocBanGhi(Tep, Cot, Dong, Dau)) {
+            const auto& Loai = Cot[0];
+            if (Loai == "END" && Cot.KichThuoc() == 1) {
+                if (CsvFile::DocBanGhi(Tep, Cot, Dong, Dau) || Tep.bad()) Loi("Du lieu sau END hoac loi doc");
+                return Kq;
+            }
+            int SoCot = 0;
+            if (Phan == 0) SoCot = Loai == "NV" ? 17 : Loai == "QL" ? 3 : 0;
+            else if (Phan == 1) SoCot = Loai == "TT" ? 12 : Loai == "DP" ? 2 : 0;
+            else SoCot = Loai == "CA" ? 7 : Loai == "PC" ? 9 : 0;
+            if (!SoCot || Cot.KichThuoc() != SoCot) Loi("Loai dong hoac so cot trong bo CSV khong hop le");
+            Kq.CacDong.ThemCuoi(Cot);
+        }
+        Loi("File trong bo CSV bi cat ngang");
+    } catch (const My_stdexcept& E) {
+        const std::string ThongBao = "Dong " + std::to_string(Dau) + ": " + E.LayThongBao() + " | File: " + DuongDan.u8string();
+        throw My_stdexcept(E.LayLoaiLoi(), ThongBao.c_str());
+    }
+}
+
+AdminData DocBaTep(const Fs::path& ThuMuc) {
+    const auto HoSo = DocPhanCsv(ThuMuc / TenTep[0], 0);
+    const auto TrangThai = DocPhanCsv(ThuMuc / TenTep[1], 1);
+    const auto Lich = DocPhanCsv(ThuMuc / TenTep[2], 2);
+    std::map<std::string, const Vector<std::string>*> TheoMa;
+    std::ostringstream HopNhat;
+    CsvFile::GhiBanGhi(HopNhat, DongCsv({"PBL2_ADMIN_CSV", "3", Lich.Tuan}));
+    for (int I = 0; I < TrangThai.CacDong.KichThuoc(); ++I) {
+        const auto& Dong = TrangThai.CacDong[I];
+        if (Dong[0] == "DP") CsvFile::GhiBanGhi(HopNhat, Dong);
+        else if (!TheoMa.emplace(Dong[1], &Dong).second) Loi("Trung ma trong trang-thai-nhan-su.csv");
+    }
+    for (int I = 0; I < HoSo.CacDong.KichThuoc(); ++I) {
+        const auto& Dong = HoSo.CacDong[I];
+        if (Dong[0] == "QL") {
+            CsvFile::GhiBanGhi(HopNhat, Dong);
+            continue;
+        }
+        const auto ViTri = TheoMa.find(Dong[2]);
+        if (ViTri == TheoMa.end()) Loi("Thieu trang thai hoac trung ma ho so trong bo CSV nhan su");
+        Vector<std::string> NV;
+        for (int J = 0; J < 27; ++J) NV.ThemCuoi("");
+        NV[0] = "NV";
+        int J = 1;
+        for (const int Cot : CotHoSo) NV[Cot] = Dong[J++];
+        J = 2;
+        for (const int Cot : CotTrangThai) NV[Cot] = (*ViTri->second)[J++];
+        CsvFile::GhiBanGhi(HopNhat, NV);
+        TheoMa.erase(ViTri);
+    }
+    if (!TheoMa.empty()) Loi("Trang thai nhan su tham chieu ma ho so khong ton tai");
+    for (int I = 0; I < Lich.CacDong.KichThuoc(); ++I) CsvFile::GhiBanGhi(HopNhat, Lich.CacDong[I]);
+    CsvFile::GhiBanGhi(HopNhat, DongCsv({"END"}));
+    std::istringstream Doc(HopNhat.str());
+    return DocAdmin(Doc, true, ThuMuc.u8string());
+}
+
+std::string DocNguyenTep(const Fs::path& DuongDan) {
+    std::ifstream Tep(DuongDan, std::ios::binary);
+    if (!Tep) Loi("Khong doc duoc file phuc hoi bo CSV nhan su/lich");
+    std::ostringstream NoiDung;
+    NoiDung << Tep.rdbuf();
+    if (Tep.bad() || !NoiDung) Loi("Loi doc file phuc hoi bo CSV nhan su/lich");
+    return NoiDung.str();
+}
+
+void HoanTatGhi(const Fs::path& ThuMuc) {
+    const auto Kho = ThuMuc / ThuMucGhi;
+    const auto NhatKy = Kho / NhatKyGhi;
+    if (!CoDuongDan(NhatKy)) return;
+    if (DocNguyenTep(NhatKy) != NoiDungNhatKy) Loi("Nhat ky luu bo CSV nhan su/lich khong hop le");
+    DocBaTep(Kho);
+    for (const auto* Ten : TenTep) CsvFile::GhiFileAnToan((ThuMuc / Ten).u8string(), DocNguyenTep(Kho / Ten));
+    CsvFile::XoaFileDaDongBo(NhatKy.u8string());
+}
+}
+
+bool AdminFileManager::CoBoCsv(const std::string& ThuMuc) {
+    const auto ThuMucCsv = Fs::u8path(ThuMuc);
+    if (CoDuongDan(ThuMucCsv / ThuMucGhi / NhatKyGhi)) return true;
+    for (const auto* Ten : TenTep) if (CoDuongDan(ThuMucCsv / Ten)) return true;
+    return false;
+}
+
+AdminData AdminFileManager::DocBoCsv(const std::string& ThuMuc) {
+    const auto ThuMucCsv = Fs::u8path(ThuMuc);
+    HoanTatGhi(ThuMucCsv);
+    return DocBaTep(ThuMucCsv);
+}
+
+void AdminFileManager::LuuBoCsv(const std::string& ThuMuc, const AdminData& D) {
+    KiemTra(D);
+    const auto ThuMucCsv = Fs::u8path(ThuMuc);
+    HoanTatGhi(ThuMucCsv);
+    const auto CacTep = TachBoCsv(D);
+    const auto Kho = ThuMucCsv / ThuMucGhi;
+    std::error_code LoiTao;
+    Fs::create_directories(Kho, LoiTao);
+    if (LoiTao) Loi("Khong tao duoc thu muc phuc hoi bo CSV nhan su/lich");
+    CsvFile::DongBoThuMuc(ThuMuc);
+    for (std::size_t I = 0; I < CacTep.size(); ++I)
+        CsvFile::GhiFileAnToan((Kho / TenTep[I]).u8string(), CacTep[I]);
+    // Chỉ công bố nhật ký sau khi cả ba bản mới đã được ghi đầy đủ.
+    CsvFile::GhiFileAnToan((Kho / NhatKyGhi).u8string(), NoiDungNhatKy);
+    HoanTatGhi(ThuMucCsv);
 }

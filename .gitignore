@@ -31,3 +31,4 @@ __pycache__/
 
 # Ban du phong va journal tu sinh khi demo tu dong cap nhat CSV
 *.csv.pbl2/
+.pbl2-nhan-su-lich/

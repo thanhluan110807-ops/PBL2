@@ -147,6 +147,28 @@ int main() {
     Csv.NhanSu->CapNhat(BacSi("B1","Nguyễn, \"An\"",CapBac::BacSiChinh,8,"Cấp cứu"));
     AdminFileManager::Luu(TepCsv,Csv);
     assert(AdminFileManager::Doc(TepCsv).NhanSu->Tim("B1")->LayHoTen()=="Nguyễn, \"An\"");
+    const auto TenThuMuc = ThuMuc.u8string();
+    assert(!AdminFileManager::CoBoCsv(TenThuMuc));
+    AdminFileManager::LuuBoCsv(TenThuMuc, Csv);
+    auto BoTach = AdminFileManager::DocBoCsv(TenThuMuc);
+    assert(BoTach.NhanSu->KichThuoc() == 4 && BoTach.DuPhong.Co("B2"));
+    assert(BoTach.NhanSu->Tim("B1")->LayHoTen() == "Nguyễn, \"An\"");
+    assert(BoTach.Lich.PhanCong.KichThuoc() == Csv.Lich.PhanCong.KichThuoc());
+    const auto LichCsv = ThuMuc / "lich-truc.csv";
+    std::filesystem::remove(LichCsv);
+    assert(AdminFileManager::CoBoCsv(TenThuMuc));
+    PhaiLoi([&] { AdminFileManager::DocBoCsv(TenThuMuc); });
+
+    // Cản lần thay file thứ ba để tạo đúng trạng thái của một lần ghi dở.
+    std::filesystem::create_directory(LichCsv);
+    BoTach.DanhSachQuanLy.ThemCuoi(QuanLy("QL02", "Bình"));
+    BoTach.Lich.PhanCong[0].XacNhan("QL02");
+    PhaiLoi([&] { AdminFileManager::LuuBoCsv(TenThuMuc, BoTach); });
+    std::filesystem::remove(LichCsv);
+    const auto PhucHoi = AdminFileManager::DocBoCsv(TenThuMuc);
+    assert(PhucHoi.TimQuanLy("QL02"));
+    assert(PhucHoi.Lich.PhanCong[0].LayMaQuanLyXacNhan() == "QL02");
+    assert(!std::filesystem::exists(ThuMuc / ".pbl2-nhan-su-lich" / "pending.csv"));
     const auto HongCsv = (ThuMuc / "hong.csv").string();
     for (const auto* NoiDung : {
         "PBL2_ADMIN_CSV,99,2026-11-02\nEND\n",

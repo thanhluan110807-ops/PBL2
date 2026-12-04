@@ -1,9 +1,16 @@
 # Bộ demo có sẵn hồ sơ, hàng chờ và lịch trực
 
 Toàn bộ họ tên, CCCD, sinh hiệu, kết quả và phân công là **dữ liệu hư cấu**.
-Mốc trình diễn cố định: **12/11/2026**, lịch tuần **09–15/11/2026**, giờ UTC+7.
+Lịch trực dùng giờ UTC+7 và có ba tuần mẫu:
+
+- **Tuần trước:** 23–29/11/2026.
+- **Tuần này (mở mặc định):** 30/11–06/12/2026.
+- **Tuần sau:** 07–13/12/2026.
+
+Các mốc lịch mẫu cố định theo tuần trình diễn ngày 04/12/2026. Lượt khám có
+lịch sử riêng, với mốc minh họa chính là **12/11/2026**.
 Sinh hiệu chỉ phục vụ luật phân loại mô phỏng trong đồ án.
-Ba file trong **data/** là bản sao riêng. Bộ gốc ở
+Các file trong **data/** là bộ làm việc riêng. Bộ gốc ở
 `demo/qt-triage/data/demo-day-du/` vẫn được giữ lại, không di chuyển hoặc xóa.
 
 ## Mở chương trình và liên kết CSV cố định
@@ -17,7 +24,7 @@ cmake --build build-qt-wsl --target pbl2_qt_demo --parallel 2
 ./build-qt-wsl/demo/qt-triage/pbl2_qt_demo --du-lieu-mau
 ```
 
-`--du-lieu-mau` dùng một lần để chuyển liên kết từ bộ cũ sang ba CSV ở ngay
+`--du-lieu-mau` dùng để chuyển liên kết từ bộ cũ sang các CSV ở ngay
 thư mục này. Chương trình nhớ đường dẫn; những lần sau chỉ mở bình thường:
 
 ```bash
@@ -27,21 +34,12 @@ thư mục này. Chương trình nhớ đường dẫn; những lần sau chỉ 
 Lần đầu chưa có cấu hình liên kết, chương trình tự dùng bộ CSV này. Nếu đã có
 bộ cũ, vẫn giữ liên kết cũ đến khi bạn chọn `--du-lieu-mau` hoặc
 `--chon-du-lieu`. Chọn dữ liệu mẫu không ghi đè dữ liệu của bộ cũ.
-Nếu bạn đã sửa CSV trong thư mục gốc cũ, đóng ứng dụng rồi sao chép các CSV
-hiện tại sang `data/` trước khi liên kết, để giữ cả những thay đổi vừa nhập:
+Nếu đang dùng một bộ cũ, lần mở bình thường sẽ tiếp tục dùng bộ đó và tự
+chuyển file nhân sự/lịch cũ sang ba CSV cạnh file cũ.
 
-```bash
-cp demo/qt-triage/data/demo-day-du/*.csv data/
-./build-qt-wsl/demo/qt-triage/pbl2_qt_demo --du-lieu-mau
-```
-
-Lệnh `cp` giữ nguyên nguồn, chỉ cập nhật bản sao làm việc trong `data/`.
-Chỉ cần thực hiện khi muốn lấy dữ liệu từ bộ cũ; lần sau mở bình thường.
-
-**Sửa và lưu vào chính ba CSV này**, không tạo phiên tạm hoặc chép lại dữ liệu
-mẫu mỗi lần mở. Patient/Visit tự lưu sau thao tác; nhân sự/lịch ghi khi bấm nút
-xanh **Lưu thay đổi**. Đóng và mở lại vẫn giữ các thay đổi đã lưu. Chạy lại
-`--du-lieu-mau` cũng chỉ đọc dữ liệu hiện tại, không đặt lại về mẫu ban đầu.
+Patient/Visit tự lưu sau thao tác. Ba file nhân sự và lịch trực được ghi cùng
+nhau khi bấm **Lưu thay đổi**. Đóng và mở lại vẫn giữ các thay đổi đã lưu.
+Chạy lại `--du-lieu-mau` đọc dữ liệu hiện tại trong thư mục này.
 Không chạy đồng thời nhiều chương trình cùng sửa một bộ file.
 
 ## Các file
@@ -50,15 +48,13 @@ Không chạy đồng thời nhiều chương trình cùng sửa một bộ file
 |---|---|
 | [patient.csv](patient.csv) | 16 bệnh nhân, có danh tính đầy đủ và hồ sơ vô danh có nhóm tuổi dự kiến |
 | [visit.csv](visit.csv) | 17 lượt khám, lịch sử đánh giá, bác sĩ khám, cận lâm sàng và trạng thái hai hàng chờ |
-| [nhan-su-lich.csv](nhan-su-lich.csv) | 10 bác sĩ, 10 điều dưỡng, 14 ca, 49 bản ghi phân công và 4 nhân viên dự phòng |
+| [nhan-su.csv](nhan-su.csv) | 12 bác sĩ, 12 điều dưỡng, 2 quản lý và nguyện vọng ca trực |
+| [trang-thai-nhan-su.csv](trang-thai-nhan-su.csv) | Điểm đã lưu, các bộ đếm và 4 nhân viên dự phòng |
+| [lich-truc.csv](lich-truc.csv) | 22 ca, 62 phân công trong ba tuần |
 
-Patient/Visit phải được nạp cùng nhau. Giao diện tự liên kết `nhan-su-lich.csv`
-nằm cạnh Patient CSV. File nhân sự/lịch là CSV thật với từng cột riêng, tiêu đề
-`PBL2_ADMIN_CSV,1,2026-11-09`; xem [định dạng](../docs/PHAN-B.md#csv-nhân-sự-và-lịch-trực).
-Hai ca Chủ nhật có mã `CN-SANG` và `CN-DEM`. Khi mở lịch cũ, chương trình
-đổi hai mã `T8` tương ứng và cập nhật mã ca trong các phân công đã lưu.
-Các mã bác sĩ/điều dưỡng trong lịch sử đều có trong danh sách nhân sự;
-đánh giá mới ghi mã điều dưỡng được chọn trong phiên mô phỏng.
+Ba CSV nhân sự và lịch trực được tự tìm cạnh Patient. File
+`nhan-su-lich.csv` trong thư mục này là nguồn cũ được giữ lại để tương thích.
+Xem [định dạng và cách khôi phục](../docs/PHAN-B.md#csv-nhân-sự-và-lịch-trực).
 
 ## Kịch bản trình diễn gợi ý
 
@@ -77,18 +73,26 @@ Các mã bác sĩ/điều dưỡng trong lịch sử đều có trong danh sách
    thúc, 1 đã hủy; BN016 chưa có lượt, có thể dùng để demo tiếp nhận hồ sơ cũ.
    Mã tiếp theo lúc chưa thao tác là **BN017** và **LK018**. Khi lọc ngày dùng
    **12/11/2026**; lịch sử trước đó ở 11/11 và 05/11, không tự đổi theo ngày máy.
-5. **Nhân sự/ca trực:** chọn **Quản lý** để xem BS01–BS10 và DD01–DD10, cấp bậc, chuyên khoa,
+5. **Nhân sự/ca trực:** chọn **Quản lý → QL01** để xem BS01–BS12 và DD01–DD12, cấp bậc, chuyên khoa,
    điểm mệt mỏi và giờ đã xếp. Có ca sáng **07:00–15:00** và đêm
    **22:00–06:00 hôm sau**, mỗi ca cần 2 bác sĩ, 2 điều dưỡng, 1 trưởng ca.
    Đây là hai khung ca minh họa, không phải lịch phủ đủ 24 giờ mỗi ngày.
-6. **Đề xuất lịch:** đã có 48 phân công hiệu lực cho 12 ca thứ Hai–thứ Bảy.
+6. **Đề xuất lịch:** bấm **Tuần trước** để xem 23–29/11. Đã có 48 phân công
+   hiệu lực cho 12 ca thứ Hai–thứ Bảy.
    Hai ca Chủ nhật còn trống. Bấm **Đề xuất lịch trực** để bổ sung **8 phân
    công dự kiến** mà vẫn giữ lịch cũ, rồi chọn dòng và xác nhận. Bộ lập lịch
    kiểm tra giờ nghỉ, ca đêm, giới hạn giờ và mệt mỏi như bình thường.
-7. **Thay ca/lưu:** chọn **PC002** (BS05, CA-001), bấm tìm người thay;
+7. **Thay ca/lưu:** trong tuần **23–29/11**, chọn **PC002** (BS05, CA-001), bấm tìm người thay;
    BS09/BS10 là bác sĩ dự phòng cùng cấp bậc/chuyên khoa, có thể xác nhận thay.
    Mẫu đã có PC-HUY-001 để xem lịch sử hủy. Bấm nút xanh **Lưu thay đổi**.
+8. **Ca dài và thiếu người:** mở tuần **30/11–06/12**. CA-015 là ca **12 giờ** đã xác nhận,
+   CA-016 là ca **16 giờ** chờ xác nhận, CA-017 là ca **24 giờ** thiếu một
+   điều dưỡng, CA-018 là ca đêm chưa xếp người. CA-020 chạy qua ranh giới tuần.
+   Sang tuần **07–13/12**, khi xếp CA-021 sáng thứ Hai, BS04 và DD07 chưa đủ
+   giờ nghỉ sau CA-020.
+9. **Màu mệt mỏi:** trong **Nhân sự**, xem BS11/DD11 để minh họa mức vàng,
+   BS12/DD12 cho mức đỏ và BS01 cho mức xanh ở tuần **23–29/11**.
 
-Ban đầu 49 bản ghi phân công gồm **8 dự kiến, 40 đã xác nhận, 1 đã hủy**.
+Tuần **23–29/11** có 49 bản ghi phân công gồm **8 dự kiến, 40 đã xác nhận, 1 đã hủy**.
 Nhân viên dự phòng là BS09, BS10, DD09, DD10.
 Các số lượng và thứ tự trên mô tả dữ liệu ban đầu, sẽ đổi khi bạn thao tác.

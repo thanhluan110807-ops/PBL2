@@ -445,7 +445,8 @@ QDateEdit:focus, QTimeEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QCheckBo
     connect(NutLuu,&QPushButton::clicked,this,[this] { LuuTep(DuongDan); });
     connect(Dong,&QPushButton::clicked,this,&AdminPanel::close);
     LamMoi();
-    if (QFileInfo::exists(DuongDan) && !NapTep(DuongDan)) {
+    const bool CoBoTach = TrongTrangChinh && AdminFileManager::CoBoCsv(QFileInfo(DuongDan).absolutePath().toStdString());
+    if ((CoBoTach || QFileInfo::exists(DuongDan)) && !NapTep(DuongDan)) {
 
         LoiTepLienKet=true; LamMoi();
         ThongBao->setText("Không tải được dữ liệu đã liên kết. Kiểm tra file dữ liệu rồi mở lại ứng dụng.\n" + ThongBao->text());
@@ -1435,7 +1436,7 @@ void AdminPanel::LamMoi() {
     NutThemNhanSu->setEnabled(!LoiTepLienKet);
     NutDeXuatLich->setEnabled(!LoiTepLienKet && !LichTuan.CacCa.Rong());
     TrangThaiTep->setText(LoiTepLienKet ? "Không tải được dữ liệu đã lưu" : DaSua ? "Có thay đổi chưa lưu" :
-                         QFileInfo::exists(DuongDan) ? "Đã lưu thay đổi" : "Chưa có thay đổi");
+                         DaCoBanLuu ? "Đã lưu thay đổi" : "Chưa có thay đổi");
 }
 const NhanVienYTe* AdminPanel::NhanVienDangChon() const {
     const auto CacO = BangNhanSu->selectedItems();
@@ -1636,10 +1637,13 @@ void AdminPanel::ThayNguoi() {
 bool AdminPanel::LuuTep(const QString& Tep) {
     try {
         if (LoiTepLienKet) { BaoLoi("Không thể lưu khi dữ liệu đã liên kết chưa được đọc thành công."); return false; }
-        if (Tep.isEmpty() || !QDir().mkpath(QFileInfo(Tep).absolutePath())) {
+        const auto ThuMuc = QFileInfo(Tep).absolutePath();
+        if (Tep.isEmpty() || !QDir().mkpath(ThuMuc)) {
             BaoLoi("Không tạo được thư mục lưu. Các thay đổi chưa được lưu."); return false;
         }
-        AdminFileManager::Luu(Tep.toStdString(),DuLieu); DuongDan = Tep; DaSua = false; LamMoi();
+        if (TrongTrangChinh) AdminFileManager::LuuBoCsv(ThuMuc.toStdString(), DuLieu);
+        else AdminFileManager::Luu(Tep.toStdString(), DuLieu);
+        DuongDan = Tep; DaSua = false; DaCoBanLuu = true; LamMoi();
         ThongBao->setText("Đã lưu thay đổi nhân sự và lịch trực."); return true;
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
       catch (const std::exception& E) { BaoLoi(E.what()); }
@@ -1647,8 +1651,11 @@ bool AdminPanel::LuuTep(const QString& Tep) {
 }
 bool AdminPanel::NapTep(const QString& Tep) {
     try {
-        AdminData Moi = AdminFileManager::Doc(Tep.toStdString());
-        const bool DaChuyenMa = AdminFileManager::ChuyenMaCaCu(Moi.Lich);
+        const auto ThuMuc = QFileInfo(Tep).absolutePath().toStdString();
+        const bool CoBoTach = TrongTrangChinh && AdminFileManager::CoBoCsv(ThuMuc);
+        AdminData Moi = CoBoTach ? AdminFileManager::DocBoCsv(ThuMuc) : AdminFileManager::Doc(Tep.toStdString());
+        const bool DaChuyenMa = !CoBoTach && AdminFileManager::ChuyenMaCaCu(Moi.Lich);
+        if (TrongTrangChinh && !CoBoTach) AdminFileManager::LuuBoCsv(ThuMuc, Moi);
         DuLieu = std::move(Moi); DuongDan = Tep;
         if (!DuLieu.TimQuanLy(MaQuanLyHienTai)) MaQuanLyHienTai.clear();
         const QSignalBlocker Chan(Tuan);
@@ -1660,10 +1667,12 @@ bool AdminPanel::NapTep(const QString& Tep) {
         Tuan->setDate(Ngay);
         TuanDangXem = Tuan->date();
         KhungNhapCa->hide();
-        DaSua = DaChuyenMa;
+        DaSua = DaChuyenMa && !TrongTrangChinh;
+        DaCoBanLuu = true;
         LoiTepLienKet = false;
         LamMoi();
-        if (DaChuyenMa) ThongBao->setText("Đã chuyển mã ca cũ. Hãy bấm Lưu thay đổi.");
+        if (TrongTrangChinh && !CoBoTach) ThongBao->setText("Đã chuyển dữ liệu nhân sự và lịch trực sang bộ ba CSV.");
+        else if (DaChuyenMa) ThongBao->setText("Đã chuyển mã ca cũ. Hãy bấm Lưu thay đổi.");
         else ThongBao->clear();
         return true;
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }

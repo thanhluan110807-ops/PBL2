@@ -40,6 +40,7 @@ class AdminPanel : public QDialog {
     std::function<void(const NhanVienYTe&)> MoLichSu;
     std::function<void()> MoTrangLich;
     bool DaSua = false;
+    bool DaCoBanLuu = false;
     bool LoiTepLienKet = false;
     QPushButton* NutLuu;
     QLabel *ThongBao;

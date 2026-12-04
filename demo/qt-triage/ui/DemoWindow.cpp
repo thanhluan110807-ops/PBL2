@@ -168,8 +168,13 @@ void DemoWindow::TaoGiaoDien() {
     const QString ThuMuc = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir().mkpath(ThuMuc);
 
-    const QString CsvNhanSu = QFileInfo(Chu(TepPatientTuDong)).absoluteDir().filePath("nhan-su-lich.csv");
-    const QString TepNhanSu = QFileInfo::exists(CsvNhanSu) ? CsvNhanSu : ThuMuc + "/nhan-su-lich.pbl2";
+    const auto ThuMucPatient = QFileInfo(Chu(TepPatientTuDong)).absoluteDir();
+    const QString CsvNhanSu = ThuMucPatient.filePath("nhan-su-lich.csv");
+    const QString TepNhanSuCu = QDir(ThuMuc).filePath("nhan-su-lich.pbl2");
+    QString TepNhanSu = CsvNhanSu;
+    if (!AdminFileManager::CoBoCsv(ThuMucPatient.absolutePath().toStdString()) && !QFileInfo::exists(CsvNhanSu) &&
+        (AdminFileManager::CoBoCsv(ThuMuc.toStdString()) || QFileInfo::exists(TepNhanSuCu)))
+        TepNhanSu = TepNhanSuCu;
     QuanTri = new AdminPanel(CacTrang, TepNhanSu, true,
         [this](const NhanVienYTe &NhanVien) { MoLichSuNhanVien(NhanVien); },
         [this] { ChuyenTrang(TrangQuanLyLich); });

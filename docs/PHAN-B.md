@@ -47,6 +47,10 @@ Mỗi API đọc file cần đúng loại header tương ứng. Các file nhân 
 tuần đó. Màu xanh dành cho điểm dưới 30, vàng từ 30 đến dưới 60, đỏ từ 60.
 Chọn một nhân viên để xem thêm điểm dự báo cuối tuần.
 
+Mục **Mệt mỏi hiện tại** trong hồ sơ tính đến giờ hệ thống và tự cập nhật mỗi
+phút. Điểm này dùng các ca đã xác nhận, cộng điểm tại giờ kết thúc trên lịch
+và giảm 0,5 điểm cho mỗi giờ nghỉ sau đó, xuống tối thiểu 0.
+
 Dự báo bắt đầu với điểm nhân viên đang lưu. Mỗi ca theo thứ tự thời gian cộng
 điểm khi kết thúc. Từ sau ca đầu tiên trong dữ liệu, mỗi giờ trống theo lịch
 giảm 0,5 điểm, tối thiểu bằng 0. Ca dự kiến và ca đã xác nhận được tính, kể cả

@@ -37,7 +37,15 @@ static void KiemTraDuBaoMetMoi() {
     const auto DuBao = FatigueService::DuBaoTrongKhoang(Bac, Lich, BatDauTuan, SauCa + 90*60);
     assert(DuBao.CaoNhat == 40.0 && DuBao.CuoiKhoang == 39.25);
     assert(FatigueService::DuBaoTrongKhoang(Bac, Lich, BatDauTuan, SauCa + 100*3600).CuoiKhoang == 0.0);
+    // Ca thứ Hai còn dự kiến nên khoảng nghỉ từ Chủ nhật tiếp tục được tính.
+    Lich.PhanCong[1].XacNhan();
+    assert(FatigueService::TinhDiemHienTai(Bac, Lich, GiuaCa) == 30.0);
+    Lich.PhanCong[0].XacNhan();
+    assert(FatigueService::TinhDiemHienTai(Bac, Lich, GiuaCa) == 32.0);
+    assert(FatigueService::TinhDiemHienTai(Bac, Lich, SauCa) == 40.0);
+    assert(FatigueService::TinhDiemHienTai(Bac, Lich, SauCa + 90*60) == 39.25);
     Lich.PhanCong[0].Huy("Đổi lịch");
+    assert(FatigueService::TinhDiemHienTai(Bac, Lich, SauCa) == 28.0);
     assert(FatigueService::DuBaoTrongKhoang(Bac, Lich, BatDauTuan, SauCa).CuoiKhoang == 28.0);
     assert(Bac.LayDiemMetMoi() == 30.0);
 }

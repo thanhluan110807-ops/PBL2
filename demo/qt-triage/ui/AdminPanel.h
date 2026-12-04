@@ -95,6 +95,7 @@ class AdminPanel : public QDialog {
     void TaoNhanSu();
     void TaoHoSoNhanSu(QVBoxLayout* CotHoSo, QPushButton*& Sua, QAction*& Xoa);
     void HienHoSoNhanSu();
+    void CapNhatDiemMetMoiHienTai(const NhanVienYTe& NhanVien);
     void ChonBieuMauNhanSu(bool Mo, bool Sua = false);
     void CuonDenNhanSu(QWidget* Dich);
     void CapKichThuocTrangNhanSu();

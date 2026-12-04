@@ -19,11 +19,13 @@ double DiemSauNghi(double Diem, std::time_t Tu, std::time_t Den) {
     return std::max(0.0, Diem - 0.5 * GioNghi);
 }
 
-Vector<const Shift*> LayCaTheoThoiGian(const NhanVienYTe& NV, const Schedule& Lich, std::time_t Den) {
+Vector<const Shift*> LayCaTheoThoiGian(const NhanVienYTe& NV, const Schedule& Lich,
+                                      std::time_t Den, bool ChiDaXacNhan) {
     Vector<const Shift*> CacCa;
     for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
         const auto& PhanCong = Lich.PhanCong[I];
         if (!PhanCong.DangHieuLuc() || PhanCong.MaNhanVien != NV.LayMaDinhDanh()) continue;
+        if (ChiDaXacNhan && PhanCong.LayTrangThai() != AssignmentStatus::DaXacNhan) continue;
         const Shift* Ca = TimCa(Lich, PhanCong.MaCa);
         if (Ca && Ca->LayBatDau() < Den) CacCa.ThemCuoi(Ca);
     }
@@ -36,26 +38,11 @@ Vector<const Shift*> LayCaTheoThoiGian(const NhanVienYTe& NV, const Schedule& Li
     }
     return CacCa;
 }
-}
-double FatigueService::DiemCa(const Shift& Ca) {
-    return Ca.TinhSoGio() * (Ca.LaCaDem() ? 1.5 : 1.0) + (Ca.LaCuoiTuan() ? 2 : 0);
-}
-double FatigueService::TinhDiem(const NhanVienYTe& NV, const Schedule& Lich) {
-    double Diem = NV.LayDiemMetMoi();
-    for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
-        const auto& P = Lich.PhanCong[I];
-        if (!P.DangHieuLuc() || P.MaNhanVien != NV.LayMaDinhDanh()) continue;
-        const Shift* Ca = TimCa(Lich, P.MaCa);
-        if (Ca) Diem += DiemCa(*Ca);
-    }
-    return Diem;
-}
-
-DuBaoMetMoi FatigueService::DuBaoTrongKhoang(const NhanVienYTe& NV, const Schedule& Lich,
-                                            std::time_t Tu, std::time_t Den) {
+DuBaoMetMoi TinhDuBao(const NhanVienYTe& NV, const Schedule& Lich, std::time_t Tu,
+                     std::time_t Den, bool ChiDaXacNhan) {
     if (Den < Tu)
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Khoang du bao met moi khong hop le");
-    const auto CacCa = LayCaTheoThoiGian(NV, Lich, Den);
+    const auto CacCa = LayCaTheoThoiGian(NV, Lich, Den, ChiDaXacNhan);
     double Diem = NV.LayDiemMetMoi();
     int ViTri = 0;
     std::time_t KetThuc = 0;
@@ -64,7 +51,7 @@ DuBaoMetMoi FatigueService::DuBaoTrongKhoang(const NhanVienYTe& NV, const Schedu
         while (ViTri < CacCa.KichThuoc() && CacCa[ViTri]->LayKetThuc() <= Moc) {
             const auto& Ca = *CacCa[ViTri];
             if (ViTri > 0) Diem = DiemSauNghi(Diem, KetThuc, Ca.LayBatDau());
-            Diem += DiemCa(Ca);
+            Diem += FatigueService::DiemCa(Ca);
             KetThuc = Ca.LayKetThuc();
             ++ViTri;
         }
@@ -77,6 +64,31 @@ DuBaoMetMoi FatigueService::DuBaoTrongKhoang(const NhanVienYTe& NV, const Schedu
     while (ViTri < CacCa.KichThuoc() && CacCa[ViTri]->LayKetThuc() <= Den)
         CaoNhat = std::max(CaoNhat, DiemTai(CacCa[ViTri]->LayKetThuc()));
     return {CaoNhat, DiemTai(Den)};
+}
+}
+
+double FatigueService::DiemCa(const Shift& Ca) {
+    return Ca.TinhSoGio() * (Ca.LaCaDem() ? 1.5 : 1.0) + (Ca.LaCuoiTuan() ? 2 : 0);
+}
+
+double FatigueService::TinhDiem(const NhanVienYTe& NV, const Schedule& Lich) {
+    double Diem = NV.LayDiemMetMoi();
+    for (int I = 0; I < Lich.PhanCong.KichThuoc(); ++I) {
+        const auto& P = Lich.PhanCong[I];
+        if (!P.DangHieuLuc() || P.MaNhanVien != NV.LayMaDinhDanh()) continue;
+        const Shift* Ca = TimCa(Lich, P.MaCa);
+        if (Ca) Diem += DiemCa(*Ca);
+    }
+    return Diem;
+}
+
+double FatigueService::TinhDiemHienTai(const NhanVienYTe& NV, const Schedule& Lich, std::time_t Luc) {
+    return TinhDuBao(NV, Lich, Luc, Luc, true).CuoiKhoang;
+}
+
+DuBaoMetMoi FatigueService::DuBaoTrongKhoang(const NhanVienYTe& NV, const Schedule& Lich,
+                                            std::time_t Tu, std::time_t Den) {
+    return TinhDuBao(NV, Lich, Tu, Den, false);
 }
 
 double FatigueService::TinhGio(const std::string& Ma, const Schedule& Lich) {

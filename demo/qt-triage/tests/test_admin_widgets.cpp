@@ -149,6 +149,30 @@ static void KiemTraCanhBaoMetMoi(const QString& Tep) {
     assert(TuanLich->date() == HomNay.addDays(1 - HomNay.dayOfWeek()));
 }
 
+static void KiemTraDiemMetMoiHienTai(const QString& Tep) {
+    AdminData DuLieu;
+    DuLieu.NhanSu->Them(BacSi("B1", "An", CapBac::BacSiChinh, 5, "Cấp cứu", 10.0));
+    const auto BayGio = QDateTime::currentSecsSinceEpoch();
+    const auto BatDau = BayGio - BayGio % 60 - 200 * 3600;
+    DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CA-001", BatDau, BatDau + 8 * 3600, 1, 0, true));
+    ShiftAssignment PhanCong("PC001", "B1", "CA-001", AssignmentRole::TruongCa);
+    PhanCong.XacNhan("QL01");
+    DuLieu.Lich.PhanCong.ThemCuoi(PhanCong);
+    AdminFileManager::Luu(Tep.toStdString(), DuLieu);
+
+    AdminPanel W(nullptr, Tep);
+    W.findChild<QTableWidget*>("staffTable")->selectRow(0);
+    auto* Diem = W.findChild<QLabel*>("staffCurrentFatigue");
+    assert(Diem && Diem->text() == "0.00 điểm");
+
+    auto* DongHo = Diem->findChild<QTimer*>();
+    assert(DongHo && DongHo->isActive() && DongHo->interval() == 60'000);
+    Diem->setText("Điểm cũ");
+    assert(QMetaObject::invokeMethod(DongHo, "timeout", Qt::DirectConnection));
+    assert(Diem->text() == "0.00 điểm");
+    assert(W.LayDuLieu().NhanSu->Tim("B1")->LayDiemMetMoi() == 10.0);
+}
+
 static void KiemTraMauCa(const QString& Tep) {
     AdminPanel W(nullptr, Tep);
     auto* Tuan = W.findChild<QDateEdit*>("adminWeek");
@@ -347,6 +371,7 @@ int main(int argc, char** argv) {
     assert(Tmp.isValid());
     KiemTraPhanCongThuCong(Tmp.filePath("phan-cong-thu-cong.csv"));
     KiemTraCanhBaoMetMoi(Tmp.filePath("canh-bao-met-moi.csv"));
+    KiemTraDiemMetMoiHienTai(Tmp.filePath("met-moi-hien-tai.csv"));
     KiemTraMauCa(Tmp.filePath("mau-ca.csv"));
     KiemTraThemXoaCaDocLap(Tmp.filePath("them-xoa-ca.csv"));
     KiemTraPhanCongGiapTuan(Tmp.filePath("lich-giap-tuan.csv"));

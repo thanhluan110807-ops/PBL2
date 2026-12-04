@@ -2,8 +2,10 @@
 #include "ui/DemoStyle.h"
 #include "ui/StaffPresenter.h"
 #include "model/BacSi.h"
+#include "service/FatigueService.h"
 #include <QAction>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QEvent>
 #include <QTimer>
 #include <QFrame>
@@ -93,6 +95,14 @@ void AdminPanel::TaoHoSoNhanSu(QVBoxLayout* CotHoSo, QPushButton*& Sua, QAction*
     ChiSo->setColumnStretch(1, 1);
     GioGhiNhan = TruongHoSo(ChiSo, 0, 0, "Giờ đã ghi nhận");
     DiemHienTai = TruongHoSo(ChiSo, 0, 1, "Mệt mỏi hiện tại");
+    DiemHienTai->setObjectName("staffCurrentFatigue");
+    DiemHienTai->setToolTip("Ước tính theo ca đã xác nhận và giờ nghỉ trên lịch. Cập nhật mỗi phút.");
+    auto* DongHoMetMoi = new QTimer(DiemHienTai);
+    connect(DongHoMetMoi, &QTimer::timeout, this, [this] {
+        if (const auto* NhanVien = NhanVienDangChon())
+            CapNhatDiemMetMoiHienTai(*NhanVien);
+    });
+    DongHoMetMoi->start(60'000);
     DemVaCuoiTuan = DemoUi::Nhan({}, "muted");
     DemVaCuoiTuan->setWordWrap(true);
     ChiSo->addWidget(DemVaCuoiTuan, 1, 0, 1, 2);
@@ -148,7 +158,7 @@ void AdminPanel::HienHoSoNhanSu() {
         ChuyenMon->setText(DuLieu.DuPhong.Co(N->LayMaDinhDanh()) ? "Có" : "Không");
     }
     GioGhiNhan->setText(QString("%1 giờ").arg(N->LayGioLamTuan()));
-    DiemHienTai->setText(QString("%1 điểm").arg(N->LayDiemMetMoi(), 0, 'g', 10));
+    CapNhatDiemMetMoiHienTai(*N);
     DemVaCuoiTuan->setText(QString("Ca đêm trong tháng %1  ·  Ca cuối tuần %2")
                                .arg(N->LaySoCaDemThang()).arg(N->LaySoCaCuoiTuanThang()));
     const int Dong = BangNhanSu->selectedItems().front()->row();
@@ -160,6 +170,12 @@ void AdminPanel::HienHoSoNhanSu() {
     NutLichSuNhanSu->setText(LaBacSi ? "Lần khám đã tham gia" : "Lịch sử đánh giá sinh hiệu");
     NutLichSuNhanSu->setVisible(static_cast<bool>(MoLichSu));
     CapKichThuocTrangNhanSu();
+}
+
+void AdminPanel::CapNhatDiemMetMoiHienTai(const NhanVienYTe& NhanVien) {
+    const auto Diem = FatigueService::TinhDiemHienTai(NhanVien, DuLieu.Lich,
+                                                     QDateTime::currentSecsSinceEpoch());
+    DiemHienTai->setText(QString("%1 điểm").arg(Diem, 0, 'f', 2));
 }
 
 void AdminPanel::ChonBieuMauNhanSu(bool Mo, bool Sua) {

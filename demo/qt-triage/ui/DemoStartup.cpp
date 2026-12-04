@@ -24,7 +24,8 @@
 #include <QVBoxLayout>
 
 namespace DemoUi {
-bool DocBoFileGanNhat(const std::string &ThuMuc, std::string &TepPatient, std::string &TepVisit) {
+bool DocBoFileGanNhat(const std::string &ThuMuc, std::string &TepPatient, std::string &TepVisit,
+                     const std::string &ThuMucMau) {
     const auto DuongDan=std::filesystem::u8path(ThuMuc)/"bo-file.csv";
     std::error_code Loi;
     const bool TonTai=std::filesystem::exists(DuongDan,Loi);
@@ -33,14 +34,31 @@ bool DocBoFileGanNhat(const std::string &ThuMuc, std::string &TepPatient, std::s
     std::ifstream Vao(DuongDan,std::ios::binary);
     if (!Vao) throw My_stdexcept(My_stdexcept::LoaiLoi::LoiThucThi,"Khong mo duoc cau hinh bo file");
     CsvFile::BoQuaBom(Vao); int Dong=1,Dau=1; Vector<std::string> D,Du;
-    if (!CsvFile::DocBanGhi(Vao,D,Dong,Dau) || D.KichThuoc()!=4 || D[0]!="PBL2_FILES" || D[1]!="1" ||
+    if (!CsvFile::DocBanGhi(Vao,D,Dong,Dau) || D.KichThuoc()!=4 || D[0]!="PBL2_FILES" || (D[1]!="1" && D[1]!="2") ||
         D[2].empty() || D[3].empty() || CsvFile::DocBanGhi(Vao,Du,Dong,Dau))
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Cau hinh bo file bi hong; dung --chon-du-lieu de chon lai");
-    TepPatient=D[2]; TepVisit=D[3]; return true;
+    TepPatient = D[2];
+    TepVisit = D[3];
+    if (D[1] == "1" && !ThuMucMau.empty()) {
+        const QDir Mau(QString::fromStdString(ThuMucMau));
+        const QDir MauCu(Mau.absoluteFilePath("../demo/qt-triage/data/demo-day-du"));
+        const auto LaTepMauCu = [&](const std::string& Tep, const QString& Ten) {
+            const auto DuongDan = QFileInfo(MauCu.absoluteFilePath(Ten)).canonicalFilePath();
+            return !DuongDan.isEmpty() && QFileInfo(QString::fromStdString(Tep)).canonicalFilePath() == DuongDan;
+        };
+        // Chỉ chuyển liên kết của bộ mẫu cũ cùng checkout. Các CSV cũ vẫn nằm tại chỗ.
+        if (LaTepMauCu(TepPatient, "patient.csv") && LaTepMauCu(TepVisit, "visit.csv")) {
+            for (const auto* Ten : {"patient.csv", "visit.csv", "nhan-su.csv", "trang-thai-nhan-su.csv", "lich-truc.csv"})
+                if (!QFileInfo(Mau.absoluteFilePath(QString::fromLatin1(Ten))).isFile()) return true;
+            TepPatient = Mau.absoluteFilePath("patient.csv").toStdString();
+            TepVisit = Mau.absoluteFilePath("visit.csv").toStdString();
+        }
+    }
+    return true;
 }
 void NhoBoFileDaChon(const std::string &ThuMuc, const std::string &TepPatient, const std::string &TepVisit) {
     Vector<std::string> D;
-    D.ThemCuoi("PBL2_FILES"); D.ThemCuoi("1"); D.ThemCuoi(TepPatient); D.ThemCuoi(TepVisit);
+    D.ThemCuoi("PBL2_FILES"); D.ThemCuoi("2"); D.ThemCuoi(TepPatient); D.ThemCuoi(TepVisit);
     std::ostringstream Ra; CsvFile::GhiBanGhi(Ra,D);
     CsvFile::GhiFileAnToan((std::filesystem::u8path(ThuMuc)/"bo-file.csv").u8string(),Ra.str());
 }

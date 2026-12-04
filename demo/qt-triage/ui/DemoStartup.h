@@ -5,7 +5,8 @@
 class QWidget;
 namespace DemoUi {
 
-bool DocBoFileGanNhat(const std::string &ThuMucCauHinh, std::string &TepPatient, std::string &TepVisit);
+bool DocBoFileGanNhat(const std::string &ThuMucCauHinh, std::string &TepPatient, std::string &TepVisit,
+                     const std::string &ThuMucMau = {});
 void NhoBoFileDaChon(const std::string &ThuMucCauHinh, const std::string &TepPatient, const std::string &TepVisit);
 
 PatientRegistry *KhoiDongTuDong(const std::string &TepPatient, const std::string &TepVisit, TrangThaiHangCho &HangCho);

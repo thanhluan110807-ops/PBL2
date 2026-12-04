@@ -35,12 +35,13 @@ int main(int SoThamSo, char *ThamSo[]) {
         std::string TepPatient,TepVisit;
         const bool ChonLai = UngDung.arguments().contains("--chon-du-lieu");
         const bool DungMau = UngDung.arguments().contains("--du-lieu-mau");
+        const QDir ThuMucMau(QString::fromUtf8(PBL2_SAMPLE_DATA_DIR));
         const bool CoBoFile = !ChonLai && !DungMau &&
-            DemoUi::DocBoFileGanNhat(ThuMucCauHinh.toStdString(),TepPatient,TepVisit);
+            DemoUi::DocBoFileGanNhat(ThuMucCauHinh.toStdString(), TepPatient, TepVisit,
+                                    ThuMucMau.absolutePath().toStdString());
         TrangThaiHangCho HangCho;
         if (DungMau || (!ChonLai && !CoBoFile)) {
 
-            const QDir ThuMucMau(QString::fromUtf8(PBL2_SAMPLE_DATA_DIR));
             TepPatient = ThuMucMau.filePath("patient.csv").toStdString();
             TepVisit = ThuMucMau.filePath("visit.csv").toStdString();
             Registry = DemoUi::KhoiDongTuDong(TepPatient,TepVisit,HangCho);

@@ -31,11 +31,11 @@ thư mục này. Chương trình nhớ đường dẫn; những lần sau chỉ 
 ./build-qt-wsl/demo/qt-triage/pbl2_qt_demo
 ```
 
-Lần đầu chưa có cấu hình liên kết, chương trình tự dùng bộ CSV này. Nếu đã có
-bộ cũ, vẫn giữ liên kết cũ đến khi bạn chọn `--du-lieu-mau` hoặc
-`--chon-du-lieu`. Chọn dữ liệu mẫu không ghi đè dữ liệu của bộ cũ.
-Nếu đang dùng một bộ cũ, lần mở bình thường sẽ tiếp tục dùng bộ đó và tự
-chuyển file nhân sự/lịch cũ sang ba CSV cạnh file cũ.
+Lần đầu chưa có cấu hình, chương trình tự dùng bộ CSV này. Nếu cấu hình cũ
+còn trỏ tới bộ mẫu `demo/qt-triage/data/demo-day-du/` trong cùng checkout,
+ứng dụng tự mở mẫu mới khi nâng cấp và giữ nguyên các file cũ. Bạn vẫn có thể
+mở lại bộ cũ bằng `--chon-du-lieu`. Các bộ dữ liệu ở vị trí khác tiếp tục
+được dùng theo đường dẫn đã lưu.
 
 Patient/Visit tự lưu sau thao tác. Ba file nhân sự và lịch trực được ghi cùng
 nhau khi bấm **Lưu thay đổi**. Đóng và mở lại vẫn giữ các thay đổi đã lưu.

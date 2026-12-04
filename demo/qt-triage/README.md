@@ -42,7 +42,7 @@ chuyển sang bộ mẫu bằng lệnh sau trong WSL:
 ./build-qt-wsl/demo/qt-triage/pbl2_qt_demo --du-lieu-mau
 ```
 
-Tự mở 16 hồ sơ, 17 lượt khám (8 đang chờ), 12 bác sĩ, 12 điều dưỡng và 22 ca
+Tự mở 16 hồ sơ, 17 lượt khám (8 đang chờ), 12 bác sĩ, 12 điều dưỡng và 23 ca
 qua ba tuần. Lần sau mở chương trình bình thường sẽ dùng lại bộ đã liên kết
 và giữ các thay đổi đã lưu. Xem
 [bộ CSV trong data/ và kịch bản trình diễn](../../data/README.md) để biết chi tiết.

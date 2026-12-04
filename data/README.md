@@ -50,7 +50,7 @@ Không chạy đồng thời nhiều chương trình cùng sửa một bộ file
 | [visit.csv](visit.csv) | 17 lượt khám, lịch sử đánh giá, bác sĩ khám, cận lâm sàng và trạng thái hai hàng chờ |
 | [nhan-su.csv](nhan-su.csv) | 12 bác sĩ, 12 điều dưỡng, 2 quản lý và nguyện vọng ca trực |
 | [trang-thai-nhan-su.csv](trang-thai-nhan-su.csv) | Điểm đã lưu, các bộ đếm và 4 nhân viên dự phòng |
-| [lich-truc.csv](lich-truc.csv) | 22 ca, 62 phân công trong ba tuần |
+| [lich-truc.csv](lich-truc.csv) | 23 ca, 67 phân công trong ba tuần |
 
 Ba CSV nhân sự và lịch trực được tự tìm cạnh Patient. File
 `nhan-su-lich.csv` trong thư mục này là nguồn cũ được giữ lại để tương thích.
@@ -90,8 +90,14 @@ Xem [định dạng và cách khôi phục](../docs/PHAN-B.md#csv-nhân-sự-và
    điều dưỡng, CA-018 là ca đêm chưa xếp người. CA-020 chạy qua ranh giới tuần.
    Sang tuần **07–13/12**, khi xếp CA-021 sáng thứ Hai, BS04 và DD07 chưa đủ
    giờ nghỉ sau CA-020.
-9. **Màu mệt mỏi:** trong **Nhân sự**, xem BS11/DD11 để minh họa mức vàng,
-   BS12/DD12 cho mức đỏ và BS01 cho mức xanh ở tuần **23–29/11**.
+9. **Màu mệt mỏi:** trong **Nhân sự**, xem tuần **30/11–06/12**. Bộ mẫu bắt
+   đầu ở 0 điểm và tính điểm từ các ca trên lịch. BS09 có **20 giờ đã xếp,
+   cao nhất 12 điểm** (xanh). BS11/DD11 có một ca 24 giờ **04–05/12**, đạt
+   **38 điểm** (vàng). BS12/DD12 có hai ca 24 giờ **02–03/12** và **04–05/12**,
+   nghỉ đủ **24 giờ** ở giữa, đạt **62 điểm** (đỏ) khi ca thứ hai kết thúc.
+   Trước mốc đó, cột **Mệt mỏi cao nhất** vẫn hiển thị đỉnh dự báo của tuần,
+   còn **Mệt mỏi hiện tại** phản ánh các ca đã kết thúc và thời gian nghỉ
+   tính đến lúc xem.
 
 Tuần **23–29/11** có 49 bản ghi phân công gồm **8 dự kiến, 40 đã xác nhận, 1 đã hủy**.
 Nhân viên dự phòng là BS09, BS10, DD09, DD10.

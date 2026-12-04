@@ -191,7 +191,7 @@ bool SchedulerService::LichHopLe(const StaffRegistry& NhanSu, const Schedule& Li
     return !Lich.CacCa.Rong() || Lich.PhanCong.Rong();
 }
 Vector<std::string> SchedulerService::TimNguoiThay(const StaffRegistry& NhanSu, const Schedule& Lich,
-                                                 int ViTri, const SchedulerRules& Luat, const StandbyPool* DuPhong) {
+                                                 int ViTri, const SchedulerRules& Luat) {
     if (!LichHopLe(NhanSu, Lich, Luat))
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Lich goc khong hop le");
     const auto P = Lich.PhanCong[ViTri];
@@ -204,7 +204,6 @@ Vector<std::string> SchedulerService::TimNguoiThay(const StaffRegistry& NhanSu, 
     Vector<std::string> KQ;
     for (int I = 0; I < NhanSu.KichThuoc(); ++I) {
         const auto& NV = NhanSu.Lay(I);
-        if (DuPhong && !DuPhong->Co(NV.LayMaDinhDanh())) continue;
         if (NV.LayMaDinhDanh() == P.MaNhanVien || NV.LayCapBac() != Cu.LayCapBac()) continue;
         if (NV.LayLoaiNhanVien() == StaffType::BacSi &&
             static_cast<const BacSi&>(NV).LayChuyenKhoa() != static_cast<const BacSi&>(Cu).LayChuyenKhoa()) continue;
@@ -276,7 +275,7 @@ Vector<ShiftAssignment> SchedulerService::DeXuatTangCuong(const std::string& M, 
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Can ca ton tai va so nguoi tang cuong duong");
     return BoSung(*NhanSu,*Lich,M,BS,DD,G,LichLanCan);
 }
-Vector<const NhanVienYTe*> SchedulerService::TimNguoiThayCa(const std::string& M, const StandbyPool* DuPhong) const {
+Vector<const NhanVienYTe*> SchedulerService::TimNguoiThayCa(const std::string& M) const {
     if (!NhanSu || !Lich || !Lich->TimPhanCong(M))
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"Khong tim thay phan cong");
     const auto& P=*Lich->TimPhanCong(M);
@@ -290,10 +289,10 @@ Vector<const NhanVienYTe*> SchedulerService::TimNguoiThayCa(const std::string& M
         if (Khac.LayMaPhanCong()!=M && Khac.DangHieuLuc()) Tam.PhanCong.ThemCuoi(Khac);
     }
     Vector<const NhanVienYTe*> KQ;
+    // Xét toàn bộ nhân sự theo vai trò, chuyên môn và lịch đã phân công.
     for (int I=0; I<NhanSu->KichThuoc(); ++I) {
         const auto& N=NhanSu->Lay(I);
         if (N.LayMaDinhDanh()==P.MaNhanVien || N.LayLoaiNhanVien()!=Cu->LayLoaiNhanVien() || N.LayCapBac()!=Cu->LayCapBac()) continue;
-        if (DuPhong && !DuPhong->Co(N.LayMaDinhDanh())) continue;
         if (N.LayLoaiNhanVien()==StaffType::BacSi && static_cast<const BacSi&>(N).LayChuyenKhoa()!=static_cast<const BacSi*>(Cu)->LayChuyenKhoa()) continue;
         if (CoThePhanCong(N,*Lich->TimCaTruc(P.MaCa),P.VaiTro,Tam,{},LichLanCan)) KQ.ThemCuoi(&N);
     }

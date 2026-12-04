@@ -11,6 +11,7 @@
 #include <limits>
 #include <chrono>
 #include <ctime>
+#include <sstream>
 #include <string>
 
 template<class F> void PhaiLoi(F Ham) {
@@ -18,6 +19,22 @@ template<class F> void PhaiLoi(F Ham) {
     try { Ham(); } catch (const My_stdexcept&) { Loi = true; }
     assert(Loi);
 }
+
+static void ThemDongDuPhongCu(const std::filesystem::path& Tep, const std::string& DongCu) {
+    std::ifstream Vao(Tep);
+    std::ostringstream NoiDung;
+    std::string Dong;
+    while (std::getline(Vao, Dong) && Dong != "END") {
+        assert(Dong.compare(0, 3, "DP,") != 0 && Dong.compare(0, 3, "DP ") != 0);
+        NoiDung << Dong << '\n';
+    }
+    assert(Dong == "END");
+    Vao.close();
+    std::ofstream Ra(Tep, std::ios::binary);
+    Ra << NoiDung.str() << DongCu << "\nEND\n";
+    assert(Ra);
+}
+
 static void KiemTraDuBaoMetMoi() {
     const BacSi Bac("B1", "An", CapBac::BacSiChinh, 5, "Cấp cứu", 30.0);
     Schedule Lich;
@@ -109,11 +126,6 @@ int main() {
     assert(!SchedulerService::CoThePhanCong(B, Shift{"Sau",54*60,62*60,1,0,true}, AssignmentRole::TruongCa, Mot, L));
     L = {}; L.DiemMetMoiToiDa = 19;
     assert(!SchedulerService::CoThePhanCong(B, Shift{"Sau",54*60,62*60,1,0,true}, AssignmentRole::TruongCa, Mot, L));
-    D.DuPhong.Them("B2");
-    assert(!D.DuPhong.Them("B2"));
-    StandbyPool Rong;
-    assert(SchedulerService::TimNguoiThay(*D.NhanSu,Mot,0,{},&Rong).Rong());
-    assert(SchedulerService::TimNguoiThay(*D.NhanSu,Mot,0,{},&D.DuPhong).KichThuoc()==1);
     auto Thay = SchedulerService::TimNguoiThay(*D.NhanSu, Mot, 0);
     assert(Thay.KichThuoc() == 1 && Thay[0] == "B2");
     Schedule Sai = D.Lich; Sai.PhanCong.ThemCuoi(Sai.PhanCong[0]);
@@ -133,25 +145,28 @@ int main() {
     const auto Tep = (ThuMuc / "du-lieu.txt").string();
     AdminFileManager::Luu(Tep,D);
     AdminFileManager::Luu(Tep,D);
+    ThemDongDuPhongCu(Tep, "DP \"B2\"");
     auto Doc = AdminFileManager::Doc(Tep);
     assert(Doc.NhanSu->KichThuoc() == 4 && Doc.NhanSu->Tim("B1")->LayHoTen() == B.LayHoTen());
     assert(SchedulerService::LichHopLe(*Doc.NhanSu, Doc.Lich));
-    assert(Doc.Lich.PhanCong.KichThuoc() == 4 && Doc.DuPhong.Co("B2"));
+    assert(Doc.Lich.PhanCong.KichThuoc() == 4);
 
     const auto TepCsv = (ThuMuc / "nhan-su-lich.csv").string();
     AdminFileManager::Luu(TepCsv,D);
     { std::ifstream Vao(TepCsv); std::string Dau; std::getline(Vao,Dau);
       assert(Dau == "PBL2_ADMIN_CSV,2,2026-11-02"); }
+    ThemDongDuPhongCu(TepCsv, "DP,B2");
     auto Csv = AdminFileManager::Doc(TepCsv);
-    assert(Csv.NhanSu->KichThuoc()==4 && Csv.Lich.PhanCong.KichThuoc()==4 && Csv.DuPhong.Co("B2"));
+    assert(Csv.NhanSu->KichThuoc()==4 && Csv.Lich.PhanCong.KichThuoc()==4);
     Csv.NhanSu->CapNhat(BacSi("B1","Nguyễn, \"An\"",CapBac::BacSiChinh,8,"Cấp cứu"));
     AdminFileManager::Luu(TepCsv,Csv);
     assert(AdminFileManager::Doc(TepCsv).NhanSu->Tim("B1")->LayHoTen()=="Nguyễn, \"An\"");
     const auto TenThuMuc = ThuMuc.u8string();
     assert(!AdminFileManager::CoBoCsv(TenThuMuc));
     AdminFileManager::LuuBoCsv(TenThuMuc, Csv);
+    ThemDongDuPhongCu(ThuMuc / "trang-thai-nhan-su.csv", "DP,B2");
     auto BoTach = AdminFileManager::DocBoCsv(TenThuMuc);
-    assert(BoTach.NhanSu->KichThuoc() == 4 && BoTach.DuPhong.Co("B2"));
+    assert(BoTach.NhanSu->KichThuoc() == 4);
     assert(BoTach.NhanSu->Tim("B1")->LayHoTen() == "Nguyễn, \"An\"");
     assert(BoTach.Lich.PhanCong.KichThuoc() == Csv.Lich.PhanCong.KichThuoc());
     const auto LichCsv = ThuMuc / "lich-truc.csv";

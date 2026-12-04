@@ -57,7 +57,6 @@ int main() {
     assert(SchedulerService(N,R).LapLichDuKien().Rong());
     auto Thay=SchedulerService(N,R).TimNguoiThayCa(Ma);
     assert(Thay.KichThuoc()==1 && Thay[0]->LayMaDinhDanh()=="B2");
-    StandbyPool Rong; assert(SchedulerService(N,R).TimNguoiThayCa(Ma,&Rong).Rong());
     PhaiLoi([] { QuanLy("QL 01", "Quản lý"); });
     PhaiLoi([&] { R.XacNhanPhanCong(Ma,N,"QL 01"); });
     assert(DiaChi->LayTrangThai()==AssignmentStatus::DuKien);
@@ -68,6 +67,10 @@ int main() {
     assert(Tang.KichThuoc()==1 && Tang[0].MaNhanVien!="B1" && R.SoPhanCong()==2);
     PhaiLoi([&] { SchedulerService(N,R).DeXuatTangCuong("S",0,1); });
     PhaiLoi([&] { SchedulerService(N,R).DeXuatTangCuong("S",2,0,1); });
+    N.ThemNhanVien(DieuDuong("D2","Mai",CapBac::DieuDuongChinh,5));
+    N.ThemNhanVien(DieuDuong("D3","Hoa",CapBac::DieuDuongTre,1));
+    const auto ThayDieuDuong = SchedulerService(N,R).TimNguoiThayCa(R.LayPhanCong(1).LayMaPhanCong());
+    assert(ThayDieuDuong.KichThuoc() == 1 && ThayDieuDuong[0]->LayMaDinhDanh() == "D2");
     R.HuyPhanCong(Ma,"Nghi dot xuat");
     assert(R.LayLichHieuLuc().PhanCong.KichThuoc()==1);
     auto Bu=SchedulerService(N,R).LapLichDuKien();

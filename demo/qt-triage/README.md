@@ -5,8 +5,9 @@ dùng chung dữ liệu nhân sự và lịch trực. Trong **Nhân sự**, ch�
 **Bác sĩ** hoặc **Điều dưỡng**, rồi chọn một dòng để xem các lần khám đã tham
 gia hoặc các lần đánh giá sinh hiệu có ghi mã điều dưỡng đó. Màn hình lịch sử
 mở được chi tiết lần khám ở chế độ chỉ đọc. Vùng chi tiết hiển thị thông tin
-người, ca hoặc phân công được chọn. Khi tìm người thay, danh sách hiện tên kèm
-mã nhân viên; thao tác vẫn sử dụng mã. Phần này tự nạp ba CSV nhân sự và lịch
+người, ca hoặc phân công được chọn. Khi tìm người thay, hệ thống xét toàn bộ
+nhân sự, lọc theo cấp bậc, chuyên môn và điều kiện của ca. Danh sách hiện tên
+kèm mã nhân viên. Phần này tự nạp ba CSV nhân sự và lịch
 trực cạnh Patient CSV. Khi mở nguồn gộp cũ, ứng dụng tự chuyển và giữ lại file
 gốc. Nút **Lưu thay đổi** màu xanh lưu đồng bộ cả bộ. Nút lưu được bật khi có thay đổi; ghi lỗi
 giữ dữ liệu để lưu lại, còn nguồn có sẵn bị lỗi đọc sẽ chặn lưu đè.

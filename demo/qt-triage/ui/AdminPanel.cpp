@@ -525,7 +525,7 @@ QTableWidget#staffTable::item { padding:5px 8px; }
     DanhSach->addWidget(NhanSuTrong);
     NutNapMau = Nut(DanhSach, "Nạp mẫu nhân sự + ca", "adminSeed");
     connect(NutNapMau, &QPushButton::clicked, this, [this] { NapMau(); });
-    BangNhanSu = Bang(DanhSach, {"Nhân viên", "Giờ đã xếp", "Mệt mỏi cao nhất", "Dự phòng"}, "staffTable");
+    BangNhanSu = Bang(DanhSach, {"Nhân viên", "Giờ đã xếp", "Mệt mỏi cao nhất"}, "staffTable");
     BangNhanSu->setAccessibleName("Danh sách nhân sự theo vai trò");
     BangNhanSu->horizontalHeaderItem(2)->setToolTip("Điểm cao nhất trong tuần theo lịch và thời gian nghỉ.");
     BangNhanSu->horizontalHeader()->setMinimumSectionSize(65);
@@ -585,7 +585,7 @@ QTableWidget#staffTable::item { padding:5px 8px; }
     ChuyenKhoa = new QLineEdit; ChuyenKhoa->setObjectName("staffSpecialty"); F->addRow("Chuyên khoa",ChuyenKhoa);
     DiemNen = new QDoubleSpinBox; DiemNen->setRange(0,10000); F->addRow("Điểm mệt mỏi nền",DiemNen);
     connect(LoaiNV,qOverload<int>(&QComboBox::currentIndexChanged),this,[CapNhatCap](int) { CapNhatCap(); }); CapNhatCap();
-    if (!TrongTrangChinh) ThemMuc("Nguyện vọng và dự phòng");
+    if (!TrongTrangChinh) ThemMuc("Nguyện vọng ca trực");
     GioMongDau = new QSpinBox; GioMongDau->setRange(0,23); GioMongDau->setValue(7);
     GioMongCuoi = new QSpinBox; GioMongCuoi->setRange(0,23); GioMongCuoi->setValue(15);
     MongCuoiTuan = new QCheckBox("Ưu tiên ca cuối tuần");
@@ -595,7 +595,6 @@ QTableWidget#staffTable::item { padding:5px 8px; }
     GioMongMuon->addWidget(GioMongCuoi);
     F->addRow("Giờ trực mong muốn",GioMongMuon);
     F->addRow(MongCuoiTuan);
-    DangKyDuPhong = new QCheckBox("Đăng ký vào danh sách dự phòng"); DangKyDuPhong->setChecked(true); F->addRow(DangKyDuPhong);
     auto* ThaoTacBieuMau = new QHBoxLayout; BieuMau->addLayout(ThaoTacBieuMau);
     auto* Them = Nut(ThaoTacBieuMau,"Thêm vào danh sách","staffAdd");
     Them->setProperty("primary",true);
@@ -623,7 +622,6 @@ QTableWidget#staffTable::item { padding:5px 8px; }
         GioMongDau->setValue(7);
         GioMongCuoi->setValue(15);
         MongCuoiTuan->setChecked(false);
-        DangKyDuPhong->setChecked(true);
         Them->show();
         CapNhat->hide();
         ChonBieuMauNhanSu(true);
@@ -636,7 +634,6 @@ QTableWidget#staffTable::item { padding:5px 8px; }
         const auto* NhanVien = NhanVienDangChon();
         if (!NhanVien) { BaoLoi("Hay chon nhan vien"); return; }
         const auto& N = *NhanVien;
-        DangKyDuPhong->setChecked(DuLieu.DuPhong.Co(N.LayMaDinhDanh()));
         MaNV->setText(QString::fromStdString(N.LayMaDinhDanh()));
         MaNV->setReadOnly(true);
         TenNV->setText(QString::fromStdString(N.LayHoTen()));
@@ -663,7 +660,6 @@ QTableWidget#staffTable::item { padding:5px 8px; }
         for (int I = 0; I < DuLieu.Lich.PhanCong.KichThuoc(); ++I)
             if (DuLieu.Lich.PhanCong[I].MaNhanVien != Ma) ConLai.ThemCuoi(DuLieu.Lich.PhanCong[I]);
         DuLieu.NhanSu->Xoa(Ma);
-        DuLieu.DuPhong.Xoa(Ma);
         DuLieu.Lich.PhanCong = std::move(ConLai);
         DaSua=true; LamMoi();
         ThongBao->setText("Đã xóa nhân viên.");
@@ -1477,7 +1473,6 @@ void AdminPanel::LamMoiNhanSu() {
         auto* ODuBao = BangNhanSu->item(Dong, 2);
         ODuBao->setForeground(QColor(Mau));
         ODuBao->setData(Qt::UserRole, QString::number(DuBao.CuoiKhoang, 'g', 10));
-        O(BangNhanSu, Dong, 3, DuLieu.DuPhong.Co(N.LayMaDinhDanh()) ? "Có" : "Không");
     }
     NhomNhanSu->setTabText(0, QString("Bác sĩ · %1").arg(SoNhanVien[0]));
     NhomNhanSu->setTabText(1, QString("Điều dưỡng · %1").arg(SoNhanVien[1]));
@@ -1520,7 +1515,6 @@ void AdminPanel::ThemNhanSu(bool CapNhat) {
             GiuTrangThai(Cu,N);
             GhiNhanVien(N);
         }
-        if (DangKyDuPhong->isChecked()) DuLieu.DuPhong.Them(Ma); else DuLieu.DuPhong.Xoa(Ma);
         ChonBieuMauNhanSu(false);
         NhomNhanSu->setCurrentIndex(LoaiNV->currentIndex());
         DaSua = true; LamMoi();
@@ -1572,7 +1566,6 @@ void AdminPanel::NapMau() {
     DuLieu.NhanSu->Them(BacSi("BS02","Trần Bình",CapBac::BacSiChinh,6,"Cấp cứu"));
     DuLieu.NhanSu->Them(DieuDuong("DD01","Lê Lan",CapBac::DieuDuongChinh,5));
     DuLieu.NhanSu->Them(DieuDuong("DD02","Phạm Mai",CapBac::DieuDuongTre,1));
-    for (int I=0;I<DuLieu.NhanSu->KichThuoc();++I) DuLieu.DuPhong.Them(DuLieu.NhanSu->Lay(I).LayMaDinhDanh());
     DuLieu.Lich.CacCa.ThemCuoi({"CA-001",420,900,1,1,true});
     DuLieu.Lich.CacCa.ThemCuoi({"CA-002",1320,1800,1,1,true});
     for (int I=0; I<DuLieu.Lich.CacCa.KichThuoc(); ++I) DuLieu.Lich.CacCa[I]=GanNgay(DuLieu.Lich.CacCa[I], Tuan->date());
@@ -1587,7 +1580,7 @@ void AdminPanel::TimThay() {
         const auto* Ca = TimCa(LichTuan, PhanCong->MaCa);
         const auto* NguoiCu = DuLieu.NhanSu->Tim(PhanCong->MaNhanVien);
         const auto R=TaoRegistry(LichTuan, *DuLieu.NhanSu);
-        const auto DS=SchedulerService(*DuLieu.NhanSu,*R,&LichLanCan).TimNguoiThayCa(PhanCong->LayMaPhanCong(),&DuLieu.DuPhong);
+        const auto DS=SchedulerService(*DuLieu.NhanSu,*R,&LichLanCan).TimNguoiThayCa(PhanCong->LayMaPhanCong());
         for (int J = 0; J < DS.KichThuoc(); ++J) {
             const auto& N = *DS[J];
             auto* O = new QListWidgetItem(QString("%1\n%2 · %3")
@@ -1619,7 +1612,7 @@ void AdminPanel::ThayNguoi() {
     try {
         auto R=TaoRegistry(LichTuan, *DuLieu.NhanSu);
         const auto Cu = *PhanCong;
-        const auto DS=SchedulerService(*DuLieu.NhanSu,*R,&LichLanCan).TimNguoiThayCa(Cu.LayMaPhanCong(),&DuLieu.DuPhong);
+        const auto DS=SchedulerService(*DuLieu.NhanSu,*R,&LichLanCan).TimNguoiThayCa(Cu.LayMaPhanCong());
         const auto Ma=UngVien->data(Qt::UserRole).toString().toStdString(); bool Co=false;
         for (int J=0; J<DS.KichThuoc(); ++J) if (DS[J]->LayMaDinhDanh()==Ma) Co=true;
         if (!Co) { BaoLoi("Nguoi thay khong con du dieu kien"); return; }
@@ -1712,11 +1705,11 @@ void AdminPanel::resizeEvent(QResizeEvent* E) {
         BangNhanSu->horizontalHeaderItem(1)->setText(BangNhanSuGon ? "Giờ xếp" : "Giờ đã xếp");
         BangNhanSu->horizontalHeaderItem(2)->setText(BangNhanSuGon ? "Mệt mỏi" : "Mệt mỏi cao nhất");
         const auto KieuCot = BangNhanSuGon ? QHeaderView::Fixed : QHeaderView::ResizeToContents;
-        for (int Cot = 1; Cot < 4; ++Cot) BangNhanSu->horizontalHeader()->setSectionResizeMode(Cot, KieuCot);
+        for (int Cot = 1; Cot < BangNhanSu->columnCount(); ++Cot)
+            BangNhanSu->horizontalHeader()->setSectionResizeMode(Cot, KieuCot);
         if (BangNhanSuGon) {
             BangNhanSu->setColumnWidth(1, 79);
             BangNhanSu->setColumnWidth(2, 123);
-            BangNhanSu->setColumnWidth(3, 80);
         }
     }
     if (BoLocNhanSu) BoLocNhanSu->setDirection(width() < 590 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
@@ -1758,7 +1751,7 @@ bool AdminPanel::LuuNhanSu(const QString& Tep) {
     try {
         StaffFileManager::LuuNhanVien(Tep.toStdString(),*DuLieu.NhanSu);
 
-        ThongBao->setText("Đã xuất file nhân viên. Lưu file chung để giữ cả lịch và danh sách dự phòng.");
+        ThongBao->setText("Đã xuất file nhân viên. Bấm Lưu thay đổi để lưu cả lịch trực.");
         return true;
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
       catch (const std::exception& E) { BaoLoi(E.what()); }
@@ -1769,11 +1762,8 @@ bool AdminPanel::NapNhanSu(const QString& Tep) {
         auto Moi=StaffFileManager::DocNhanVien(Tep.toStdString());
 
         AdminFileManager::KiemTraLich(DuLieu.Lich,*Moi);
-        DuLieu.DuPhong.Duyet([&](const std::string& Ma) {
-            if (!Moi->Tim(Ma)) throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe,"File nhan vien thieu ma trong danh sach du phong");
-        });
         DuLieu.NhanSu=std::move(Moi); DaSua=true; LamMoi();
-        ThongBao->setText("Đã nạp nhân viên và kiểm tra liên kết lịch/dự phòng. Hãy lưu file chung.");
+        ThongBao->setText("Đã nạp nhân viên và kiểm tra liên kết với lịch trực. Bấm Lưu thay đổi để lưu dữ liệu.");
         return true;
     } catch (const My_stdexcept& E) { BaoLoi(E.LayThongBao()); }
       catch (const std::exception& E) { BaoLoi(E.what()); }

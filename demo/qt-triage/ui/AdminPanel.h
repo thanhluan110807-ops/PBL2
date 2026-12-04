@@ -50,7 +50,7 @@ class AdminPanel : public QDialog {
     QWidget *KhungHoSoNhanSu, *NoiDungHoSoNhanSu, *ThongTinBacSi;
     QPushButton *NutThemNhanSu, *NutLichSuNhanSu;
     QLabel *NhanSuTrong, *HoSoTrong, *TieuDeBieuMauNhanSu, *MaVaCapBac, *KinhNghiemHoSo;
-    QLabel *NhanChuyenMon, *ChuyenMon, *NoiTru, *TruongCaHoSo, *GioGhiNhan, *DiemHienTai;
+    QLabel *ChuyenMon, *NoiTru, *TruongCaHoSo, *GioGhiNhan, *DiemHienTai;
     QLabel *DemVaCuoiTuan, *DuBaoCuoiTuan, *NguyenVong;
     QPushButton *NutNapMau, *NutTuanTruoc, *NutTuanSau, *NutThemCa, *NutXoaCa, *NutXemPhanCong;
     QPushButton *NutTuanNay = nullptr;
@@ -90,7 +90,7 @@ class AdminPanel : public QDialog {
     QDoubleSpinBox *DiemNen;
     QTimeEdit* GioDau;
     QLabel *GioCuoi, *NhanMaCa;
-    QCheckBox *TruongCa, *MongCuoiTuan, *DangKyDuPhong;
+    QCheckBox *TruongCa, *MongCuoiTuan;
     QFormLayout *BieuMauNhanSu = nullptr, *BieuMauCa = nullptr;
     void ThemTrang(QWidget* NoiDung, const QString& Ten);
     void TaoNhanSu();

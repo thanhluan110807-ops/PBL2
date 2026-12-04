@@ -112,7 +112,7 @@ static void KiemTraCanhBaoMetMoi(const QString& Tep) {
     TuanLich->setDate(QDate(2026, 11, 9));
     auto* Bang = W.findChild<QTableWidget*>("staffTable");
     assert(Bang->rowCount() == 3);
-    assert(Bang->columnCount() == 4);
+    assert(Bang->columnCount() == 3);
     assert(Bang->item(0, 0)->text() == "An\nB1" && Bang->item(0, 0)->toolTip().isEmpty());
     assert(Bang->item(0, 2)->text() == "29.5 · Mức thấp");
     assert(Bang->item(1, 2)->text() == "30 · Cần lưu ý");
@@ -282,8 +282,6 @@ static void KiemTraPhanCongGiapTuan(const QString& Tep) {
     DuLieu.TuanBatDau = "2026-11-09";
     for (const auto* Ma : {"A", "B", "C"})
         DuLieu.NhanSu->Them(BacSi(Ma, Ma, CapBac::BacSiChinh, 5, "Cấp cứu"));
-    DuLieu.DuPhong.Them("A");
-    DuLieu.DuPhong.Them("C");
     DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("CN-DEM", 1794754800, 1794783600, 1, 0, true));
     DuLieu.Lich.CacCa.ThemCuoi(Shift::TuThoiDiem("T2-SANG", 1794787200, 1794816000, 1, 0, true));
     DuLieu.Lich.PhanCong.ThemCuoi(ShiftAssignment("PC-CN", "A", "CN-DEM", AssignmentRole::TruongCa));
@@ -495,7 +493,7 @@ int main(int argc, char** argv) {
     assert(W.findChild<QTableWidget*>("scheduleTable")->rowCount()==6);
 
     W.findChild<QLineEdit*>("staffId")->setText("BS03");
-    W.findChild<QLineEdit*>("staffName")->setText("Du phong");
+    W.findChild<QLineEdit*>("staffName")->setText("Bác sĩ mới");
     W.findChild<QLineEdit*>("staffSpecialty")->setText(QString::fromUtf8("Cấp cứu"));
     W.findChild<QComboBox*>("staffRank")->setCurrentIndex(1);
     Click("staffAdd");
@@ -508,7 +506,7 @@ int main(int argc, char** argv) {
     assert(ViTri >= 0);
     assert(!W.findChild<QPushButton*>("replacementApply")->isEnabled());
     UngVien->setCurrentRow(ViTri);
-    assert(UngVien->currentItem()->text().contains("Du phong"));
+    assert(UngVien->currentItem()->text().contains("Bác sĩ mới"));
     assert(W.findChild<QPushButton*>("replacementApply")->isEnabled());
     Click("replacementApply");
     assert(W.findChild<QLabel*>("adminAssignmentDetail")->text().contains("QL02"));

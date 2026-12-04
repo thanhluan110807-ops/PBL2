@@ -10,6 +10,6 @@ Các file thuộc phạm vi phần B đã triển khai:
 | `ScheduleRegistry.cpp` | Quản lý ca và phân công trong RAM, kiểm tra liên kết và trạng thái. |
 | `StaffFileManager.cpp` | Đọc/ghi file nhân viên và phục hồi đúng lớp BacSi/DieuDuong. |
 | `ScheduleFileManager.cpp` | Đọc/ghi file ca trực và phân công, giữ lịch sử trạng thái. |
-| `AdminFileManager.cpp` | Đọc/ghi snapshot chung nhân sự, lịch và dự phòng cho GUI. |
+| `AdminFileManager.cpp` | Đọc/ghi dữ liệu nhân sự và lịch trực cho GUI. |
 
 Các lớp dùng chung như `Person`, `Patient`, `Visit` là điểm phối hợp; bảng này không gán toàn bộ thư mục cho thành viên B. Xem [bản đồ phần B](../../docs/PHAN-B.md).

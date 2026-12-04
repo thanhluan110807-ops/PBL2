@@ -105,7 +105,6 @@ void KiemTra(const AdminData& D) {
         if (NV.LayLoaiNhanVien() == StaffType::BacSi) KiemTraChuoi(static_cast<const BacSi&>(NV).LayChuyenKhoa());
     }
     for (int I = 0; I < D.Lich.CacCa.KichThuoc(); ++I) KiemTraChuoi(D.Lich.CacCa[I].LayMaCaTruc());
-    D.DuPhong.Duyet([&](const std::string& Ma) { if (!D.NhanSu->Tim(Ma)) Loi("Ma du phong khong ton tai"); });
 }
 
 void DoiMaCaChuNhat(Schedule& Lich) {
@@ -197,7 +196,6 @@ std::string GhiNoiDung(const AdminData& D) {
     for (int I = 0; I < D.NhanSu->KichThuoc(); ++I) StaffFileManager::GhiDong(NoiDung, D.NhanSu->Lay(I));
     for (int I = 0; I < D.Lich.CacCa.KichThuoc(); ++I) ScheduleFileManager::GhiCa(NoiDung, D.Lich.CacCa[I]);
     for (int I = 0; I < D.Lich.PhanCong.KichThuoc(); ++I) ScheduleFileManager::GhiPhanCong(NoiDung, D.Lich.PhanCong[I]);
-    D.DuPhong.Duyet([&](const std::string& Ma) { NoiDung << "DP " << std::quoted(Ma) << '\n'; });
     NoiDung << "END\n";
     if (!NoiDung) Loi("Khong tao duoc day du ban chup de luu");
     return NoiDung.str();
@@ -341,8 +339,9 @@ AdminData DocAdmin(std::istream& Tep, bool Csv, const std::string& DuongDan) {
             if (D.Lich.PhanCong.KichThuoc() >= 128) Loi("Toi da 128 phan cong");
             D.Lich.PhanCong.ThemCuoi(P);
         } else if (Loai == "DP") {
+            // Chấp nhận dòng dự phòng trong bộ cũ để giữ khả năng mở dữ liệu đã lưu.
             std::string Ma;
-            if (!(S >> std::quoted(Ma)) || !D.DuPhong.Them(Ma)) Loi("Dong du phong khong hop le hoac trung ma");
+            if (!(S >> std::quoted(Ma)) || Ma.empty()) Loi("Dong du phong cu khong hop le");
         } else if (Loai == "END") DaKetThuc = true;
         else Loi("Loai dong khong duoc ho tro");
         HetDong(S);
@@ -432,7 +431,7 @@ std::array<std::string, 3> TachBoCsv(const AdminData& D) {
         } else if (Loai == "END") {
             for (auto& Tep : CacTep) CsvFile::GhiBanGhi(Tep, CacO);
         } else {
-            const int I = Loai == "QL" ? 0 : Loai == "DP" ? 1 : 2;
+            const int I = Loai == "QL" ? 0 : 2;
             CsvFile::GhiBanGhi(CacTep[I], CacO);
         }
     }

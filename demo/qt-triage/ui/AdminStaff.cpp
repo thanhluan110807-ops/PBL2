@@ -21,7 +21,7 @@
 #include <QVBoxLayout>
 
 namespace {
-QLabel* TruongHoSo(QGridLayout* Luoi, int Hang, int Cot, const QString& Ten, QLabel** Nhan = nullptr) {
+QLabel* TruongHoSo(QGridLayout* Luoi, int Hang, int Cot, const QString& Ten) {
     auto* Khung = new QWidget;
     auto* BoCuc = new QVBoxLayout(Khung);
     BoCuc->setContentsMargins(0,0,0,0);
@@ -32,7 +32,6 @@ QLabel* TruongHoSo(QGridLayout* Luoi, int Hang, int Cot, const QString& Ten, QLa
     BoCuc->addWidget(TieuDe);
     BoCuc->addWidget(GiaTri);
     Luoi->addWidget(Khung, Hang, Cot, Qt::AlignTop);
-    if (Nhan) *Nhan = TieuDe;
     return GiaTri;
 }
 }
@@ -74,8 +73,8 @@ void AdminPanel::TaoHoSoNhanSu(QVBoxLayout* CotHoSo, QPushButton*& Sua, QAction*
     auto* ChuyenNganh = new QGridLayout;
     ChuyenNganh->setColumnStretch(0, 1);
     ChuyenNganh->setColumnStretch(1, 1);
-    ChuyenMon = TruongHoSo(ChuyenNganh, 0, 0, "Chuyên khoa", &NhanChuyenMon);
-    KinhNghiemHoSo = TruongHoSo(ChuyenNganh, 0, 1, "Kinh nghiệm");
+    KinhNghiemHoSo = TruongHoSo(ChuyenNganh, 0, 0, "Kinh nghiệm");
+    ChuyenMon = TruongHoSo(ChuyenNganh, 0, 1, "Chuyên khoa");
     NoiDung->addLayout(ChuyenNganh);
 
     ThongTinBacSi = new QWidget;
@@ -148,14 +147,12 @@ void AdminPanel::HienHoSoNhanSu() {
                                               StaffPresenter::TenCapBac(N->LayCapBac())));
     KinhNghiemHoSo->setText(QString("%1 năm").arg(N->LaySoNamKinhNghiem()));
     ThongTinBacSi->setVisible(LaBacSi);
-    NhanChuyenMon->setText(LaBacSi ? "Chuyên khoa" : "Dự phòng");
+    ChuyenMon->parentWidget()->setVisible(LaBacSi);
     if (LaBacSi) {
         const auto& BS = static_cast<const BacSi&>(*N);
         ChuyenMon->setText(BS.LayChuyenKhoa().empty() ? "Chưa ghi nhận" : DemoUi::Chu(BS.LayChuyenKhoa()));
         NoiTru->setText(BS.LaBacSiNoiTru() ? "Có" : "Không");
         TruongCaHoSo->setText(BS.CoTheLamTruongCa() ? "Có" : "Không");
-    } else {
-        ChuyenMon->setText(DuLieu.DuPhong.Co(N->LayMaDinhDanh()) ? "Có" : "Không");
     }
     GioGhiNhan->setText(QString("%1 giờ").arg(N->LayGioLamTuan()));
     CapNhatDiemMetMoiHienTai(*N);

@@ -49,7 +49,7 @@ Không chạy đồng thời nhiều chương trình cùng sửa một bộ file
 | [patient.csv](patient.csv) | 16 bệnh nhân, có danh tính đầy đủ và hồ sơ vô danh có nhóm tuổi dự kiến |
 | [visit.csv](visit.csv) | 17 lượt khám, lịch sử đánh giá, bác sĩ khám, cận lâm sàng và trạng thái hai hàng chờ |
 | [nhan-su.csv](nhan-su.csv) | 12 bác sĩ, 12 điều dưỡng, 2 quản lý và nguyện vọng ca trực |
-| [trang-thai-nhan-su.csv](trang-thai-nhan-su.csv) | Điểm đã lưu, các bộ đếm và 4 nhân viên dự phòng |
+| [trang-thai-nhan-su.csv](trang-thai-nhan-su.csv) | Điểm đã lưu và các bộ đếm |
 | [lich-truc.csv](lich-truc.csv) | 23 ca, 67 phân công trong ba tuần |
 
 Ba CSV nhân sự và lịch trực được tự tìm cạnh Patient. File
@@ -83,7 +83,7 @@ Xem [định dạng và cách khôi phục](../docs/PHAN-B.md#csv-nhân-sự-và
    công dự kiến** mà vẫn giữ lịch cũ, rồi chọn dòng và xác nhận. Bộ lập lịch
    kiểm tra giờ nghỉ, ca đêm, giới hạn giờ và mệt mỏi như bình thường.
 7. **Thay ca/lưu:** trong tuần **23–29/11**, chọn **PC002** (BS05, CA-001), bấm tìm người thay;
-   BS09/BS10 là bác sĩ dự phòng cùng cấp bậc/chuyên khoa, có thể xác nhận thay.
+   Hệ thống xét toàn bộ bác sĩ cùng cấp bậc và chuyên khoa, rồi kiểm tra lịch để tìm người thay.
    Mẫu đã có PC-HUY-001 để xem lịch sử hủy. Bấm nút xanh **Lưu thay đổi**.
 8. **Ca dài và thiếu người:** mở tuần **30/11–06/12**. CA-015 là ca **12 giờ** đã xác nhận,
    CA-016 là ca **16 giờ** chờ xác nhận, CA-017 là ca **24 giờ** thiếu một
@@ -100,5 +100,4 @@ Xem [định dạng và cách khôi phục](../docs/PHAN-B.md#csv-nhân-sự-và
    tính đến lúc xem.
 
 Tuần **23–29/11** có 49 bản ghi phân công gồm **8 dự kiến, 40 đã xác nhận, 1 đã hủy**.
-Nhân viên dự phòng là BS09, BS10, DD09, DD10.
 Các số lượng và thứ tự trên mô tả dữ liệu ban đầu, sẽ đổi khi bạn thao tác.

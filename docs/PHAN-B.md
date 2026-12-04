@@ -36,7 +36,7 @@ bật khi dữ liệu thay đổi. Ghi lỗi giữ thay đổi trong RAM để l
 đã liên kết không đọc được, ứng dụng báo lỗi và chặn chỉnh sửa/lưu đè. Đóng
 ứng dụng khi có thay đổi chưa lưu vẫn có cảnh báo.
 
-Các nút **Lưu/Mở file**, **Xuất/Mở file nhân viên** và **Xuất/Mở file lịch riêng** đã được bỏ khỏi giao diện. Các API của `StaffFileManager`, `ScheduleFileManager`, `AdminPanel::LuuNhanSu/NapNhanSu` vẫn phục vụ code và kiểm thử. Khi nạp nhân viên qua API, chương trình kiểm tra liên kết ca, phân công và dự phòng trước khi thay dữ liệu; lỗi giữ nguyên dữ liệu hiện tại. Xuất riêng nhân viên không được coi là đã lưu toàn bộ snapshot.
+Các nút **Lưu/Mở file**, **Xuất/Mở file nhân viên** và **Xuất/Mở file lịch riêng** đã được bỏ khỏi giao diện. Các API của `StaffFileManager`, `ScheduleFileManager`, `AdminPanel::LuuNhanSu/NapNhanSu` vẫn phục vụ code và kiểm thử. Khi nạp nhân viên qua API, chương trình kiểm tra liên kết giữa nhân viên, ca và phân công trước khi thay dữ liệu. Nếu có lỗi, dữ liệu hiện tại được giữ nguyên. Xuất riêng nhân viên không được coi là đã lưu toàn bộ snapshot.
 
 ## Vì sao đọc vào dữ liệu tạm?
 
@@ -70,7 +70,7 @@ Mỗi file có dòng tiêu đề kèm phiên bản `1` và kết thúc bằng `E
 | File | Tiêu đề | Bản ghi |
 |---|---|---|
 | `nhan-su.csv` | `PBL2_NHAN_SU` | `QL` gồm mã quản lý và tên. `NV` gồm loại nhân viên, mã, tên, cấp bậc, kinh nghiệm, điểm nền, chuyên khoa, giờ mong muốn đầu/cuối, mong cuối tuần, nội trú, giới tính, cờ có ngày sinh, ngày/tháng/năm sinh. |
-| `trang-thai-nhan-su.csv` | `PBL2_TRANG_THAI_NHAN_SU` | `TT` gồm mã nhân viên, điểm đã lưu, giờ làm tuần, số ca đêm và cuối tuần trong tháng, cờ vừa trực đêm, cờ sàng lọc, giờ sàng lọc, cờ dùng đồng hồ, giờ bắt đầu và mốc đồng hồ. `DP` lưu mã dự phòng. |
+| `trang-thai-nhan-su.csv` | `PBL2_TRANG_THAI_NHAN_SU` | `TT` gồm mã nhân viên, điểm đã lưu, giờ làm tuần, số ca đêm và cuối tuần trong tháng, cờ vừa trực đêm, cờ sàng lọc, giờ sàng lọc, cờ dùng đồng hồ, giờ bắt đầu và mốc đồng hồ. |
 | `lich-truc.csv` | `PBL2_LICH_TRUC` | Tiêu đề có thêm ngày thứ Hai của tuần mở đầu. Dữ liệu gồm `CA` và `PC` với các cột như định dạng gộp bên dưới. |
 
 Mỗi `NV` phải có một `TT` cùng mã. Khi mở, ứng dụng ưu tiên bộ ba CSV. Bộ
@@ -98,7 +98,8 @@ cũ vào một ô. Dòng `END` kết thúc file; dữ liệu sau đó bị từ 
 
 Trạng thái phân công gồm `0` (Dự kiến), `1` (Đã xác nhận) và `3` (Đã hủy).
 Khi đọc dữ liệu cũ, chương trình chuyển trạng thái `2` (Đang trực) thành `1`.
-| `DP` | mã nhân viên dự phòng |
+
+Ứng dụng bỏ qua các dòng dự phòng `DP` khi mở dữ liệu cũ và bỏ các dòng này khỏi file khi lưu lại.
 
 Snapshot có ca của nhiều tuần dùng `PBL2_ADMIN_CSV,3,YYYY-MM-DD` hoặc
 `PBL2_ADMIN 6 YYYY-MM-DD` với cùng các cột. Tuần của ca được xác định theo

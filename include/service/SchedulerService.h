@@ -3,7 +3,6 @@
 #include "service/FatigueService.h"
 #include "repository/StaffRegistry.h"
 #include "model/Shift.h"
-#include "repository/StandbyPool.h"
 
 struct SchedulerRules {
     double GioToiDaTuan = 48;
@@ -31,8 +30,7 @@ public:
     Vector<ShiftAssignment> LapLichDuKien(int GioiHanLuot = 200000) const;
     Vector<ShiftAssignment> DeXuatTangCuong(const std::string& MaCa, int ThemBacSi, int ThemDieuDuong,
                                           int GioiHanLuot = 200000) const;
-    Vector<const NhanVienYTe*> TimNguoiThayCa(const std::string& MaPhanCong,
-                                           const StandbyPool* DuPhong = nullptr) const;
+    Vector<const NhanVienYTe*> TimNguoiThayCa(const std::string& MaPhanCong) const;
     static Vector<AssignmentRole> TimVaiTroConTrong(const Shift& Ca, const Schedule& Lich);
     static bool CoThePhanCong(const NhanVienYTe& NV, const Shift& Ca,
                              AssignmentRole VaiTro, const Schedule& Lich, const SchedulerRules& Luat,
@@ -43,6 +41,5 @@ public:
     static bool LichHopLe(const StaffRegistry& NhanSu, const Schedule& Lich, const SchedulerRules& Luat = {});
 
     static Vector<std::string> TimNguoiThay(const StaffRegistry& NhanSu, const Schedule& Lich,
-                                          int ViTriPhanCong, const SchedulerRules& Luat = {},
-                                          const StandbyPool* DuPhong = nullptr);
+                                          int ViTriPhanCong, const SchedulerRules& Luat = {});
 };

@@ -1,0 +1,34 @@
+# Bỏ qua các file thực thi (chạy chương trình)
+*.exe
+*.out
+*.app
+
+# Bỏ qua các file object sinh ra trong quá trình biên dịch
+*.o
+*.obj
+
+# Bỏ qua các file thư viện động/tĩnh
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+
+# Bỏ qua thư mục cấu hình cá nhân của VS Code
+.vscode/
+
+# Bỏ qua các file hệ thống tự sinh ra của Windows/Mac
+.DS_Store
+Thumbs.db
+
+# Thu muc build CMake cuc bo
+/build/
+/build-*/
+
+# Cache cua cong cu kiem tra Python
+__pycache__/
+*.py[cod]
+
+# Ban du phong va journal tu sinh khi demo tu dong cap nhat CSV
+*.csv.pbl2/
+.pbl2-nhan-su-lich/

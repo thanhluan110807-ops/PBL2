@@ -602,7 +602,7 @@ QTableWidget#staffTable::item { padding:5px 8px; }
     Sua->setToolTip("Mở biểu mẫu của nhân viên đã chọn.");
     auto* CapNhat = Nut(ThaoTacBieuMau,"Cập nhật theo mã","staffUpdate");
     CapNhat->setProperty("primary",true);
-    CapNhat->setToolTip("Kiểm tra hồ sơ mới với lịch hiện tại trước khi lưu.");
+    CapNhat->setToolTip("Cập nhật nhân viên có thể cần xếp lại lịch.");
     auto* Huy = Nut(ThaoTacBieuMau,"Hủy","staffCancel");
     connect(Huy,&QPushButton::clicked,this,[this] { ChonBieuMauNhanSu(false); });
     connect(NutThemNhanSu,&QPushButton::clicked,this,[this, Them, CapNhat] {
@@ -615,7 +615,6 @@ QTableWidget#staffTable::item { padding:5px 8px; }
         MaNV->setReadOnly(false);
         TenNV->clear();
         LoaiNV->setCurrentIndex(NhomNhanSu->currentIndex());
-        LoaiNV->setEnabled(true);
         CapNV->setCurrentIndex(0);
         KinhNghiem->setValue(0);
         ChuyenKhoa->clear();
@@ -639,7 +638,6 @@ QTableWidget#staffTable::item { padding:5px 8px; }
         MaNV->setReadOnly(true);
         TenNV->setText(QString::fromStdString(N.LayHoTen()));
         LoaiNV->setCurrentIndex(N.LayLoaiNhanVien()==StaffType::BacSi ? 0 : 1);
-        LoaiNV->setEnabled(false);
         CapNV->setCurrentIndex(CapNV->findData(static_cast<int>(N.LayCapBac())));
         GioMongDau->setValue(N.LayCaMongMuon().GioBatDau);
         GioMongCuoi->setValue(N.LayCaMongMuon().GioKetThuc);
@@ -1487,6 +1485,7 @@ void AdminPanel::LamMoiNhanSu() {
 
 void AdminPanel::ThemNhanSu(bool CapNhat) {
     try {
+        if (CapNhat && CoLichSu(DuLieu.Lich)) { BaoLoi("Khong sua nhan su lam mat lich su phan cong"); return; }
         if (!CapNhat && DuLieu.NhanSu->KichThuoc() >= 100) { BaoLoi("Toi da 100 nhan vien"); return; }
         const auto Ma = MaNV->text().trimmed().toStdString(), Ten = TenNV->text().trimmed().toStdString();
         const auto Cap = static_cast<CapBac>(CapNV->currentData().toInt());
@@ -1507,9 +1506,7 @@ void AdminPanel::ThemNhanSu(bool CapNhat) {
         const CaTrucMongMuon MongMuon{GioMongDau->value(),GioMongCuoi->value(),MongCuoiTuan->isChecked()};
         const auto* Cu = CapNhat ? DuLieu.NhanSu->Tim(Ma) : nullptr;
         if (LoaiNV->currentIndex() == 0) {
-            // Khi đổi cấp bậc nội trú, dùng cấp bậc mới để xác định điều kiện làm trưởng ca.
-            const bool NoiTru = Cu && Cu->LayLoaiNhanVien() == StaffType::BacSi &&
-                Cu->LayCapBac() != CapBac::BacSiNoiTru && static_cast<const BacSi*>(Cu)->LaBacSiNoiTru();
+            const bool NoiTru = Cu && Cu->LayLoaiNhanVien()==StaffType::BacSi && static_cast<const BacSi*>(Cu)->LaBacSiNoiTru();
             BacSi N(Ma,Ten,Cap,KinhNghiem->value(),ChuyenKhoa->text().trimmed().toStdString(),NoiTru,DiemNen->value(),MongMuon);
             GiuTrangThai(Cu,N);
             GhiNhanVien(N);

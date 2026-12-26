@@ -147,8 +147,7 @@ bool DemoWindow::ChonVaiTro() {
         const auto& DuLieu = QuanTri->LayDuLieu();
         ChonNhanVien->clear();
         if (LaQuanLy) {
-            for (int I = 0; I < DuLieu.DanhSachQuanLy.KichThuoc(); ++I) {
-                const QuanLy& Nguoi = DuLieu.DanhSachQuanLy[I];
+            for (const QuanLy& Nguoi : DuLieu.DanhSachQuanLy) {
                 const QString Ma = Chu(Nguoi.LayMaQuanLy());
                 ChonNhanVien->addItem(Ma + " · " + Chu(Nguoi.LayHoTen()), Ma);
             }

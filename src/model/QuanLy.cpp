@@ -3,8 +3,9 @@
 #include "util/My_stdexcept.h"
 
 QuanLy::QuanLy(const std::string& MaQuanLy, const std::string& HoTen)
-    : MaQuanLy(MaQuanLy), HoTen(HoTen) {
-    if (!MaHopLe(MaQuanLy) || HoTen.find_first_not_of(" \t\r\n\f\v") == std::string::npos)
+    : Person(MaQuanLy, HoTen) {
+    // Một mã quản lý phải dùng được khi xác nhận ca và phải có họ tên đi kèm.
+    if (!MaHopLe(MaQuanLy) || HoTen.empty())
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Ma hoac ho ten quan ly khong hop le");
 }
 

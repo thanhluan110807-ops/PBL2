@@ -176,7 +176,7 @@ int main() {
 
     // Cản lần thay file thứ ba để tạo đúng trạng thái của một lần ghi dở.
     std::filesystem::create_directory(LichCsv);
-    BoTach.DanhSachQuanLy.ThemCuoi(QuanLy("QL02", "Bình"));
+    BoTach.DanhSachQuanLy.Themcuoi(QuanLy("QL02", "Bình"));
     BoTach.Lich.PhanCong[0].XacNhan("QL02");
     PhaiLoi([&] { AdminFileManager::LuuBoCsv(TenThuMuc, BoTach); });
     std::filesystem::remove(LichCsv);

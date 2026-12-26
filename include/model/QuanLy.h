@@ -1,15 +1,12 @@
 #pragma once
+#include "model/Person.h"
 #include <string>
 
 
-class QuanLy {
-    std::string MaQuanLy;
-    std::string HoTen;
-
+// Mã định danh của Person cũng là mã dùng để xác nhận phân công.
+class QuanLy : public Person {
 public:
-    QuanLy() = default;
     QuanLy(const std::string& MaQuanLy, const std::string& HoTen);
     static bool MaHopLe(const std::string& MaQuanLy);
-    const std::string& LayMaQuanLy() const { return MaQuanLy; }
-    const std::string& LayHoTen() const { return HoTen; }
+    const std::string& LayMaQuanLy() const { return LayMaDinhDanh(); }
 };

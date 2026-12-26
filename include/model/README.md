@@ -11,7 +11,7 @@ Các file thuộc phạm vi phần B đã triển khai:
 | `NhanVienYTe.h` | Lớp trừu tượng chứa thông tin và trạng thái nhân viên y tế. |
 | `BacSi.h` | Quản lý chuyên khoa, nội trú và khả năng làm trưởng ca. |
 | `DieuDuong.h` | Quản lý điều dưỡng và thời gian trực sàng lọc. |
-| `QuanLy.h` | Lưu mã và họ tên của người quản lý. |
+| `QuanLy.h` | Kế thừa `Person` và dùng mã định danh làm mã quản lý. |
 | `Shift.h` | Lưu ca trực và kiểm tra thời gian, ca đêm, cuối tuần. |
 | `ShiftAssignment.h` | Lưu mã, vai trò, trạng thái và mã quản lý xác nhận một phân công. |
 | `DoctorParticipation.h` | Ghi bác sĩ thực sự tham gia khám, thời điểm và vai trò. |

@@ -90,12 +90,12 @@ bool CoNhieuTuan(const Schedule& Lich) {
 }
 void KiemTra(const AdminData& D) {
     if (!D.NhanSu || D.NhanSu->KichThuoc() > 100 || !TuanHopLe(D.TuanBatDau)) Loi("Nhan su hoac ngay thu Hai khong hop le");
-    if (D.DanhSachQuanLy.Rong() || D.DanhSachQuanLy.KichThuoc() > 100)
+    if (D.DanhSachQuanLy.Rong() || D.DanhSachQuanLy.Kichthuoc() > 100)
         Loi("Can tu 1 den 100 quan ly");
-    for (int I = 0; I < D.DanhSachQuanLy.KichThuoc(); ++I) {
-        const auto& Nguoi = D.DanhSachQuanLy[I];
+    for (const auto& Nguoi : D.DanhSachQuanLy) {
         if (!QuanLy::MaHopLe(Nguoi.LayMaQuanLy()) || D.TimQuanLy(Nguoi.LayMaQuanLy()) != &Nguoi)
             Loi("Ma quan ly khong hop le hoac trung ma");
+        if (Nguoi.LayHoTen().empty()) Loi("Ho ten quan ly khong duoc rong");
         KiemTraChuoi(Nguoi.LayMaQuanLy()); KiemTraChuoi(Nguoi.LayHoTen());
     }
     AdminFileManager::KiemTraLich(D.Lich, *D.NhanSu);
@@ -189,8 +189,7 @@ void GhiCsv(std::ostream& Tep, const std::string& NoiDung) {
 std::string GhiNoiDung(const AdminData& D) {
     std::ostringstream NoiDung;
     NoiDung << "PBL2_ADMIN " << (CoNhieuTuan(D.Lich) ? 6 : 5) << ' ' << D.TuanBatDau << '\n';
-    for (int I = 0; I < D.DanhSachQuanLy.KichThuoc(); ++I) {
-        const auto& Nguoi = D.DanhSachQuanLy[I];
+    for (const auto& Nguoi : D.DanhSachQuanLy) {
         NoiDung << "QL " << std::quoted(Nguoi.LayMaQuanLy()) << ' ' << std::quoted(Nguoi.LayHoTen()) << '\n';
     }
     for (int I = 0; I < D.NhanSu->KichThuoc(); ++I) StaffFileManager::GhiDong(NoiDung, D.NhanSu->Lay(I));
@@ -204,13 +203,13 @@ std::string GhiNoiDung(const AdminData& D) {
 
 AdminData::AdminData() {
 
-    DanhSachQuanLy.ThemCuoi(QuanLy("QL01", "Quản lý mẫu"));
+    DanhSachQuanLy.Themcuoi(QuanLy("QL01", "Quản lý mẫu"));
 }
 
 const QuanLy* AdminData::TimQuanLy(const std::string& Ma) const {
-    for (int I = 0; I < DanhSachQuanLy.KichThuoc(); ++I)
-        if (DanhSachQuanLy[I].LayMaQuanLy() == Ma) return &DanhSachQuanLy[I];
-    return nullptr;
+    return DanhSachQuanLy.Timtheo([&Ma](const QuanLy& Nguoi) {
+        return Nguoi.LayMaQuanLy() == Ma;
+    });
 }
 
 void AdminFileManager::KiemTraLich(const Schedule& Lich, const StaffRegistry& NhanSu) {
@@ -298,7 +297,7 @@ AdminData DocAdmin(std::istream& Tep, bool Csv, const std::string& DuongDan) {
     if (!(Dau >> Loai >> PhienBan >> D.TuanBatDau) || Loai != "PBL2_ADMIN" || PhienBan < 1 || PhienBan > 6)
         Loi("Sai dinh dang hoac phien ban");
     HetDong(Dau);
-    if (PhienBan >= 5) D.DanhSachQuanLy.XoaHet();
+    if (PhienBan >= 5) D.DanhSachQuanLy.Xoahet();
     bool DaKetThuc = false;
     int SoDong = 0;
     while (DocDong()) {
@@ -314,9 +313,9 @@ AdminData DocAdmin(std::istream& Tep, bool Csv, const std::string& DuongDan) {
             StaffFileManager::DocDong(S,*D.NhanSu,PhienBan>=4?3:PhienBan);
         } else if (Loai == "QL" && PhienBan >= 5) {
             std::string Ma, Ten;
-            if (!(S >> std::quoted(Ma) >> std::quoted(Ten)) || D.TimQuanLy(Ma) || D.DanhSachQuanLy.KichThuoc() >= 100)
+            if (!(S >> std::quoted(Ma) >> std::quoted(Ten)) || D.TimQuanLy(Ma) || D.DanhSachQuanLy.Kichthuoc() >= 100)
                 Loi("Dong quan ly khong hop le, trung ma hoac qua 100 quan ly");
-            D.DanhSachQuanLy.ThemCuoi(QuanLy(Ma,Ten));
+            D.DanhSachQuanLy.Themcuoi(QuanLy(Ma,Ten));
         } else if (Loai == "CA" && PhienBan>=4) {
             if (PhienBan < 6 && D.Lich.CacCa.KichThuoc()>=32) Loi("Qua 32 ca");
             D.Lich.CacCa.ThemCuoi(ScheduleFileManager::DocCa(S));

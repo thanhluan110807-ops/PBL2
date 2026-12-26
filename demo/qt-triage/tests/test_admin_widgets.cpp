@@ -475,7 +475,7 @@ int main(int argc, char** argv) {
     assert(Tuan->date() == NgayCu && !NhanMaCa->isVisible() && !NutLuu->isEnabled());
     W.findChild<QTabWidget*>()->setCurrentIndex(0);
     auto DuLieuHaiQuanLy = AdminFileManager::Doc(Tep.toStdString());
-    DuLieuHaiQuanLy.DanhSachQuanLy.ThemCuoi(QuanLy("QL02", "Quản lý thay ca"));
+    DuLieuHaiQuanLy.DanhSachQuanLy.Themcuoi(QuanLy("QL02", "Quản lý thay ca"));
     AdminFileManager::Luu(Tep.toStdString(), DuLieuHaiQuanLy);
     assert(W.NapTep(Tep));
     W.DatMaQuanLy("QL02");

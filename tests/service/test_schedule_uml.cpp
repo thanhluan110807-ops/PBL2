@@ -4,6 +4,8 @@
 #include "service/SchedulerService.h"
 #include "model/BacSi.h"
 #include "model/DieuDuong.h"
+#include "model/Gender.h"
+#include "model/Person.h"
 #include "model/QuanLy.h"
 #include "model/Visit.h"
 #include "util/My_stdexcept.h"
@@ -58,6 +60,7 @@ int main() {
     auto Thay=SchedulerService(N,R).TimNguoiThayCa(Ma);
     assert(Thay.KichThuoc()==1 && Thay[0]->LayMaDinhDanh()=="B2");
     PhaiLoi([] { QuanLy("QL 01", "Quản lý"); });
+    PhaiLoi([] { QuanLy("QL01", ""); });
     PhaiLoi([&] { R.XacNhanPhanCong(Ma,N,"QL 01"); });
     assert(DiaChi->LayTrangThai()==AssignmentStatus::DuKien);
     R.XacNhanPhanCong(Ma,N,"QL01"); assert(R.TimPhanCong(Ma)==DiaChi);
@@ -110,7 +113,11 @@ int main() {
     assert(DongDaChuyen.str() == "PC \"P-CU\" \"B1\" \"S\" 1 1 0 \"\" \"QL01\"\n");
 
     AdminData A;
-    A.DanhSachQuanLy.ThemCuoi(QuanLy("QL02", "Nguyễn, \"Bình\""));
+    QuanLy NguoiQuanLy("QL02", "Bình");
+    Person& Nguoi = NguoiQuanLy;
+    Nguoi.CapNhatThongTinCaNhan("Nguyễn, \"Bình\"", Gender::ChuaXacDinh);
+    assert(Nguoi.LayMaDinhDanh() == NguoiQuanLy.LayMaQuanLy());
+    A.DanhSachQuanLy.Themcuoi(NguoiQuanLy);
     for (int I=0; I<N.KichThuoc(); ++I) A.NhanSu->Them(N.Lay(I));
     A.Lich.CacCa.ThemCuoi(C);
     for (int I=0; I<R.SoPhanCong(); ++I) A.Lich.PhanCong.ThemCuoi(R.LayPhanCong(I));
@@ -126,6 +133,8 @@ int main() {
     assert(Csv.Lich.PhanCong[0].LayMaQuanLyXacNhan()=="QL01");
     assert(Csv.Lich.PhanCong[2].LayMaQuanLyXacNhan()=="QL02");
     assert(Csv.TimQuanLy("QL02") && Csv.TimQuanLy("QL02")->LayHoTen()=="Nguyễn, \"Bình\"");
+    A.DanhSachQuanLy.Cuoi().CapNhatThongTinCaNhan("", Gender::ChuaXacDinh);
+    PhaiLoi([&] { AdminFileManager::Luu(TepCsv, A); });
 
     Patient BenhNhan("BN","Nguoi benh"); BenhNhan.DatNhomTuoiDuKien(NhomTuoi::Tu13Den64);
     Visit V("V","BN",Tuan,"Dau dau");

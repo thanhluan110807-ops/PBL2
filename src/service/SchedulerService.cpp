@@ -203,7 +203,8 @@ Vector<std::string> SchedulerService::TimNguoiThay(const StaffRegistry& NhanSu, 
     Vector<std::string> KQ;
     for (int I = 0; I < NhanSu.KichThuoc(); ++I) {
         const auto& NV = NhanSu.Lay(I);
-        if (NV.LayMaDinhDanh() == P.MaNhanVien || NV.LayCapBac() != Cu.LayCapBac()) continue;
+        if (NV.LayMaDinhDanh() == P.MaNhanVien || NV.LayLoaiNhanVien() != Cu.LayLoaiNhanVien()) continue;
+        if (P.VaiTro != AssignmentRole::TruongCa && NV.LayCapBac() != Cu.LayCapBac()) continue;
         if (NV.LayLoaiNhanVien() == StaffType::BacSi &&
             static_cast<const BacSi&>(NV).LayChuyenKhoa() != static_cast<const BacSi&>(Cu).LayChuyenKhoa()) continue;
         if (CoThePhanCong(NV, Ca, P.VaiTro, Tam, Luat)) KQ.ThemCuoi(NV.LayMaDinhDanh());
@@ -290,7 +291,8 @@ Vector<const NhanVienYTe*> SchedulerService::TimNguoiThayCa(const std::string& M
     Vector<const NhanVienYTe*> KQ;
     for (int I=0; I<NhanSu->KichThuoc(); ++I) {
         const auto& N=NhanSu->Lay(I);
-        if (N.LayMaDinhDanh()==P.MaNhanVien || N.LayLoaiNhanVien()!=Cu->LayLoaiNhanVien() || N.LayCapBac()!=Cu->LayCapBac()) continue;
+        if (N.LayMaDinhDanh()==P.MaNhanVien || N.LayLoaiNhanVien()!=Cu->LayLoaiNhanVien()) continue;
+        if (P.VaiTro != AssignmentRole::TruongCa && N.LayCapBac()!=Cu->LayCapBac()) continue;
         if (N.LayLoaiNhanVien()==StaffType::BacSi && static_cast<const BacSi&>(N).LayChuyenKhoa()!=static_cast<const BacSi*>(Cu)->LayChuyenKhoa()) continue;
         if (CoThePhanCong(N,*Lich->TimCaTruc(P.MaCa),P.VaiTro,Tam,{},LichLanCan)) KQ.ThemCuoi(&N);
     }

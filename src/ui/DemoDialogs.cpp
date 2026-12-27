@@ -594,6 +594,7 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
 
     while (const Visit *V = Registry.TimLanKham(MaLanKham)) {
         const Patient *P = Registry.TimBenhNhan(V->LayMaBenhNhan());
+        const VisitStatus T = V->LayTrangThai();
         KhungHop K(this, "Chi tiết lần khám", "Thông tin tiếp nhận và diễn biến lần khám.", true);
         K.Hop.setObjectName("chiTietDialog");
         ThemThongTin(K.NoiDung,"Mã lần khám",Chu(MaLanKham),"chiTietMaLanKham");
@@ -603,7 +604,7 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
         ThemThongTin(K.NoiDung,"Trạng thái",TenTrangThai(*V),"chiTietTrangThai");
         ThemThongTin(K.NoiDung,"Triệu chứng",Chu(V->LayTrieuChungChinh()),"chiTietTrieuChung");
         ThemThongTin(K.NoiDung,"Tiếp nhận",ThoiDiem(V->LayThoiDiemTiepNhan())+" (UTC+7)","chiTietTiepNhan");
-        if (Trang == TrangHangCho) {
+        if (T == VisitStatus::ChoKhamLanDau || T == VisitStatus::ChoKhamQuayLai) {
             const auto Hang = DichVu.LayTrangThaiHangCho();
             for (int I = 0; I < Hang.CacMuc.KichThuoc(); ++I) {
                 const auto& Muc = Hang.CacMuc[I];
@@ -614,7 +615,7 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
                 }
             }
         }
-        if (V->LayTrangThai() == VisitStatus::DaKetThuc) {
+        if (T == VisitStatus::DaKetThuc) {
             const auto Luc = V->LayThoiDiemKetThuc();
             ThemThongTin(K.NoiDung, "Thời điểm kết thúc",
                          Luc ? ThoiDiem(Luc) + " (UTC+7)" : "Chưa ghi nhận", "chiTietKetThuc");
@@ -631,7 +632,6 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
                 connect(N, &QPushButton::clicked, &K.Hop, [&, So] { HanhDong = So; K.Hop.accept(); });
             };
             Them("Hồ sơ bệnh nhân", "suaHoSo", 1);
-            const VisitStatus T = V->LayTrangThai();
             if (CoTheSuaLanKham(*V)) Them("Chỉnh sửa lần khám", "suaLanKham", 7);
             if (LaDieuDuongThaoTac() && (T == VisitStatus::ChoKhamLanDau || T == VisitStatus::ChoKhamQuayLai))
                 Them(V->SoDanhGia() ? "Đánh giá lại" : "Đánh giá ban đầu", "danhGia", 2);

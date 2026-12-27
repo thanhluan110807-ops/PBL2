@@ -57,7 +57,6 @@ Vector<AssignmentRole> SchedulerService::TimVaiTroConTrong(const Shift& Ca, cons
     const int SoBacSiConThieu = Ca.SoBacSi - SoNguoi.BacSi;
     Vector<AssignmentRole> VaiTro;
     if (ThieuTruongCa && SoBacSiConThieu > 0) VaiTro.ThemCuoi(AssignmentRole::TruongCa);
-    // Giữ một chỗ cho trưởng ca nếu ca yêu cầu mà chưa có người.
     if (SoBacSiConThieu > (ThieuTruongCa ? 1 : 0)) VaiTro.ThemCuoi(AssignmentRole::BacSi);
     if (SoNguoi.DieuDuong < Ca.SoDieuDuong) VaiTro.ThemCuoi(AssignmentRole::DieuDuong);
     return VaiTro;
@@ -289,7 +288,6 @@ Vector<const NhanVienYTe*> SchedulerService::TimNguoiThayCa(const std::string& M
         if (Khac.LayMaPhanCong()!=M && Khac.DangHieuLuc()) Tam.PhanCong.ThemCuoi(Khac);
     }
     Vector<const NhanVienYTe*> KQ;
-    // Xét toàn bộ nhân sự theo vai trò, chuyên môn và lịch đã phân công.
     for (int I=0; I<NhanSu->KichThuoc(); ++I) {
         const auto& N=NhanSu->Lay(I);
         if (N.LayMaDinhDanh()==P.MaNhanVien || N.LayLoaiNhanVien()!=Cu->LayLoaiNhanVien() || N.LayCapBac()!=Cu->LayCapBac()) continue;

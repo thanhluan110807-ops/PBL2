@@ -26,7 +26,6 @@ const std::string& Patient::LayTienSuBenh() const { return TienSuBenh; }
 bool Patient::CoNhomTuoiDuKien() const { return NhomTuoiDuKien != NhomTuoi::ChuaXacDinh; }
 NhomTuoi Patient::LayNhomTuoiDuKien() const { return NhomTuoiDuKien; }
 void Patient::DatNhomTuoiDuKien(NhomTuoi Nhom, NhomTuoi ThuHai) {
-    // Kiểm tra trước khi gán để dữ liệu cũ được giữ khi đầu vào sai.
     KiemTraCapNhomTuoi(Nhom, ThuHai);
     NhomThuHai = ThuHai;
     NhomTuoiDuKien = Nhom;
@@ -55,7 +54,6 @@ void Patient::CapNhatHoSo(const std::string& SoCanCuoc, const std::string& HoTen
                            Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien, NhomTuoi ThuHai) {
     if (HoTen.empty() && !LayHoTen().empty())
         throw My_stdexcept(My_stdexcept::LoaiLoi::DoiSoKhongHopLe, "Ho ten khong duoc rong");
-    // Chuẩn bị trên bản sao để mọi thông tin cùng được cập nhật hoặc cùng giữ lại.
     Patient Moi(*this);
     if (NgaySinh != nullptr) Moi.CapNhatThongTinCaNhan(HoTen, GioiTinh, *NgaySinh);
     else Moi.CapNhatThongTinCaNhan(HoTen, GioiTinh);

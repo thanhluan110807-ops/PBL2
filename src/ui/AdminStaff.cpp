@@ -197,6 +197,5 @@ void AdminPanel::CuonDenNhanSu(QWidget* Dich) {
 
 void AdminPanel::CapKichThuocTrangNhanSu() {
     auto* Trang = CacTrang ? CacTrang->widget(0) : CacTab->widget(0);
-    // Hồ sơ đổi chiều cao khi chọn người hoặc mở biểu mẫu.
     if (Trang) QCoreApplication::postEvent(Trang, new QEvent(QEvent::LayoutRequest));
 }

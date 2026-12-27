@@ -46,7 +46,6 @@ public:
     void BoSungDanhTinh(const std::string& SoCanCuoc, const std::string& HoTen,
                        Gender GioiTinh, const Date& NgaySinh);
 
-    // Ngày sinh rỗng cho phép cập nhật nhóm tuổi của hồ sơ chưa rõ danh tính.
     void CapNhatHoSo(const std::string& SoCanCuoc, const std::string& HoTen,
                     Gender GioiTinh, const Date* NgaySinh, NhomTuoi NhomDuKien,
                     NhomTuoi ThuHai = NhomTuoi::ChuaXacDinh);

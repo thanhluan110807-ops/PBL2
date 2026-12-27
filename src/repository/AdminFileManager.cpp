@@ -48,7 +48,6 @@ bool AdminFileManager::ChuyenMaCaCu(Schedule& Lich) {
     for (int I = 0; I < Lich.CacCa.KichThuoc(); ++I) {
         const Shift Ca = Lich.CacCa[I];
         const std::string MaCu = Ca.LayMaCaTruc();
-        // Chỉ chuyển mã mẫu cũ, không đổi mã tùy chỉnh của người dùng.
         if (MaCu.size() < 5 || MaCu[0] != 'T' || MaCu[1] < '2' || MaCu[1] > '8' ||
             (MaCu.substr(2) != "-SANG" && MaCu.substr(2) != "-DEM")) continue;
         const std::string MaMoi = TaoMaCa(Lich);
@@ -116,14 +115,12 @@ void DoiMaCaChuNhat(Schedule& Lich) {
     for (int I = 0; I < Lich.CacCa.KichThuoc(); ++I) {
         auto& Ca = Lich.CacCa[I];
         const auto MaCu = Ca.LayMaCaTruc();
-        // Mã T8 của bộ mẫu cũ chỉ đổi khi ca bắt đầu vào Chủ nhật.
         if ((MaCu != "T8-SANG" && MaCu != "T8-DEM") || Ca.LayPhutBatDau() / 1440 != 6) continue;
         const std::string MaGoc = "CN" + MaCu.substr(2);
         std::string MaMoi = MaGoc;
         for (int So = 2; CoMaCa(MaMoi); ++So)
             MaMoi = MaGoc + "-" + std::to_string(So);
         Ca = Shift::TuThoiDiem(MaMoi, Ca.LayBatDau(), Ca.LayKetThuc(), Ca.SoBacSi, Ca.SoDieuDuong, Ca.CanTruongCa);
-        // Giữ nguyên bản ghi phân công, chỉ chuyển tham chiếu sang mã mới.
         for (int J = 0; J < Lich.PhanCong.KichThuoc(); ++J)
             if (Lich.PhanCong[J].MaCa == MaCu) Lich.PhanCong[J].MaCa = MaMoi;
     }
@@ -236,7 +233,6 @@ void AdminFileManager::KiemTraLich(const Schedule& Lich, const StaffRegistry& Nh
             Loi("Nhan vien co hai ca cung gio bat dau");
     }
 
-    // Registry kiểm tra trong từng tuần. Ở ranh giới tuần vẫn phải đủ giờ nghỉ.
     const SchedulerRules Luat;
     auto Truoc = CaTheoNhanVien.end();
     for (auto Sau = CaTheoNhanVien.begin(); Sau != CaTheoNhanVien.end(); ++Sau) {
@@ -338,7 +334,6 @@ AdminData DocAdmin(std::istream& Tep, bool Csv, const std::string& DuongDan) {
             if (D.Lich.PhanCong.KichThuoc() >= 128) Loi("Toi da 128 phan cong");
             D.Lich.PhanCong.ThemCuoi(P);
         } else if (Loai == "DP") {
-            // Chấp nhận dòng dự phòng trong bộ cũ để giữ khả năng mở dữ liệu đã lưu.
             std::string Ma;
             if (!(S >> std::quoted(Ma)) || Ma.empty()) Loi("Dong du phong cu khong hop le");
         } else if (Loai == "END") DaKetThuc = true;
@@ -389,7 +384,6 @@ constexpr auto ThuMucGhi = ".pbl2-nhan-su-lich";
 constexpr auto NhatKyGhi = "pending.csv";
 constexpr auto NoiDungNhatKy = "PBL2_ADMIN_PENDING,1\n";
 
-// Vị trí trong dòng NV cũ, để dùng lại bộ đọc và kiểm tra hồ sơ hiện có.
 constexpr std::array<int, 16> CotHoSo = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 19, 20, 21, 22, 23};
 constexpr std::array<int, 10> CotTrangThai = {11, 12, 13, 14, 15, 17, 18, 24, 25, 26};
 
@@ -556,7 +550,6 @@ void AdminFileManager::LuuBoCsv(const std::string& ThuMuc, const AdminData& D) {
     CsvFile::DongBoThuMuc(ThuMuc);
     for (std::size_t I = 0; I < CacTep.size(); ++I)
         CsvFile::GhiFileAnToan((Kho / TenTep[I]).u8string(), CacTep[I]);
-    // Chỉ công bố nhật ký sau khi cả ba bản mới đã được ghi đầy đủ.
     CsvFile::GhiFileAnToan((Kho / NhatKyGhi).u8string(), NoiDungNhatKy);
     HoanTatGhi(ThuMucCsv);
 }

@@ -111,7 +111,6 @@ void KiemTra(const PatientRegistry& R, const Vector<BanChupLanKham>& CacLan, con
     Tam.KhoiPhucLanKham(CacLan);
     TriageService T(Tam); T.KhoiPhucHangCho(Hang);
 }
-// Từ v7, ô cuối của bản ghi đo chứa tâm trương. Ô trống biểu thị chưa ghi nhận.
 VitalSigns DocSinhHieu(const Vector<std::string>& D, int Dau, int PhienBan) {
     const int Tim = DocInt(D[Dau]), TamThu = DocInt(D[Dau + 1]), Tho = DocInt(D[Dau + 2]);
     const double Oxy = DocThuc(D[Dau + 3]);
@@ -206,7 +205,6 @@ void VisitFileManager::LuuLanKham(const PatientRegistry& R,const TriageService& 
                     std::to_string(S.LayHuyetApTamThu()),std::to_string(S.LayNhipTho()),SoThuc(S.LaySpo2()),
                     std::to_string(S.LayDiemGcs()),std::to_string(A.LayMuc()),TamTruong});
             } else {
-                // Giữ căn cứ tuổi và kết quả lịch sử khi ghi lại bản ghi cũ.
                 Ghi(Ra,{"DANHGIA",V.MaLanKham,std::to_string(A.LayThoiDiemDanhGia()),std::to_string(A.LayTuoi()),
                     A.LaTuoiUocLuong()?"1":"0",A.LayMaDieuDuong(),std::to_string(S.LayNhipTim()),std::to_string(S.LayHuyetApTamThu()),
                     std::to_string(S.LayNhipTho()),SoThuc(S.LaySpo2()),std::to_string(S.LayDiemGcs()),std::to_string(A.LayMuc()),TamTruong});
@@ -261,7 +259,6 @@ TrangThaiHangCho VisitFileManager::DocLanKham(PatientRegistry& R,const std::stri
                     SoCot(D, PhienBan >= 8 ? 7 : 6); BanChupLanKham V;
                     V.MaLanKham=D[1]; V.MaBenhNhan=D[2]; V.ThoiDiemTiepNhan=DocLuc(D[3]);
                     V.TrangThai=DocTrangThai(D[4]); V.TrieuChungChinh=D[5];
-                    // Các file cũ và ô trống trong v8 không có mốc kết thúc.
                     if (PhienBan >= 8 && !D[6].empty()) {
                         V.ThoiDiemKetThuc = DocLuc(D[6]);
                         if (V.ThoiDiemKetThuc <= 0) Loi("Thoi diem ket thuc khong hop le");

@@ -102,7 +102,6 @@ BanGhiBenhNhan ChuyenBanGhi(const Vector<std::string>& CacTruong, bool LaFileCu,
     BanGhi.NhomMau = DocNhomMau(CacTruong[5]);
     BanGhi.DiUng = CacTruong[6];
     BanGhi.TienSu = CacTruong[7];
-    // File cũ giữ được ý nghĩa tuổi 0 khi chuyển sang nhóm dưới 1 tuổi.
     if (!CacTruong[8].empty())
         BanGhi.NhomDuKien = LaFileCu ? NhomTuoiTheoTuoi(DocTuoi(CacTruong[8])) : DocNhomTuoi(CacTruong[8]);
     if (SoCot == 10) BanGhi.ThuHai = DocNhomTuoi(CacTruong[9]);

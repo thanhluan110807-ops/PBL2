@@ -46,7 +46,6 @@ bool DocBoFileGanNhat(const std::string &ThuMuc, std::string &TepPatient, std::s
             const auto DuongDan = QFileInfo(MauCu.absoluteFilePath(Ten)).canonicalFilePath();
             return !DuongDan.isEmpty() && QFileInfo(QString::fromStdString(Tep)).canonicalFilePath() == DuongDan;
         };
-        // Chỉ chuyển liên kết của bộ mẫu cũ cùng checkout. Các CSV cũ vẫn nằm tại chỗ.
         if (LaTepMauCu(TepPatient, "patient.csv") && LaTepMauCu(TepVisit, "visit.csv")) {
             for (const auto* Ten : {"patient.csv", "visit.csv", "nhan-su.csv", "trang-thai-nhan-su.csv", "lich-truc.csv"})
                 if (!QFileInfo(Mau.absoluteFilePath(QString::fromLatin1(Ten))).isFile()) return true;

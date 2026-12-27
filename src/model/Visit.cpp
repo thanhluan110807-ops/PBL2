@@ -69,7 +69,6 @@ bool CoMaBacSi(const Vector<std::string>& DanhSach, const std::string& MaBacSi) 
     return false;
 }
 
-// Dùng cùng kiểm tra khi thêm vào Visit và khi đọc lại lịch sử từ CSV.
 void KiemTraDanhGiaKeTiep(const TriageAssessment& A, std::time_t LucNhan, const TriageAssessment* Truoc) {
     if (A.LayMuc() < 1 || A.LayMuc() > 5 || A.LayThoiDiemDanhGia() < LucNhan ||
         (Truoc && A.LayThoiDiemDanhGia() < Truoc->LayThoiDiemDanhGia()))
@@ -78,7 +77,6 @@ void KiemTraDanhGiaKeTiep(const TriageAssessment& A, std::time_t LucNhan, const 
         BaoLoi("Cần xác nhận mức phân loại");
     if (A.LaDanhGiaBacSiKhiCho() && (!Truoc || !Truoc->CanDanhGiaLai()))
         BaoLoi("Đánh giá của bác sĩ tại hàng chờ phải theo sau một lượt cần đánh giá lại");
-    // Sau khi có cờ xem lại, cần xác nhận mức mới. Lý do được kiểm tra khi chọn mức.
     if (Truoc && Truoc->CanDanhGiaLai() && !A.DaXacNhanMuc())
         BaoLoi("Cần xác nhận mức sau khi đánh giá lại");
 }
@@ -93,7 +91,6 @@ bool LaBacSiPhuTrachLucDanhGia(const Vector<DoctorParticipation>& LichSu, const 
         if (Luc != 0 && Luc < A.LayThoiDiemDanhGia())
             CoThePhuTrach = DungMa;
         else
-            // Cùng giây hoặc thiếu giờ trong dữ liệu cũ: thứ tự với lần đo chưa chắc chắn.
             CoThePhuTrach = CoThePhuTrach || DungMa;
     }
     return CoThePhuTrach;
@@ -106,11 +103,10 @@ bool CoTheDangChoLucDanhGia(const BanChupLanKham& V, std::time_t Luc, bool DaCoD
         const auto Moc = BacSi[I].LayThoiDiemThamGia();
         if (Moc != 0 && Moc < Luc) DaVaoKham = true;
     }
-    if (!DaVaoKham) return true; // Có thể vẫn đang chờ lần đầu.
+    if (!DaVaoKham) return true;
 
-    // Muốn quay lại hàng, chỉ định CLS đầu tiên phải có thể xảy ra trước lần đo.
     if (V.CanLamSang.Rong() || !V.CanLamSang[0].DaCoKetQua()) return false;
-    bool CoTheDaChiDinh = BacSi.Rong(); // Bản chụp cũ chỉ có danh sách mã.
+    bool CoTheDaChiDinh = BacSi.Rong();
     for (int I = 0; I < BacSi.KichThuoc(); ++I) {
         const auto Moc = BacSi[I].LayThoiDiemThamGia();
         if (Moc != 0 && Moc > Luc) break;
@@ -119,8 +115,6 @@ bool CoTheDangChoLucDanhGia(const BanChupLanKham& V, std::time_t Luc, bool DaCoD
     if (!CoTheDaChiDinh) return false;
     if (V.TrangThai == VisitStatus::ChoKhamQuayLai || V.TrangThai == VisitStatus::DaHuy) return true;
 
-    // Để từ hàng quay lại sang đang khám/CLS/kết thúc phải có lần gọi sau đó.
-    // Giữ khả năng cùng giây hoặc thiếu thời điểm vì file không lưu giờ trả CLS.
     if (BacSi.Rong()) return true;
     const auto MocCuoi = BacSi[BacSi.KichThuoc() - 1].LayThoiDiemThamGia();
     return MocCuoi == 0 || MocCuoi >= Luc;
@@ -203,7 +197,6 @@ void KiemTraLichSuCanLamSang(const BanChupLanKham& BanChup) {
     }
 }
 
-// Mốc kết thúc phải từ lúc tiếp nhận trở đi và không trước diễn biến đã ghi.
 void KiemTraMocKetThuc(std::time_t Luc, std::time_t LucNhan,
                        const Vector<TriageAssessment>& DanhGia,
                        const Vector<DoctorParticipation>& BacSi) {
@@ -278,7 +271,6 @@ TriageAssessment::TriageAssessment(const VitalSigns& SinhHieu, NhomTuoi Nhom,
       ThoiDiemDanhGia(ThoiDiemDanhGia), MaNguoiDanhGia(MaDieuDuong) {
     LayMaNhomTuoi(Nhom);
     if (Nhom == NhomTuoi::ChuaXacDinh) BaoLoi("Chua co nhom tuoi de danh gia");
-    // Trong nhóm 1–5, mức khẩn cấp cao nhất đạt tại ngưỡng 70 + 2 * 5 = 80.
     Muc = MucNhomChinh = TinhMuc(SinhHieu, Nhom, 80);
 }
 TriageAssessment TriageAssessment::TuDuLieuTuoi(const VitalSigns& S, int Tuoi, NhomTuoi Chinh,
@@ -310,7 +302,6 @@ void TriageAssessment::XacNhan(int MucChon, const std::string& GhiChu, bool YeuC
     if (MaNguoiDanhGia.find_first_not_of(" \t\r\n") == std::string::npos) BaoLoi("Thiếu người xác nhận");
     if (SinhHieu.CoDauHieuNguyCap() && MucChon != 1) BaoLoi("Có dấu hiệu nguy cấp, cần xử trí ngay ở mức 1");
     const int MucGoiY = LayMucDeXuat();
-    // Mức 0 biểu thị chưa có một gợi ý chung để so sánh.
     if (GhiChu.find_first_not_of(" \t\r\n") == std::string::npos) {
         if (LaBacSi) BaoLoi("Thiếu nội dung xác nhận của bác sĩ");
         if (MucGoiY > 0 && MucChon != MucGoiY)
@@ -503,7 +494,6 @@ void Visit::BatDauKham(const std::string& MaBacSi) {
 }
 void Visit::BatDauKham(const DoctorParticipation& P) {
     if (LichSuDanhGia.Rong()) SaiTrangThai();
-    // Mốc gọi khám mới phải phù hợp với đánh giá tại hàng chờ đã ghi trước đó.
     for (int I = SoDanhGia() - 1; I >= 0; --I) {
         const auto& A = LichSuDanhGia[I];
         if (!A.LaDanhGiaBacSiKhiCho()) continue;

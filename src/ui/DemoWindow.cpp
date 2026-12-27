@@ -381,7 +381,6 @@ void DemoWindow::DoDuLieu() {
     }
     const bool LaHang = Trang == TrangHangCho;
     const auto Hang = DichVu.LayDanhSachCho();
-    // Danh sách chú ý luôn xét toàn bộ hàng, kể cả khi đang lọc một mức khác.
     CacLuotCanChuY->clear();
     if (LaHang) {
         CacLuotCanChuY->addItem("");

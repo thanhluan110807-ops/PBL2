@@ -180,7 +180,6 @@ QComboBox* TaoNhomTuoi(KhungHop& K, NhomTuoi Nhom = NhomTuoi::ChuaXacDinh) {
     K.Form->addRow("Nhóm tuổi dự kiến", Chon);
     return Chon;
 }
-// Chỉ cho chọn nhóm kề nhóm chính để tránh ghi một khoảng tuổi rời rạc.
 QComboBox* TaoNhomThuHai(KhungHop& K, QComboBox* Chinh) {
     auto* ThuHai = new QComboBox;
     ThuHai->setObjectName("NhomTuoiThuHai");
@@ -470,7 +469,6 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
         bool HopLe = false; const double S = QString(Spo->text()).replace(',', '.').toDouble(&HopLe);
         if (!HopLe) BaoLoi("Nhập SpO₂ hợp lệ");
         const int Tim = DocSo(Mach), Ap = DocSo(Ha), NhipTho = DocSo(Tho), DiemGcs = DocSo(Gcs);
-        // Ô trống giữ trạng thái chưa ghi nhận tâm trương.
         if (TamTruong->text().trimmed().isEmpty()) return VitalSigns(Tim, Ap, NhipTho, S, DiemGcs);
         return VitalSigns(Tim, Ap, NhipTho, S, DiemGcs, DocSo(TamTruong));
     };
@@ -486,7 +484,6 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
         bool CoGcs = false, CoSpo = false;
         const int Diem = Gcs->text().toInt(&CoGcs);
         const double Oxy = QString(Spo->text()).replace(',', '.').toDouble(&CoSpo);
-        // Hiện dấu hiệu chung ngay khi nhập, kể cả lúc các ô khác còn trống.
         const bool NguyCap = (CoGcs && VitalSigns::GcsNguyCap(Diem)) || (CoSpo && VitalSigns::Spo2NguyCap(Oxy));
         QString TomTat;
         int Muc = 0;
@@ -499,7 +496,6 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
         } catch (const My_stdexcept&) {
             TomTat = "Nhập đủ sinh hiệu hợp lệ để xem gợi ý.";
         }
-        // Tách thao tác tự điền khỏi mức mà nhân viên đã chủ động chọn.
         const QSignalBlocker ChanTuDien(ChonMuc);
         if (NguyCap) {
             ChonMuc->setCurrentIndex(1);
@@ -573,7 +569,6 @@ void DemoWindow::MoLichSuNhanVien(const NhanVienYTe &NhanVien) {
         for (int I = 0; I < KetQua.KichThuoc(); ++I) {
             const auto& Kq = KetQua[I];
             const auto& MaLanKham = Kq.HoSo.LanKham->LayMaLanKham();
-            // Kết quả của mỗi lượt xếp từ lần đo mới nhất đến cũ nhất.
             if (!DaHien.Them(MaLanKham, true)) continue;
 
             const auto& BenhNhan = *Kq.HoSo.BenhNhan;
@@ -609,7 +604,6 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
         ThemThongTin(K.NoiDung,"Triệu chứng",Chu(V->LayTrieuChungChinh()),"chiTietTrieuChung");
         ThemThongTin(K.NoiDung,"Tiếp nhận",ThoiDiem(V->LayThoiDiemTiepNhan())+" (UTC+7)","chiTietTiepNhan");
         if (Trang == TrangHangCho) {
-            // Hàng quay lại có mốc vào hàng riêng sau khi ghi kết quả cận lâm sàng.
             const auto Hang = DichVu.LayTrangThaiHangCho();
             for (int I = 0; I < Hang.CacMuc.KichThuoc(); ++I) {
                 const auto& Muc = Hang.CacMuc[I];

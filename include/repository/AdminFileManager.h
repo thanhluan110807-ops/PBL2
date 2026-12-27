@@ -11,7 +11,6 @@
 
 struct AdminData {
     std::unique_ptr<StaffRegistry> NhanSu = std::make_unique<StaffRegistry>();
-    // Danh sách tạo từng quản lý với mã định danh cố định ngay khi thêm.
     LinkedList<QuanLy> DanhSachQuanLy;
     Schedule Lich;
     std::string TuanBatDau = "2026-11-02";

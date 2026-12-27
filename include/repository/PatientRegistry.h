@@ -62,7 +62,6 @@ public:
 
 
 
-    // Lọc danh sách theo tên, ngày tiếp nhận và phần mã lần khám cần tìm.
     Vector<KetQuaTraCuuLanKham> TraCuuLanKham(
         const std::string& TenCanTim = "", const Date* NgayTiepNhan = nullptr,
         const std::string& MaLanKhamCanTim = "") const;

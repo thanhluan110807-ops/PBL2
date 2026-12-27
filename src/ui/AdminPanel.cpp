@@ -92,7 +92,6 @@ protected:
         QCalendarWidget::paintCell(But, O, Ngay);
         if (Ngay != selectedDate() || !dateTextFormat(Ngay).hasProperty(QTextFormat::BackgroundBrush)) return;
 
-        // Ô đang chọn có nền riêng của Qt. Chấm xanh giữ dấu phân công trên ô này.
         But->save();
         But->setPen(Qt::white);
         But->setBrush(QColor("#36A269"));
@@ -801,7 +800,6 @@ void AdminPanel::LamMoiLichTuan() {
         if (CachTuan == 0) LichTuan.CacCa.ThemCuoi(Ca);
         else if (CachTuan == -7 || CachTuan == 7) LichLanCan.CacCa.ThemCuoi(Ca);
     }
-    // Chỉ dùng lịch tuần lân cận để kiểm tra giờ nghỉ, không cộng giờ vào tuần này.
     for (int I = 0; I < DuLieu.Lich.PhanCong.KichThuoc(); ++I) {
         const auto& P = DuLieu.Lich.PhanCong[I];
         if (TimCa(LichTuan, P.MaCa)) LichTuan.PhanCong.ThemCuoi(P);
@@ -810,7 +808,6 @@ void AdminPanel::LamMoiLichTuan() {
 }
 
 void AdminPanel::GhiLichTuan(const Schedule& LichMoi) {
-    // Thay riêng tuần đang xem và kiểm tra toàn bộ lịch trước khi cập nhật.
     Schedule Moi;
     for (int I = 0; I < DuLieu.Lich.CacCa.KichThuoc(); ++I) {
         const auto& Ca = DuLieu.Lich.CacCa[I];
@@ -1018,7 +1015,6 @@ void AdminPanel::XemPhanCong() {
     else if (CacTab) CacTab->setCurrentIndex(2);
     else ChonTrang(2, "Lịch và thay ca");
     if (ThieuNguoi) {
-        // Bỏ dòng ca cũ và đưa nút đề xuất của tuần hiện tại vào tầm nhìn.
         BangLich->setCurrentItem(nullptr);
         HienChiTietPhanCong();
         NutDeXuatLich->setFocus();
@@ -1044,7 +1040,6 @@ void AdminPanel::XoaCa() {
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
     try {
         Schedule ConLai;
-        // Giữ lại các ca khác cùng toàn bộ phân công của chúng.
         for (int I = 0; I < LichTuan.CacCa.KichThuoc(); ++I)
             if (LichTuan.CacCa[I].LayMaCaTruc() != MaCa) ConLai.CacCa.ThemCuoi(LichTuan.CacCa[I]);
         for (int I = 0; I < LichTuan.PhanCong.KichThuoc(); ++I)
@@ -1222,7 +1217,6 @@ void AdminPanel::DatBoCucTuan() {
     if (!BoCucTuan || !NutTuanNay) return;
     auto* Cot = static_cast<QVBoxLayout*>(layout());
     const bool CungHangTieuDe = CacTrang && CacTrang->currentIndex() == 0 && width() >= 850;
-    // Dùng chung thanh tuần. Trên trang Nhân sự rộng, đặt cạnh tiêu đề để dành chỗ cho hồ sơ.
     if (CungHangTieuDe && HangTieuDe->indexOf(ChonTuan) < 0) {
         Cot->removeWidget(ChonTuan);
         HangTieuDe->insertWidget(1, ChonTuan);
@@ -1238,7 +1232,6 @@ void AdminPanel::DatBoCucTuan() {
     for (int I = 0; I < 4; ++I) BoCucTuan->addWidget(CacNut[I], I / SoCot, I % SoCot);
     BoCucTuan->setColumnStretch(4, SoCot == 4 ? 1 : 0);
     BoCucTuan->setColumnStretch(1, SoCot == 2 ? 1 : 0);
-    // Giữ đủ chỗ cho hai hàng kể cả khi thanh tuần vừa hiện sau khi đổi trang.
     const auto CaoNut = [](const QWidget* Nut) { return std::max(Nut->minimumHeight(), Nut->sizeHint().height()); };
     const int CaoDau = std::max(CaoNut(NutTuanTruoc), CaoNut(Tuan));
     const int CaoCuoi = std::max(CaoNut(NutTuanSau), CaoNut(NutTuanNay));
@@ -1494,7 +1487,6 @@ void AdminPanel::ThemNhanSu(bool CapNhat) {
                 DuLieu.NhanSu->Them(NV);
                 return;
             }
-            // Kiểm tra với hồ sơ mới trước khi cập nhật nhân viên đang được phân công.
             StaffRegistry NhanSuMoi;
             for (int I = 0; I < DuLieu.NhanSu->KichThuoc(); ++I) {
                 const auto& Cu = DuLieu.NhanSu->Lay(I);
@@ -1534,12 +1526,10 @@ void AdminPanel::ThemCa() {
     try {
         if (LichTuan.CacCa.KichThuoc() >= 32) { BaoLoi("Tuần này đã đủ 32 ca."); return; }
         const int Dau = NgayCa->currentIndex() * 1440 + GioDau->time().hour() * 60 + GioDau->time().minute();
-        // Cộng thời lượng vào mốc phút trong tuần để giữ ngày kết thúc của ca qua đêm.
         const int Cuoi = Dau + ThoiLuongCa->currentData().toInt() * 60;
         Shift C{AdminFileManager::TaoMaCa(DuLieu.Lich),Dau,Cuoi,SoBS->value(),SoDD->value(),TruongCa->isChecked()};
         if (!C.HopLe()) { BaoLoi("Ca khong hop le"); return; }
         for (int I=0;I<DuLieu.Lich.CacCa.KichThuoc();++I) if (DuLieu.Lich.CacCa[I].LayMaCaTruc()==C.LayMaCaTruc()) { BaoLoi("Trung ma ca"); return; }
-        // Ca mới chưa có người, các phân công hiện có vẫn được giữ để tiếp tục xếp lịch.
         Schedule Moi = LichTuan;
         Moi.CacCa.ThemCuoi(GanNgay(C, Tuan->date()));
         GhiLichTuan(Moi);

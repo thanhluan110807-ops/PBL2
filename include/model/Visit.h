@@ -11,7 +11,7 @@
 class VitalSigns {
     int NhipTim, HuyetApTamThu, NhipTho, DiemGcs;
     double Spo2;
-    int HuyetApTamTruong = -1; // -1 biểu thị chưa ghi nhận, khác với số đo 0.
+    int HuyetApTamTruong = -1;
 public:
     VitalSigns(int NhipTim, int HuyetApTamThu, int NhipTho, double Spo2, int DiemGcs);
     VitalSigns(int NhipTim, int HuyetApTamThu, int NhipTho, double Spo2, int DiemGcs, int HuyetApTamTruong);
@@ -33,7 +33,7 @@ enum class VisitStatus { ChoKhamLanDau, DangKham, ChoCanLamSang, ChoKhamQuayLai,
 class TriageAssessment {
     VitalSigns SinhHieu;
     int Muc, Tuoi;
-    bool TuoiUocLuong; // Chỉ dùng để đọc lại đánh giá dạng tuổi của file cũ.
+    bool TuoiUocLuong;
     NhomTuoi NhomDuKien = NhomTuoi::ChuaXacDinh;
     std::time_t ThoiDiemDanhGia;
 
@@ -41,7 +41,7 @@ class TriageAssessment {
     int MucNhomChinh = 0, MucNhomThuHai = 0;
     bool DaXacNhan = false, YeuCauDanhGiaLai = false, BacSiDanhGia = false;
     bool BacSiDanhGiaKhiCho = false;
-    int ChiSoLanDo = -1; // Chỉ quyết định dựa trên số đo đã có mới tham chiếu một lần đo.
+    int ChiSoLanDo = -1;
     std::time_t ThoiDiemDoGoc = 0;
     std::string MaNguoiDanhGia, LyDo;
 public:
@@ -50,13 +50,11 @@ public:
                      std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong);
     TriageAssessment(const VitalSigns& SinhHieu, NhomTuoi Nhom,
                      std::time_t ThoiDiemDanhGia, const std::string& MaDieuDuong);
-    // Tuổi -1 và nhóm trống biểu thị chưa có căn cứ tuổi.
     static TriageAssessment DuKien(const Patient& P, const VitalSigns& S,
                                    std::time_t Luc, const std::string& Ma);
     static TriageAssessment TuDuLieuTuoi(const VitalSigns& S, int Tuoi, NhomTuoi Chinh,
                                          NhomTuoi ThuHai, std::time_t Luc, const std::string& Ma);
     void XacNhan(int MucChon, const std::string& LyDo, bool YeuCauXemLai, bool LaBacSi);
-    // Các lần xác nhận liên tiếp cùng tham chiếu lần đo gốc và giữ căn cứ tuổi tại thời điểm đo.
     static TriageAssessment XacNhanMucDaDo(const TriageAssessment& GanNhat, int ViTriGanNhat,
         std::time_t Luc, const std::string& BacSi, int Muc, const std::string& GhiChu, bool XemLai, bool DangCho);
     bool LaXacNhanMucDaDo() const { return ChiSoLanDo >= 0; }
@@ -121,7 +119,7 @@ struct BanChupLanKham {
 
 
     Vector<DoctorParticipation> BacSiThamGiaChiTiet;
-    std::time_t ThoiDiemKetThuc = 0; // 0 khi chưa có mốc kết thúc, kể cả trong hồ sơ cũ.
+    std::time_t ThoiDiemKetThuc = 0;
 };
 
 class Visit {
@@ -156,7 +154,6 @@ public:
     std::time_t LayThoiDiemTiepNhan() const { return ThoiDiemTiepNhan; }
     std::time_t LayThoiDiemKetThuc() const { return ThoiDiemKetThuc; }
     VisitStatus LayTrangThai() const { return TrangThaiLanKham; }
-    // Kiểm tra cờ xem lại mới nhất và quyền của bác sĩ theo trạng thái lượt khám.
     bool ChoPhepBacSiDanhGiaLai(const std::string& MaBacSi) const;
     int SoDanhGia() const { return LichSuDanhGia.KichThuoc(); }
     const TriageAssessment& LayDanhGiaTai(int ChiSo) const { return LichSuDanhGia.Lay(ChiSo); }

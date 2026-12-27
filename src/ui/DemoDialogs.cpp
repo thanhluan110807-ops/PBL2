@@ -439,7 +439,7 @@ void DemoWindow::MoDanhGia(const std::string &MaLanKham) {
         return;
     }
     const bool DangCho = V->LayTrangThai() == VisitStatus::ChoKhamLanDau || V->LayTrangThai() == VisitStatus::ChoKhamQuayLai;
-    if (!LaDieuDuongThaoTac() || !DangCho) return;
+    if (VaiTroHienTai != VaiTro::DieuDuong || !DangCho) return;
     KhungHop K(this, "Đánh giá sinh hiệu", Chu(MaLanKham) + " · Nhập số đo mới và xác nhận mức phân loại.");
     K.ChuLon();
     K.Form->setRowWrapPolicy(QFormLayout::WrapAllRows);
@@ -633,7 +633,7 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
             };
             Them("Hồ sơ bệnh nhân", "suaHoSo", 1);
             if (CoTheSuaLanKham(*V)) Them("Chỉnh sửa lần khám", "suaLanKham", 7);
-            if (LaDieuDuongThaoTac() && (T == VisitStatus::ChoKhamLanDau || T == VisitStatus::ChoKhamQuayLai))
+            if (VaiTroHienTai == VaiTro::DieuDuong && (T == VisitStatus::ChoKhamLanDau || T == VisitStatus::ChoKhamQuayLai))
                 Them(V->SoDanhGia() ? "Đánh giá lại" : "Đánh giá ban đầu", "danhGia", 2);
             if (VaiTroHienTai == VaiTro::BacSi && V->ChoPhepBacSiDanhGiaLai(MaNguoiDung))
                 Them("Xác nhận mức phân loại", "bacSiDanhGiaLai", 2);

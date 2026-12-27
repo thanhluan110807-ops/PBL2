@@ -10,6 +10,7 @@
 #include "model/Patient.h"
 #include "model/NhomTuoi.h"
 #include "model/NhanVienYTe.h"
+#include "service/TriageService.h"
 #include "service/VisitSearchService.h"
 #include "model/Visit.h"
 #include "dsa/HashTable.h"
@@ -607,6 +608,18 @@ void DemoWindow::MoChiTiet(const std::string &MaLanKham, bool ChiDoc) {
         ThemThongTin(K.NoiDung,"Trạng thái",TenTrangThai(*V),"chiTietTrangThai");
         ThemThongTin(K.NoiDung,"Triệu chứng",Chu(V->LayTrieuChungChinh()),"chiTietTrieuChung");
         ThemThongTin(K.NoiDung,"Tiếp nhận",ThoiDiem(V->LayThoiDiemTiepNhan())+" (UTC+7)","chiTietTiepNhan");
+        if (Trang == TrangHangCho) {
+            // Hàng quay lại có mốc vào hàng riêng sau khi ghi kết quả cận lâm sàng.
+            const auto Hang = DichVu.LayTrangThaiHangCho();
+            for (int I = 0; I < Hang.CacMuc.KichThuoc(); ++I) {
+                const auto& Muc = Hang.CacMuc[I];
+                if (Muc.MaLanKham == MaLanKham) {
+                    ThemThongTin(K.NoiDung, "Thời điểm vào hàng", ThoiDiem(Muc.ThoiDiemVaoHang) + " (UTC+7)",
+                                 "chiTietVaoHang");
+                    break;
+                }
+            }
+        }
         if (V->LayTrangThai() == VisitStatus::DaKetThuc) {
             const auto Luc = V->LayThoiDiemKetThuc();
             ThemThongTin(K.NoiDung, "Thời điểm kết thúc",
